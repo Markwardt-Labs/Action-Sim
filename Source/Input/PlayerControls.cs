@@ -1,0 +1,222 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>
+/// Turns keys, buttons and sticks into what the simulation is told every tick. A press is remembered until the next tick takes it,
+/// so that none is lost between two ticks, and the attack button is kept back while it confirms a row of the command menu.
+/// </summary>
+/// <param name="keys">The input actions.</param>
+/// <param name="menu">The command menu.</param>
+/// <param name="world">The world as it is shown, to lock on to what is in it.</param>
+/// <param name="camera">The camera, which movement is relative to.</param>
+internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu menu, WorldView world, CameraRig camera) : Node, IInputSource
+{
+    private readonly float lockRange = 30;
+    private readonly PlayerState nobody = new();
+    private InputButtons latched;
+    private CommandCode queued;
+    private bool isAttackKept;
+
+    /// <summary>The cursor of the command menu moved or a page opened or closed.</summary>
+    public event Action? Moved;
+
+    /// <summary>A command was given.</summary>
+    public event Action? Confirmed;
+
+    /// <summary>A command was asked for that cannot be given right now.</summary>
+    public event Action? Denied;
+
+    /// <summary>Whether the player's hands are on the game rather than on a menu over it.</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>The entity locked on to, or zero.</summary>
+    public int Target { get; private set; }
+
+    /// <inheritdoc />
+    public PlayerInput Sample()
+    {
+        if (!IsEnabled)
+        {
+            latched = InputButtons.None;
+            queued = CommandCode.None;
+            return PlayerInput.From(InputButtons.None, Vector3.Zero, Target);
+        }
+
+        InputButtons buttons = latched;
+        latched = InputButtons.None;
+        isAttackKept &= Input.IsActionPressed(keys.Attack);
+
+        if (Input.IsActionPressed(keys.Attack) && !isAttackKept && menu.IsAttackChosen)
+        {
+            buttons |= InputButtons.Attack;
+        }
+
+        buttons |= Input.IsActionPressed(keys.Jump) ? InputButtons.Jump : InputButtons.None;
+        buttons |= Input.IsActionPressed(keys.Guard) ? InputButtons.Guard : InputButtons.None;
+        buttons |= Input.IsActionPressed(keys.Reaction) ? InputButtons.Reaction : InputButtons.None;
+        Vector2 stick = Input.GetVector(keys.MoveLeft, keys.MoveRight, keys.MoveForward, keys.MoveBack);
+        Vector3 wish = (Heading.Right(camera.Yaw) * stick.X) - (Heading.Forward(camera.Yaw) * stick.Y);
+        CommandCode command = queued;
+        queued = CommandCode.None;
+        return PlayerInput.From(buttons, wish, Target, command);
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        menu.Refresh(world.Self ?? nobody);
+
+        if (Target != 0 && !world.Targets.Any(target => target.Id == Target && target.Center.DistanceTo(world.SelfPosition) < lockRange * 1.3f))
+        {
+            Target = 0;
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        if (@event.IsActionPressed(keys.Attack))
+        {
+            if (menu.IsAttackChosen)
+            {
+                latched |= InputButtons.Attack;
+            }
+            else
+            {
+                Confirm();
+            }
+        }
+        else if (@event.IsActionPressed(keys.Jump))
+        {
+            latched |= InputButtons.Jump;
+        }
+        else if (@event.IsActionPressed(keys.Guard))
+        {
+            latched |= InputButtons.Guard;
+        }
+        else if (@event.IsActionPressed(keys.Reaction))
+        {
+            latched |= InputButtons.Reaction;
+        }
+        else if (@event.IsActionPressed(keys.MenuUp))
+        {
+            menu.Move(-1);
+            Moved?.Invoke();
+        }
+        else if (@event.IsActionPressed(keys.MenuDown))
+        {
+            menu.Move(1);
+            Moved?.Invoke();
+        }
+        else if (@event.IsActionPressed(keys.MenuConfirm) && !menu.IsAttackChosen)
+        {
+            Confirm();
+        }
+        else if (@event.IsActionPressed(keys.MenuBack) && menu.Back())
+        {
+            Moved?.Invoke();
+        }
+        else if (@event.IsActionPressed(keys.Lock))
+        {
+            Target = Target != 0 ? 0 : Pick(0);
+            Moved?.Invoke();
+        }
+        else if (@event.IsActionPressed(keys.Switch))
+        {
+            Target = Pick(Target);
+            Moved?.Invoke();
+        }
+        else
+        {
+            foreach ((StringName action, CommandCode code) in keys.Shortcuts)
+            {
+                if (@event.IsActionPressed(action))
+                {
+                    Give(code);
+                }
+            }
+        }
+    }
+
+    private void Confirm()
+    {
+        MenuPage before = menu.Page;
+        int row = menu.Cursor;
+        bool wasEnabled = row < menu.Rows.Count && menu.Rows[row].IsEnabled;
+        CommandCode code = menu.Confirm();
+        isAttackKept = true;
+
+        if (code != CommandCode.None)
+        {
+            queued = code;
+            Confirmed?.Invoke();
+        }
+        else if (menu.Page != before && wasEnabled)
+        {
+            Moved?.Invoke();
+        }
+        else
+        {
+            Denied?.Invoke();
+        }
+    }
+
+    private void Give(CommandCode code)
+    {
+        if (menu.IsAllowed(code))
+        {
+            queued = code;
+            Confirmed?.Invoke();
+        }
+        else
+        {
+            Denied?.Invoke();
+        }
+    }
+
+    // The target nearest to the middle of the picture, or, when one is locked on to already, the next one to its right.
+    private int Pick(int current)
+    {
+        Vector3 eye = camera.Lens.GlobalPosition;
+        Vector3 ahead = -camera.Lens.GlobalBasis.Z;
+        float currentAngle = 0;
+        List<(int Id, float Angle, float Score)> found = [];
+
+        foreach (TargetInfo target in world.Targets)
+        {
+            Vector3 away = target.Center - eye;
+            float far = target.Center.DistanceTo(world.SelfPosition);
+
+            if (far > lockRange || away.LengthSquared() < 0.01f)
+            {
+                continue;
+            }
+
+            float off = ahead.AngleTo(away.Normalized());
+            float side = Heading.Wrap(Heading.Of(ahead) - Heading.Of(away));
+            found.Add((target.Id, side, (off * 9) + (far * 0.3f) + (target.IsFoe ? 0 : 2)));
+
+            if (target.Id == current)
+            {
+                currentAngle = side;
+            }
+        }
+
+        if (found.Count == 0)
+        {
+            return 0;
+        }
+
+        if (current == 0 || found.All(entry => entry.Id != current))
+        {
+            return found.MinBy(entry => entry.Score).Id;
+        }
+
+        (int Id, float Angle, float Score)[] others = [.. found.Where(entry => entry.Id != current)];
+        return others.Length == 0 ? current : others.MinBy(entry => Mathf.PosMod(entry.Angle - currentAngle, MathF.Tau)).Id;
+    }
+}

@@ -1,0 +1,57 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>Everything the rules are made of: moves, spells, forms, enemies and rounds.</summary>
+internal interface IGameContent
+{
+    /// <summary>The moves of players.</summary>
+    MoveBook Moves { get; }
+
+    /// <summary>The spells.</summary>
+    SpellBook Spells { get; }
+
+    /// <summary>The forms.</summary>
+    FormBook Forms { get; }
+
+    /// <summary>The projectiles.</summary>
+    ProjectileBook Projectiles { get; }
+
+    /// <summary>The zones.</summary>
+    ZoneBook Zones { get; }
+
+    /// <summary>The kinds of enemy.</summary>
+    EnemyBook Enemies { get; }
+
+    /// <summary>The reaction commands.</summary>
+    ReactionBook Reactions { get; }
+
+    /// <summary>The rounds of a match.</summary>
+    RoundBook Rounds { get; }
+}
+
+/// <summary>The content of the game as it ships.</summary>
+internal sealed class GameContent : IGameContent
+{
+    /// <inheritdoc />
+    public MoveBook Moves { get; } = new();
+
+    /// <inheritdoc />
+    public SpellBook Spells { get; } = new();
+
+    /// <inheritdoc />
+    public FormBook Forms { get; } = new();
+
+    /// <inheritdoc />
+    public ProjectileBook Projectiles { get; } = new();
+
+    /// <inheritdoc />
+    public ZoneBook Zones { get; } = new();
+
+    /// <inheritdoc />
+    public EnemyBook Enemies { get; } = new();
+
+    /// <inheritdoc />
+    public ReactionBook Reactions { get; } = new();
+
+    /// <inheritdoc />
+    public RoundBook Rounds { get; } = new();
+}

@@ -1,0 +1,560 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>Decides which blows land and what they do to those they land on.</summary>
+internal sealed class CombatResolver(World world)
+{
+    private readonly float juggleLift = 3;
+    private readonly float revengeLimit = 10;
+    private readonly int revengeSafeTicks = 50;
+    private readonly int riseTicks = 30;
+    private readonly int recoilTicks = 44;
+    private readonly int alertTicks = SimTime.Ticks(8);
+    private readonly float guardArc = -0.25f;
+    private readonly float frontArc = 0.2f;
+
+    /// <summary>Tests whether a ball touches an upright body.</summary>
+    /// <param name="middle">The middle of the ball.</param>
+    /// <param name="radius">The radius of the ball.</param>
+    /// <param name="foot">Where the body stands.</param>
+    /// <param name="bodyRadius">The radius of the body.</param>
+    /// <param name="bodyHeight">The height of the body.</param>
+    /// <param name="contact">Where on the body the ball touches it.</param>
+    /// <returns>Whether they touch.</returns>
+    public bool Touches(Vector3 middle, float radius, Vector3 foot, float bodyRadius, float bodyHeight, out Vector3 contact)
+    {
+        float low = foot.Y + MathF.Min(bodyRadius, bodyHeight * 0.5f);
+        float high = foot.Y + MathF.Max(bodyHeight - bodyRadius, bodyHeight * 0.5f);
+        Vector3 nearest = new(foot.X, Math.Clamp(middle.Y, low, high), foot.Z);
+        contact = nearest.MoveToward(middle, bodyRadius);
+        return middle.DistanceTo(nearest) <= radius + bodyRadius;
+    }
+
+    /// <summary>Lets every attack under way strike whatever it reaches.</summary>
+    public void Step()
+    {
+        foreach (Player player in world.Players)
+        {
+            if (player.State.Action == PlayerAction.Move)
+            {
+                Swing(player);
+            }
+        }
+
+        foreach (Enemy enemy in world.Enemies)
+        {
+            if (enemy.State.Action == EnemyAction.Strike && enemy.Attack is { } attack)
+            {
+                Swing(enemy, attack);
+            }
+        }
+    }
+
+    /// <summary>Lets a blow fall on an enemy.</summary>
+    /// <param name="enemy">The enemy.</param>
+    /// <param name="hit">The blow.</param>
+    /// <param name="power">The damage before the enemy's defenses.</param>
+    /// <param name="attacker">The player the blow comes from, or null.</param>
+    /// <param name="from">Where the blow comes from.</param>
+    /// <param name="contact">Where it touches the enemy.</param>
+    /// <returns>What came of it.</returns>
+    public StrikeOutcome StrikeEnemy(Enemy enemy, HitDefinition hit, float power, Player? attacker, Vector3 from, Vector3 contact)
+    {
+        EnemyState state = enemy.State;
+        EnemyDefinition definition = enemy.Definition;
+
+        if (!state.IsTargetable || world.Tick < enemy.SafeUntil)
+        {
+            return StrikeOutcome.Missed;
+        }
+
+        HitFlags flags = hit.Flags;
+        bool isReaction = flags.HasFlag(HitFlags.Reaction);
+        bool isFinisher = flags.HasFlag(HitFlags.Finisher);
+        bool isMagic = flags.HasFlag(HitFlags.Magic);
+        bool isHelpless = state.Action is EnemyAction.Stagger or EnemyAction.Launched or EnemyAction.Down;
+        Vector3 toward = Heading.Toward(state.Position, from, Heading.Forward(state.Yaw));
+        bool isDeflected = definition.FrontArmor < 1 && !enemy.IsToppled && !isHelpless && !isMagic && !isReaction && Heading.Forward(state.Yaw).Dot(toward) > frontArc;
+        float scale = !isDeflected ? 1 : isFinisher ? (definition.FrontArmor + 1) * 0.5f : definition.FrontArmor;
+        int damage = power > 0 ? Math.Max(1, (int)MathF.Round(power * scale)) : 0;
+
+        // A boss only falls to a finisher, to magic or to a reaction, and the training post never falls.
+        if ((definition.Weight == EnemyWeight.Boss && !(isFinisher || isMagic || isReaction)) || !definition.IsFoe)
+        {
+            damage = Math.Min(damage, state.Health - 1);
+        }
+
+        damage = Math.Min(damage, state.Health);
+        state.Health -= damage;
+        enemy.HurtTick = world.Tick;
+        enemy.HurtBy = attacker?.Id ?? 0;
+        enemy.AlertUntil = world.Tick + alertTicks;
+
+        if (attacker is not null)
+        {
+            enemy.DamageBy[attacker.Id] = enemy.DamageBy.GetValueOrDefault(attacker.Id) + damage;
+            Credit(attacker, damage, flags);
+        }
+
+        world.Emit(isDeflected ? GameEventKind.Deflected : GameEventKind.Hit, attacker?.Id ?? 0, enemy.Id, damage, (int)flags, contact);
+
+        if (state.Health <= 0)
+        {
+            Fell(enemy, attacker);
+        }
+        else
+        {
+            Shake(enemy, hit, -toward, isHelpless, isDeflected);
+        }
+
+        StateCodec<EnemyState>.Round(state);
+        return StrikeOutcome.Landed;
+    }
+
+    /// <summary>Lets a blow fall on a player.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="hit">The blow.</param>
+    /// <param name="power">The damage before the player's defenses. A blow from another player only does a share of it.</param>
+    /// <param name="source">The entity the blow comes from: a monster or another player.</param>
+    /// <param name="from">Where the blow comes from.</param>
+    /// <param name="contact">Where it touches the player.</param>
+    /// <returns>What came of it.</returns>
+    public StrikeOutcome StrikePlayer(Player player, HitDefinition hit, float power, int source, Vector3 from, Vector3 contact)
+    {
+        PlayerState state = player.State;
+
+        if (!state.IsAlive)
+        {
+            return StrikeOutcome.Missed;
+        }
+
+        if (world.Tick < state.SafeUntil)
+        {
+            if (state.Action is PlayerAction.Dodge or PlayerAction.Slide or PlayerAction.Move)
+            {
+                world.Emit(GameEventKind.Evaded, source, player.Id, position: contact);
+            }
+
+            return StrikeOutcome.Evaded;
+        }
+
+        Player? rival = world.FindPlayer(source);
+        HitFlags flags = hit.Flags;
+        bool isBlockable = !flags.HasFlag(HitFlags.Unblockable);
+        power *= rival is null ? 1 : Tuning.RivalHarm;
+
+        if (isBlockable && world.Fields.DomeOf(player.Id) is { } dome)
+        {
+            dome.Absorbed += (int)MathF.Ceiling(power);
+            world.Emit(GameEventKind.Reflected, player.Id, source, position: contact);
+            return StrikeOutcome.Absorbed;
+        }
+
+        Vector3 toward = Heading.Toward(state.Position, from, Heading.Forward(state.Yaw));
+        int time = world.Tick - state.ActionStart;
+
+        if (isBlockable && state.Action == PlayerAction.Guard && time >= Tuning.GuardStart && time < Tuning.GuardEnd && Heading.Forward(state.Yaw).Dot(toward) > guardArc)
+        {
+            state.GuardedTick = world.Tick;
+            state.Velocity = -toward * 2.5f;
+            StateCodec<PlayerState>.Round(state);
+            world.Emit(GameEventKind.Guarded, source, player.Id, position: contact);
+            return StrikeOutcome.Guarded;
+        }
+
+        int damage = Math.Min(state.Health, power > 0 ? Math.Max(1, (int)MathF.Round(power * world.Content.Forms[state.Form].HarmScale)) : 0);
+        state.Health -= damage;
+        state.HurtBy = source;
+        world.Emit(GameEventKind.Hit, source, player.Id, damage, (int)flags, contact);
+
+        if (rival is not null)
+        {
+            Credit(rival, damage, flags);
+        }
+
+        if (state.Health <= 0)
+        {
+            Fell(player, source, rival);
+            return StrikeOutcome.Landed;
+        }
+
+        if (hit.Stun <= 0)
+        {
+            return StrikeOutcome.Landed;
+        }
+
+        state.Gliding = false;
+        state.Buffered = BufferedKind.None;
+        state.ComboStep = 0;
+        state.Param = 0;
+        state.ActionStart = world.Tick;
+
+        if ((flags & (HitFlags.Tumble | HitFlags.Launch | HitFlags.Slam)) != 0 || !state.Grounded)
+        {
+            state.Action = PlayerAction.Tumble;
+            state.ActionEnd = world.Tick;
+            state.Velocity = (-toward * hit.Push) + (Vector3.Up * (flags.HasFlag(HitFlags.Slam) ? hit.Lift : MathF.Max(hit.Lift, 5)));
+            state.Grounded = state.Grounded && state.Velocity.Y <= 0;
+        }
+        else
+        {
+            state.Action = PlayerAction.Flinch;
+            state.ActionEnd = world.Tick + (rival is null ? hit.Stun : Math.Min(hit.Stun, Tuning.RivalStun));
+            state.Velocity = -toward * hit.Push;
+        }
+
+        StateCodec<PlayerState>.Round(state);
+        return StrikeOutcome.Landed;
+    }
+
+    /// <summary>Brings a fallen player back, at a place away from everyone.</summary>
+    /// <param name="player">The player.</param>
+    public void Respawn(Player player)
+    {
+        PlayerState state = player.State;
+
+        if (state.IsAlive)
+        {
+            return;
+        }
+
+        state.Position = world.FreePlace(4, Tuning.ArenaRadius - 4, 6);
+        state.Yaw = Heading.Of(-state.Position);
+        state.Velocity = Vector3.Zero;
+        state.Grounded = true;
+        state.Action = PlayerAction.Down;
+        state.Param = 1;
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick + riseTicks;
+        state.Health = Tuning.MaxHealth;
+        state.Magic = Tuning.MaxMagic;
+        state.MagicChargeEnd = 0;
+        state.RespawnAt = 0;
+        state.SafeUntil = world.Tick + Tuning.RespawnSafeTicks;
+        StateCodec<PlayerState>.Round(state);
+        world.Emit(GameEventKind.Revived, target: player.Id, position: state.Position);
+    }
+
+    /// <summary>Throws an enemy off its attack after it struck a guard.</summary>
+    /// <param name="enemy">The enemy.</param>
+    /// <param name="away">The direction it is thrown back in.</param>
+    public void Recoil(Enemy enemy, Vector3 away)
+    {
+        EnemyState state = enemy.State;
+        state.Action = EnemyAction.Stagger;
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick + (enemy.Definition.Weight == EnemyWeight.Boss ? recoilTicks / 2 : recoilTicks);
+        enemy.Velocity = away * (enemy.Definition.Weight >= EnemyWeight.Heavy ? 1.5f : 4);
+    }
+
+    private void Credit(Player attacker, int damage, HitFlags flags)
+    {
+        PlayerState striker = attacker.State;
+        striker.Damage += damage;
+
+        if (!flags.HasFlag(HitFlags.Magic) && striker.Form == FormId.Base)
+        {
+            striker.Surge = Math.Min(Tuning.MaxSurge, striker.Surge + (flags.HasFlag(HitFlags.Finisher) ? Tuning.SurgePerHit * 2 : Tuning.SurgePerHit));
+        }
+    }
+
+    private void Swing(Player player)
+    {
+        PlayerState state = player.State;
+
+        if (!state.IsAlive || world.Content.Moves.Find((MoveId)state.Param) is not { } move)
+        {
+            return;
+        }
+
+        int time = world.Tick - state.ActionStart;
+        int start = state.ActionStart;
+        float scale = world.Content.Forms[state.Form].PowerScale;
+
+        for (int index = 0; index < move.Hits.Count; index++)
+        {
+            HitDefinition hit = move.Hits[index];
+
+            if (!hit.Covers(time))
+            {
+                continue;
+            }
+
+            Vector3 middle = state.Position + (Heading.Forward(state.Yaw) * hit.Reach) + new Vector3(0, hit.Height, 0);
+
+            if (move.Id == MoveId.Rebound)
+            {
+                Rebound(player, middle, hit.Radius);
+                continue;
+            }
+
+            foreach (Enemy enemy in world.Enemies)
+            {
+                if (Touches(middle, hit.Radius, enemy.State.Position, enemy.Definition.Radius, enemy.Definition.Height, out Vector3 contact)
+                    && enemy.State.IsTargetable
+                    && world.Tick >= enemy.SafeUntil
+                    && player.Hits.Mark(start, index, enemy.Id))
+                {
+                    StrikeEnemy(enemy, hit, hit.Power * scale, player, state.Position, contact);
+                }
+            }
+
+            foreach (Player rival in world.Players)
+            {
+                if (rival == player
+                    || !rival.State.IsAlive
+                    || !Touches(middle, hit.Radius, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
+                    || !player.Hits.Mark(start, index, rival.Id))
+                {
+                    continue;
+                }
+
+                // A blow that meets a guard throws the one who struck it back, which is the opening a counter is made for.
+                if (StrikePlayer(rival, hit, hit.Power * scale, player.Id, state.Position, contact) == StrikeOutcome.Guarded && move.SafeTicks == 0)
+                {
+                    state.Action = PlayerAction.Flinch;
+                    state.Param = 0;
+                    state.ActionStart = world.Tick;
+                    state.ActionEnd = world.Tick + (recoilTicks / 2);
+                    state.ComboStep = 0;
+                    state.Buffered = BufferedKind.None;
+                    state.Velocity = Heading.Toward(rival.State.Position, state.Position, -Heading.Forward(state.Yaw)) * 4;
+                    StateCodec<PlayerState>.Round(state);
+                    return;
+                }
+            }
+        }
+    }
+
+    private void Rebound(Player player, Vector3 middle, float radius)
+    {
+        foreach (Projectile projectile in world.Projectiles)
+        {
+            if (projectile.State.Owner != player.Id && !projectile.IsSpent && projectile.Definition.IsReflectable && projectile.State.Position.DistanceTo(middle) <= radius)
+            {
+                world.Shots.Reflect(projectile, player);
+            }
+        }
+    }
+
+    private void Swing(Enemy enemy, EnemyAttackDefinition attack)
+    {
+        EnemyState state = enemy.State;
+        int time = world.Tick - state.ActionStart;
+
+        for (int index = 0; index < attack.Hits.Count; index++)
+        {
+            HitDefinition hit = attack.Hits[index];
+
+            if (!hit.Covers(time))
+            {
+                continue;
+            }
+
+            Vector3 middle = state.Position + (Heading.Forward(state.Yaw) * hit.Reach) + new Vector3(0, hit.Height, 0);
+
+            foreach (Player player in world.Players)
+            {
+                PlayerState victim = player.State;
+
+                if (!victim.IsAlive
+                    || !Touches(middle, hit.Radius, victim.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
+                    || !enemy.Hits.Mark(enemy.AttackStart, index, player.Id))
+                {
+                    continue;
+                }
+
+                StrikeOutcome outcome = StrikePlayer(player, hit, hit.Power, enemy.Id, state.Position, contact);
+
+                if (outcome == StrikeOutcome.Guarded && !attack.IsArmored)
+                {
+                    Recoil(enemy, Heading.Toward(victim.Position, state.Position, -Heading.Forward(state.Yaw)));
+                    StateCodec<EnemyState>.Round(state);
+                    return;
+                }
+            }
+        }
+    }
+
+    // How an enemy that survives a blow takes it depends on its weight: the light are thrown about, the heavy only yield to finishers.
+    private void Shake(Enemy enemy, HitDefinition hit, Vector3 away, bool wasHelpless, bool isDeflected)
+    {
+        EnemyState state = enemy.State;
+        EnemyDefinition definition = enemy.Definition;
+        HitFlags flags = hit.Flags;
+        bool isReaction = flags.HasFlag(HitFlags.Reaction);
+        bool isFinisher = flags.HasFlag(HitFlags.Finisher);
+        bool isArmored = state.Action is EnemyAction.Windup or EnemyAction.Strike && enemy.Attack is { IsArmored: true };
+
+        if (definition.Weight == EnemyWeight.Boss)
+        {
+            enemy.Revenge += !wasHelpless ? 0 : flags.HasFlag(HitFlags.Magic) ? 0.5f : 1;
+
+            if (enemy.Revenge >= revengeLimit)
+            {
+                enemy.Revenge = 0;
+                enemy.SafeUntil = world.Tick + revengeSafeTicks;
+                enemy.Velocity = Vector3.Zero;
+                enemy.NextThink = world.Tick + 30;
+                state.Action = EnemyAction.Roam;
+                state.ActionStart = world.Tick;
+                state.ActionEnd = world.Tick;
+                world.SpawnZone(ZoneKind.RevengeBurst, Heading.Flat(state.Position), enemy.Id, true);
+                world.Emit(GameEventKind.Revenge, enemy.Id, position: enemy.Center);
+                return;
+            }
+        }
+
+        bool yields = definition.Weight != EnemyWeight.Heavy || isFinisher || isReaction || enemy.IsToppled || wasHelpless;
+
+        if (!yields || (isArmored && !isReaction) || (isDeflected && !isFinisher) || hit.Stun <= 0)
+        {
+            return;
+        }
+
+        float liftScale = definition.Weight switch
+        {
+            EnemyWeight.Light => 1,
+            EnemyWeight.Medium => 0.9f,
+            EnemyWeight.Heavy => isReaction || wasHelpless ? 1 : 0,
+            _ => 0.7f
+        };
+        float pushScale = definition.Weight switch
+        {
+            EnemyWeight.Light => 1,
+            EnemyWeight.Medium => 0.8f,
+            EnemyWeight.Heavy => 0.3f,
+            _ => 0.5f
+        };
+        float lift = hit.Lift * liftScale;
+        bool isAloft = state.Position.Y > definition.Hover + 0.08f;
+        enemy.IsSlammed = flags.HasFlag(HitFlags.Slam);
+
+        if (isReaction && flags.HasFlag(HitFlags.Launch) && definition.Weight == EnemyWeight.Heavy)
+        {
+            enemy.IsToppled = true;
+        }
+
+        if (lift != 0 || isAloft)
+        {
+            state.Action = EnemyAction.Launched;
+            enemy.Velocity = (away * hit.Push * pushScale) + (Vector3.Up * (lift != 0 ? lift : juggleLift));
+        }
+        else
+        {
+            state.Action = EnemyAction.Stagger;
+            enemy.Velocity = away * hit.Push * pushScale;
+        }
+
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick + (definition.Weight == EnemyWeight.Boss ? hit.Stun * 4 / 5 : hit.Stun);
+    }
+
+    private void Fell(Enemy enemy, Player? attacker)
+    {
+        EnemyDefinition definition = enemy.Definition;
+        bool isBoss = definition.Weight == EnemyWeight.Boss;
+        End(enemy, isBoss ? 170 : 44);
+        Reward(enemy, attacker);
+        Drop(OrbKind.Health, definition.HealthOrbs, enemy.Center);
+        Drop(OrbKind.Magic, definition.MagicOrbs, enemy.Center);
+        Drop(OrbKind.Surge, definition.SurgeOrbs, enemy.Center);
+        world.Emit(GameEventKind.Defeated, attacker?.Id ?? 0, enemy.Id, definition.Score, (int)definition.Kind, enemy.Center);
+
+        if (!isBoss)
+        {
+            return;
+        }
+
+        foreach (Enemy other in world.Enemies)
+        {
+            if (other != enemy && other.Definition.IsFoe && other.State.Action != EnemyAction.Dying)
+            {
+                End(other, 44);
+                StateCodec<EnemyState>.Round(other.State);
+                world.Emit(GameEventKind.Defeated, 0, other.Id, 0, (int)other.Definition.Kind, other.Center);
+            }
+        }
+    }
+
+    // A monster's score goes to whoever felled it. A boss takes everyone, so its score is shared by the damage each player did.
+    private void Reward(Enemy enemy, Player? attacker)
+    {
+        EnemyDefinition definition = enemy.Definition;
+
+        if (attacker is not null)
+        {
+            attacker.State.Defeats++;
+        }
+
+        int total = enemy.DamageBy.Values.Sum();
+
+        if (definition.Weight != EnemyWeight.Boss || total <= 0)
+        {
+            if (attacker is not null)
+            {
+                attacker.State.Score += definition.Score;
+            }
+
+            return;
+        }
+
+        foreach ((int id, int damage) in enemy.DamageBy)
+        {
+            if (world.FindPlayer(id) is { } player)
+            {
+                player.State.Score += (int)((long)definition.Score * damage / total);
+            }
+        }
+    }
+
+    private void End(Enemy enemy, int ticks)
+    {
+        EnemyState state = enemy.State;
+        state.Health = 0;
+        state.Action = EnemyAction.Dying;
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick + ticks;
+        enemy.Velocity = Heading.Flat(enemy.Velocity) * 0.4f;
+    }
+
+    private void Drop(OrbKind kind, int count, Vector3 origin)
+    {
+        for (int index = 0; index < count; index++)
+        {
+            world.SpawnOrb(kind, origin);
+        }
+    }
+
+    private void Fell(Player player, int source, Player? rival)
+    {
+        PlayerState state = player.State;
+        state.Action = PlayerAction.Fallen;
+        state.Param = 0;
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick;
+        state.RespawnAt = world.Tick + Tuning.RespawnTicks;
+        state.Falls++;
+        state.Form = FormId.Base;
+        state.FormEnd = 0;
+        state.Gliding = false;
+        state.Buffered = BufferedKind.None;
+        state.ComboStep = 0;
+        state.Reaction = ReactionKind.None;
+        state.ReactionTarget = 0;
+        state.Velocity = new Vector3(state.Velocity.X * 0.3f, MathF.Min(state.Velocity.Y, 0), state.Velocity.Z * 0.3f);
+        StateCodec<PlayerState>.Round(state);
+
+        if (rival is not null)
+        {
+            rival.State.Knockouts++;
+            rival.State.Score += Tuning.KnockoutScore;
+        }
+
+        foreach (OrbKind kind in Enum.GetValues<OrbKind>())
+        {
+            Drop(kind, Tuning.KnockoutOrbs, state.Center);
+        }
+
+        world.Emit(GameEventKind.Downed, source, player.Id, rival is null ? 0 : Tuning.KnockoutScore, position: state.Position);
+    }
+}

@@ -1,0 +1,173 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>The numbers of the player's body and of the arena, shared by the simulation and by what shows it.</summary>
+internal static class Tuning
+{
+    /// <summary>The radius of the round floor.</summary>
+    public static readonly float ArenaRadius = 19;
+
+    /// <summary>The radius of a player's body.</summary>
+    public static readonly float PlayerRadius = 0.42f;
+
+    /// <summary>The height of a player's body.</summary>
+    public static readonly float PlayerHeight = 1.55f;
+
+    /// <summary>A player's full health.</summary>
+    public static readonly int MaxHealth = 120;
+
+    /// <summary>A player's full magic.</summary>
+    public static readonly int MaxMagic = 100;
+
+    /// <summary>A full surge gauge.</summary>
+    public static readonly int MaxSurge = 400;
+
+    /// <summary>The surge in one bar of the gauge.</summary>
+    public static readonly int SurgeBar = 100;
+
+    /// <summary>The surge a player starts with.</summary>
+    public static readonly int StartSurge = 150;
+
+    /// <summary>The ticks an empty magic gauge takes to refill.</summary>
+    public static readonly int MagicChargeTicks = 600;
+
+    /// <summary>The ticks a fallen player waits before coming back.</summary>
+    public static readonly int RespawnTicks = 300;
+
+    /// <summary>The ticks a player who came back cannot be struck.</summary>
+    public static readonly int RespawnSafeTicks = 150;
+
+    /// <summary>The share of a blow's damage that one player deals to another.</summary>
+    public static readonly float RivalHarm = 0.4f;
+
+    /// <summary>The longest a blow from another player leaves a player unable to act, in ticks.</summary>
+    public static readonly int RivalStun = 30;
+
+    /// <summary>The score for felling another player.</summary>
+    public static readonly int KnockoutScore = 100;
+
+    /// <summary>The orbs of each kind a fallen player leaves behind.</summary>
+    public static readonly int KnockoutOrbs = 3;
+
+    /// <summary>Running speed in meters per second.</summary>
+    public static readonly float RunSpeed = 7.2f;
+
+    /// <summary>How fast running speed is reached on the ground, in meters per second squared.</summary>
+    public static readonly float GroundAcceleration = 70;
+
+    /// <summary>How fast running speed is reached in the air.</summary>
+    public static readonly float AirAcceleration = 38;
+
+    /// <summary>Downward acceleration.</summary>
+    public static readonly float Gravity = 30;
+
+    /// <summary>The fastest fall.</summary>
+    public static readonly float FallSpeed = 30;
+
+    /// <summary>The upward speed of a jump.</summary>
+    public static readonly float JumpSpeed = 11;
+
+    /// <summary>The upward speed left when the jump button is let go early.</summary>
+    public static readonly float JumpCutSpeed = 4.5f;
+
+    /// <summary>The upward speed of the second jump.</summary>
+    public static readonly float AirJumpSpeed = 10;
+
+    /// <summary>The fall speed of a glide.</summary>
+    public static readonly float GlideFallSpeed = 1.5f;
+
+    /// <summary>The forward speed of a glide.</summary>
+    public static readonly float GlideSpeed = 9.5f;
+
+    /// <summary>How fast the body turns, in radians per second.</summary>
+    public static readonly float TurnRate = 16;
+
+    /// <summary>The ticks of a dodge roll.</summary>
+    public static readonly int DodgeTicks = 24;
+
+    /// <summary>The ticks of a dodge roll during which nothing touches the player.</summary>
+    public static readonly int DodgeSafeTicks = 16;
+
+    /// <summary>The starting speed of a dodge roll.</summary>
+    public static readonly float DodgeSpeed = 13;
+
+    /// <summary>The ticks of an air slide.</summary>
+    public static readonly int SlideTicks = 12;
+
+    /// <summary>The speed of an air slide.</summary>
+    public static readonly float SlideSpeed = 15;
+
+    /// <summary>The ticks of a guard.</summary>
+    public static readonly int GuardTicks = 30;
+
+    /// <summary>The tick of a guard from which it stops blows.</summary>
+    public static readonly int GuardStart = 1;
+
+    /// <summary>The tick of a guard from which it no longer stops blows.</summary>
+    public static readonly int GuardEnd = 22;
+
+    /// <summary>The ticks after a guarded blow in which a counter is on offer.</summary>
+    public static readonly int CounterTicks = 30;
+
+    /// <summary>The ticks a button pressed too early is remembered.</summary>
+    public static readonly int BufferTicks = 14;
+
+    /// <summary>The ticks after a move in which the next attack goes on with the combo.</summary>
+    public static readonly int ComboTicks = 16;
+
+    /// <summary>The ticks of lying after a fall.</summary>
+    public static readonly int DownTicks = 40;
+
+    /// <summary>The ticks into a tumble after which a player can recover in the air.</summary>
+    public static readonly int RecoverTicks = 12;
+
+    /// <summary>The ticks of using an item.</summary>
+    public static readonly int ItemTicks = 34;
+
+    /// <summary>The tick at which an item takes effect.</summary>
+    public static readonly int ItemTick = 14;
+
+    /// <summary>The ticks of a change of form.</summary>
+    public static readonly int TransformTicks = 46;
+
+    /// <summary>The tick at which the new form is taken.</summary>
+    public static readonly int TransformTick = 20;
+
+    /// <summary>The health a tonic restores.</summary>
+    public static readonly int TonicHealth = 50;
+
+    /// <summary>The tonics a player starts a match with.</summary>
+    public static readonly int Tonics = 3;
+
+    /// <summary>The ethers a player starts a match with.</summary>
+    public static readonly int Ethers = 2;
+
+    /// <summary>The distance beyond which the first attack on the ground becomes a dash.</summary>
+    public static readonly float FarRange = 3.6f;
+
+    /// <summary>The distance within which attacks seek a target.</summary>
+    public static readonly float SeekRange = 10;
+
+    /// <summary>The distance within which enemies count for the finisher of the surrounded.</summary>
+    public static readonly float CrowdRange = 4.6f;
+
+    /// <summary>How many enemies make a crowd.</summary>
+    public static readonly int CrowdSize = 3;
+
+    /// <summary>The surge a landed blow gives.</summary>
+    public static readonly int SurgePerHit = 5;
+
+    /// <summary>The surge a surge orb gives.</summary>
+    public static readonly int SurgePerOrb = 12;
+
+    /// <summary>The health a health orb gives.</summary>
+    public static readonly int HealthPerOrb = 6;
+
+    /// <summary>The magic a magic orb gives.</summary>
+    public static readonly int MagicPerOrb = 8;
+
+    /// <summary>The ticks a form is extended by for each surge orb.</summary>
+    public static readonly int FormTicksPerOrb = 60;
+
+    /// <summary>The most players in a match.</summary>
+    public static readonly int MaxPlayers = 4;
+}

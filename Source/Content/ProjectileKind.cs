@@ -1,0 +1,20 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>The things that fly. The numbers are sent.</summary>
+internal enum ProjectileKind
+{
+    /// <summary>The shard of the Frost spell.</summary>
+    FrostShard,
+
+    /// <summary>A shot of the Tide form.</summary>
+    TideBolt,
+
+    /// <summary>The big shot that ends a Tide combo.</summary>
+    TideBurst,
+
+    /// <summary>A wisp's bolt.</summary>
+    WispBolt,
+
+    /// <summary>One of the regent's dark stars.</summary>
+    RegentStar
+}

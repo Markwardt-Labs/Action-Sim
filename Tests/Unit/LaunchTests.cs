@@ -1,0 +1,82 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>What the command line and the address field are read as.</summary>
+/// <param name="testScene">The scene the tests run in.</param>
+internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>Options are read by name, with or without a value, and anything else is passed over.</summary>
+    [Test]
+    public void OptionsAreRead()
+    {
+        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--style=2", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--join=10.0.0.5:4001", "-x"]);
+        options.IsServer.ShouldBeTrue();
+        options.IsHost.ShouldBeFalse();
+        options.Port.ShouldBe(4000);
+        options.Name.ShouldBe("Ann");
+        options.Seed.ShouldBe(9);
+        options.Style.ShouldBe(2);
+        options.Auto.ShouldBe("match");
+        options.Bots.ShouldBe(3);
+        options.Seconds.ShouldBe(20);
+        options.Out.ShouldBe("/tmp/shots");
+        options.Join.ShouldBe("10.0.0.5:4001");
+    }
+
+    /// <summary>What is not asked for is not there, and a number that is none counts as not given.</summary>
+    [Test]
+    public void MissingOptionsAreNull()
+    {
+        LaunchOptions options = new(["--host", "--port=many", "--name=a=b"]);
+        options.IsHost.ShouldBeTrue();
+        options.IsServer.ShouldBeFalse();
+        options.Port.ShouldBeNull();
+        options.Seed.ShouldBeNull();
+        options.Join.ShouldBeNull();
+        options.Auto.ShouldBeNull();
+        options.Name.ShouldBe("a=b");
+        options.Out.ShouldBe("user://shots");
+        new LaunchOptions([]).IsHost.ShouldBeFalse();
+    }
+
+    /// <summary>An option given twice counts as given last.</summary>
+    [Test]
+    public void TheLastOneWins()
+        => new LaunchOptions(["--port=1", "--port=2"]).Port.ShouldBe(2);
+
+    /// <summary>An address is read with or without a port, and nonsense is turned down.</summary>
+    [Test]
+    public void AddressesAreRead()
+    {
+        Matchmaker matchmaker = new(TestWorld.Content);
+        matchmaker.Resolve("127.0.0.1").ShouldBe(new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort));
+        matchmaker.Resolve("  10.0.0.5:4000 ").ShouldBe(new IPEndPoint(IPAddress.Parse("10.0.0.5"), 4000));
+        matchmaker.Resolve("localhost:1234")?.Port.ShouldBe(1234);
+        matchmaker.Resolve("").ShouldBeNull();
+        matchmaker.Resolve("   ").ShouldBeNull();
+        matchmaker.Resolve("10.0.0.5:").ShouldBeNull();
+        matchmaker.Resolve("10.0.0.5:0").ShouldBeNull();
+        matchmaker.Resolve("10.0.0.5:70000").ShouldBeNull();
+        matchmaker.Resolve("10.0.0.5:-4").ShouldBeNull();
+        matchmaker.Resolve("10.0.0.5:port").ShouldBeNull();
+        matchmaker.Resolve("1:2:3").ShouldBeNull();
+        matchmaker.Resolve("::1").ShouldBeNull();
+    }
+
+    /// <summary>Joining gives a ticket without a host of its own, under a name that is fit to show.</summary>
+    [Test]
+    public void ATicketNamesThePlayer()
+    {
+        Matchmaker matchmaker = new(TestWorld.Content);
+        MatchTicket ticket = matchmaker.Join("127.0.0.1:4000", "  Ada\tLovelace of the Long Name  ", 3, out string problem).ShouldNotBeNull();
+        problem.ShouldBeEmpty();
+        ticket.Host.Port.ShouldBe(4000);
+        ticket.Name.Length.ShouldBeLessThanOrEqualTo(NetConfig.MaxName);
+        ticket.Name.ShouldStartWith("Ada");
+        ticket.Name.ShouldNotContain("\t");
+        ticket.Style.ShouldBe(3);
+        ticket.Runner.ShouldBeNull();
+        matchmaker.Join("127.0.0.1", " \n ", 0, out _)?.Name.ShouldBe("Warden");
+        matchmaker.Join("no such:place:at all", "Ada", 0, out problem).ShouldBeNull();
+        problem.ShouldContain("no such:place:at all");
+    }
+}

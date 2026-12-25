@@ -1,0 +1,62 @@
+# Project
+
+Documentation for this repository's own tooling and workflow.
+
+## Requirements
+
+Godot 4.7.2 (.NET build) as `godot` on the path, the .NET 10 SDK, and Git LFS. Models, fonts, images, audio and archives are stored in LFS (the patterns are in `.gitattributes`); without it a clone holds small pointer files in their place and the import fails. Run `git lfs install` before cloning, or `git lfs install && git lfs pull` in an existing clone.
+
+## Layout
+
+The game is a single project, `ActionSim.csproj`, at the root beside its solution file (so `dotnet format` must be given the project): code in `Source/`, tests in `Tests/` (compiled in Debug builds only), the main scene in `Scenes/`, shaders in `Shaders/`, and the animation libraries and fonts in `Assets/`, which has its own `README.md`. The messages in `Source/Networking/Protocol/action.proto` are turned into C# by the build.
+
+## Scripts
+
+`Scripts/` holds file-based C# apps, run from the root with `dotnet run --file Scripts/<Name>.cs` (without `--file`, `dotnet run` runs the game project instead).
+
+- `Scripts/Run.cs` - builds, imports the assets and starts the game.
+- `Scripts/Reimport.cs` - clears Godot's imported assets and shader caches and imports again.
+- `Scripts/Publish.cs` - cuts a release (see Publishing below). A manual, human-only action; needs the `gh` command line tool.
+
+## Trying multiplayer on one machine
+
+Start one game with `godot --path . -- --host` and another with `godot --path . -- --join=127.0.0.1`. Both share the same settings file; give the second one a separate one by setting `XDG_DATA_HOME` to another folder. A host without a window is `godot --path . --headless -- --server`.
+
+## Tests
+
+The tests are compiled into the game and run inside Godot: `godot --path . --headless --run-tests --quit-on-finish`, or `--run-tests=<Suite>` for one suite. Those in `Tests/Unit/` open no socket. `TestWorld` steps a world by hand; `TestGame` runs a host and its clients over a `SimulatedNetwork` that can delay, lose, repeat and reorder; and the screens are built for real from `Backstage`, played through `SceneDriver` (keys, mouse and gamepad as the engine delivers them) and read back through `RecordingUi`, with `SimulatedMatchmaker` in place of the real one. Those in `Tests/Integration/` use real sockets on the loopback, with `LocalMatchmaker` keeping the search for matches on this machine.
+
+Coverage counts everything but the generated code and two types that no test may run: `SettingsStore`, which is the player's own settings file, and `AutoPilot`, which needs a renderer.
+
+## Scripted scenarios
+
+`AutoPilot` plays the game by itself and writes pictures, which shows on a virtual display what a change looks like: `xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --auto=<scenario> --out=<folder>`. Without `--out` the pictures go to `user://shots`.
+
+- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty.
+- `gallery` - the hero in every style and form, standing and in the middle of a few actions, from the front, from behind and close up.
+- `monsters` - every kind of monster at rest and in the middle of an attack.
+- `match` - hosts a match that bots play: one of them is shown, and up to three more (`--bots=<number>`) join over the loopback as players of their own. Pictures the lobby, the fight at intervals, every round once and the results, and ends by reporting the phase and round reached, the ping, and how often and how far the host corrected the shown player. `--seconds=<number>` sets how long it plays (40 unless given; all six rounds take about six and a half minutes with three bots).
+- `magic` - one bot goes through both forms and all six spells at the training post of the lobby, with a picture of each.
+- `join` - joins the match at `--join=<address>` with a bot and pictures what it sees, which checks a host in another process, such as a dedicated server.
+
+`--port`, `--seed`, `--name` and `--style` apply to the scenarios as they do to a match. The frame rate on a virtual display is limited by copying the picture, not by the game.
+
+## Publishing
+
+Run `Scripts/Publish.cs` locally to cut a release:
+
+1. It prompts for the version to publish (e.g. `1.2.3`).
+2. It creates the GitHub Release (and its underlying tag) for that version locally via `gh release create` - done locally because a repo ruleset blocks the default `GITHUB_TOKEN` from creating tags.
+3. It dispatches `build.yml`'s `workflow_dispatch` trigger with the version as input. The workflow verifies the dispatcher has Admin permission on the repo, refuses to run from anything but `main`, exports and zips Windows and Linux builds via Godot's own export system, adds `LICENSE` and `THIRD-PARTY-NOTICES.txt` to each, and uploads them as release assets.
+4. It waits for that run to finish, rolling the release/tag back if the workflow fails, so a failed publish never leaves one behind. If it can't confirm the run happened at all, it leaves the release in place instead, rather than risk deleting one that's still running.
+
+The export presets are in `export_presets.cfg`.
+
+## Workflows
+
+- `.github/workflows/codeql.yml` - CodeQL security analysis of the C# on every push/PR to `main` and weekly.
+- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format ActionSim.csproj --verify-no-changes`, never applies fixes), and runs the test suite inside Godot under coverlet; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. LFS files are kept in the Actions cache and only what it lacks is downloaded, since downloads count against the repository owner's monthly LFS quota. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
+
+## Local exports
+
+Exporting from a local checkout (`godot --headless --export-release "Linux" Build/Linux/Markwardt.ActionSim.x86_64`, with the export templates of the same Godot version installed) restores the smaller `ExportRelease` package set over `packages.lock.json`. Discard that change before committing; the publish job is unaffected, since it exports from a fresh checkout.

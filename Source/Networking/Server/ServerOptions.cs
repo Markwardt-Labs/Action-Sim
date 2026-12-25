@@ -1,0 +1,11 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>How a host is set up.</summary>
+internal sealed record ServerOptions
+{
+    /// <summary>The name the match is found under.</summary>
+    public string Name { get; init; } = "Action Sim";
+
+    /// <summary>The seed of everything the match leaves to chance.</summary>
+    public uint Seed { get; init; } = 1;
+}
