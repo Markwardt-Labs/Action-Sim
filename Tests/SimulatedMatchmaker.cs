@@ -14,19 +14,19 @@ internal sealed class SimulatedMatchmaker : IMatchmaker
     }
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, int style, int port, uint? seed, out string problem)
-        => Join("", name, style, out problem);
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem)
+        => Join("", name, look, out problem);
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, int style, out string problem)
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem)
     {
         problem = "";
-        return new MatchTicket(Game.Host, name, style, null);
+        return new MatchTicket(Game.Host, name, look, null);
     }
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)
-        => Game.Connect(ticket.Name, input, ticket.Style);
+        => Game.Connect(ticket.Name, input, ticket.Look);
 
     /// <inheritdoc />
     public LanBrowser Browse(int port)

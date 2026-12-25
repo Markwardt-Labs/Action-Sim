@@ -45,262 +45,283 @@ internal sealed class MoveBook
             {
                 Id = MoveId.Slash1,
                 Name = "Slash",
-                Duration = 24,
-                Cancel = 12,
-                LungeEnd = 6,
+                Duration = 42,
+                Cancel = 25,
+                LungeStart = 3,
+                LungeEnd = 12,
                 LungeSpeed = 16,
                 Advance = 3,
-                TurnEnd = 6,
-                Hits = [new() { Start = 6, End = 10, Power = 10, Push = 2.5f }]
+                TurnEnd = 12,
+                Hits = [new() { Start = 11, End = 17, Power = 18, Push = 2.5f, Stun = 36 }]
             },
             new()
             {
                 Id = MoveId.Slash2,
                 Name = "Backhand",
-                Duration = 24,
-                Cancel = 12,
-                LungeEnd = 6,
+                Duration = 44,
+                Cancel = 26,
+                LungeStart = 3,
+                LungeEnd = 12,
                 LungeSpeed = 16,
                 Advance = 3,
-                TurnEnd = 6,
-                Hits = [new() { Start = 6, End = 10, Power = 10, Push = 2.5f }]
+                TurnEnd = 12,
+                Hits = [new() { Start = 11, End = 17, Power = 18, Push = 2.5f, Stun = 36 }]
             },
             new()
             {
                 Id = MoveId.Slash3,
                 Name = "Thrust",
-                Duration = 26,
-                Cancel = 14,
-                LungeEnd = 7,
-                LungeSpeed = 18,
+                Duration = 48,
+                Cancel = 29,
+                LungeStart = 4,
+                LungeEnd = 14,
+                LungeSpeed = 17,
                 Advance = 4,
-                TurnEnd = 7,
-                Hits = [new() { Start = 7, End = 11, Reach = 1.3f, Power = 12, Push = 3.5f, Stun = 30 }]
+                TurnEnd = 14,
+                Hits = [new() { Start = 13, End = 20, Reach = 1.3f, Power = 22, Push = 3.5f, Stun = 48 }]
             },
             new()
             {
                 Id = MoveId.BreakFinish,
                 Name = "Break Finish",
-                Duration = 46,
-                Cancel = 34,
+                Duration = 74,
+                Cancel = 56,
                 IsFinisher = true,
-                LungeEnd = 13,
-                LungeSpeed = 16,
-                Advance = 3,
-                TurnEnd = 13,
-                Hits = [new() { Start = 14, End = 19, Reach = 1.3f, Radius = 1.9f, Power = 30, Push = 12, Lift = 6, Stun = 50, Flags = HitFlags.Finisher | HitFlags.Launch }]
+                LungeStart = 5,
+                LungeEnd = 26,
+                LungeSpeed = 14,
+                Advance = 2.5f,
+                TurnEnd = 26,
+                Hits = [new() { Start = 26, End = 33, Reach = 1.3f, Radius = 1.9f, Power = 54, Push = 12, Lift = 6, Stun = 54, Flags = HitFlags.Finisher | HitFlags.Launch }]
             },
             new()
             {
                 Id = MoveId.NovaFinish,
                 Name = "Nova Finish",
-                Duration = 54,
-                Cancel = 42,
+                Duration = 82,
+                Cancel = 64,
                 IsFinisher = true,
-                TurnEnd = 4,
+                TurnEnd = 6,
                 Hits =
                 [
-                    new() { Start = 13, End = 18, Reach = 0, Radius = 3.6f, Power = 13, Push = 2, Lift = 3, Flags = HitFlags.Finisher | HitFlags.Around },
-                    new() { Start = 26, End = 31, Reach = 0, Radius = 4.8f, Power = 22, Push = 11, Lift = 7, Stun = 50, Flags = HitFlags.Finisher | HitFlags.Around | HitFlags.Launch }
+                    new() { Start = 20, End = 27, Reach = 0, Radius = 3.6f, Power = 22, Push = 2, Lift = 4, Stun = 40, Flags = HitFlags.Finisher | HitFlags.Around },
+                    new() { Start = 40, End = 47, Reach = 0, Radius = 4.8f, Power = 36, Push = 11, Lift = 7, Stun = 54, Flags = HitFlags.Finisher | HitFlags.Around | HitFlags.Launch }
                 ]
             },
             new()
             {
                 Id = MoveId.Rush,
                 Name = "Rush",
-                Duration = 28,
-                Cancel = 15,
-                LungeEnd = 10,
+                Duration = 44,
+                Cancel = 27,
+                LungeStart = 4,
+                LungeEnd = 18,
                 LungeSpeed = 36,
-                Advance = 14,
-                TurnEnd = 10,
-                Hits = [new() { Start = 5, End = 13, Reach = 1.2f, Radius = 1.6f, Power = 11, Push = 4 }]
+                Advance = 12,
+                TurnEnd = 18,
+                Hits = [new() { Start = 9, End = 20, Reach = 1.2f, Radius = 1.6f, Power = 18, Push = 4, Stun = 38 }]
             },
             new()
             {
                 Id = MoveId.Rising,
                 Name = "Rising Sweep",
-                Duration = 30,
-                Cancel = 15,
+                Duration = 46,
+                Cancel = 27,
                 IsAerial = true,
-                LungeStart = 2,
-                LungeEnd = 11,
+                LungeStart = 4,
+                LungeEnd = 18,
                 LungeSpeed = 18,
                 TracksHeight = true,
-                RiseTick = 1,
-                RiseSpeed = 12,
-                TurnEnd = 11,
-                Hits = [new() { Start = 7, End = 13, Radius = 1.9f, Power = 11, Push = 1, Lift = 4.5f, Stun = 34 }]
+                RiseTick = 4,
+                RiseSpeed = 9,
+                TurnEnd = 18,
+                Hits = [new() { Start = 12, End = 20, Radius = 1.9f, Power = 18, Push = 1, Lift = 5, Stun = 40 }]
             },
             new()
             {
                 Id = MoveId.Launch,
                 Name = "Skyward Cut",
-                Duration = 30,
-                Cancel = 15,
-                LungeEnd = 6,
+                Duration = 46,
+                Cancel = 28,
+                LungeStart = 3,
+                LungeEnd = 12,
                 LungeSpeed = 14,
-                TurnEnd = 6,
-                Hits = [new() { Start = 6, End = 11, Power = 9, Push = 0.5f, Lift = 13.5f, Stun = 44, Flags = HitFlags.Launch }]
+                TurnEnd = 12,
+                Hits = [new() { Start = 12, End = 19, Power = 16, Push = 0.5f, Lift = 13.5f, Stun = 50, Flags = HitFlags.Launch }]
             },
             new()
             {
                 Id = MoveId.Air1,
                 Name = "Air Slash",
-                Duration = 22,
-                Cancel = 11,
+                Duration = 40,
+                Cancel = 24,
                 IsAerial = true,
-                LungeEnd = 6,
+                LungeStart = 2,
+                LungeEnd = 11,
                 LungeSpeed = 18,
+                Advance = 3,
                 TracksHeight = true,
-                TurnEnd = 6,
-                Hits = [new() { Start = 5, End = 9, Radius = 1.7f, Power = 9, Push = 1, Lift = 3.4f, Stun = 30 }]
+                TurnEnd = 11,
+                Hits = [new() { Start = 10, End = 17, Radius = 1.7f, Power = 17, Push = 1, Lift = 4.4f, Stun = 38 }]
             },
             new()
             {
                 Id = MoveId.Air2,
                 Name = "Air Backhand",
-                Duration = 22,
-                Cancel = 11,
+                Duration = 40,
+                Cancel = 24,
                 IsAerial = true,
-                LungeEnd = 6,
+                LungeStart = 2,
+                LungeEnd = 11,
                 LungeSpeed = 18,
+                Advance = 3,
                 TracksHeight = true,
-                TurnEnd = 6,
-                Hits = [new() { Start = 5, End = 9, Radius = 1.7f, Power = 9, Push = 1, Lift = 3.4f, Stun = 30 }]
+                TurnEnd = 11,
+                Hits = [new() { Start = 10, End = 17, Radius = 1.7f, Power = 17, Push = 1, Lift = 4.4f, Stun = 38 }]
             },
             new()
             {
                 Id = MoveId.Air3,
                 Name = "Air Spin",
-                Duration = 24,
-                Cancel = 13,
+                Duration = 44,
+                Cancel = 27,
                 IsAerial = true,
-                LungeEnd = 7,
+                LungeStart = 2,
+                LungeEnd = 13,
                 LungeSpeed = 18,
+                Advance = 3,
                 TracksHeight = true,
-                TurnEnd = 7,
-                Hits = [new() { Start = 6, End = 11, Radius = 1.8f, Power = 11, Push = 1.5f, Lift = 3.6f, Stun = 32 }]
+                TurnEnd = 13,
+                Hits = [new() { Start = 11, End = 19, Radius = 1.8f, Power = 20, Push = 1.5f, Lift = 5, Stun = 44 }]
             },
             new()
             {
                 Id = MoveId.AirFinish,
                 Name = "Skyfall Finish",
-                Duration = 44,
-                Cancel = 34,
+                Duration = 72,
+                Cancel = 56,
                 IsAerial = true,
                 IsFinisher = true,
-                LungeEnd = 21,
+                Hop = 3.2f,
+                LungeStart = 2,
+                LungeEnd = 36,
                 LungeSpeed = 16,
+                Advance = 2,
                 TracksHeight = true,
-                TurnEnd = 21,
+                TurnEnd = 36,
                 Hits =
                 [
-                    new() { Start = 7, End = 10, Radius = 1.8f, Power = 7, Lift = 3.4f, Flags = HitFlags.Finisher },
-                    new() { Start = 13, End = 16, Radius = 1.8f, Power = 7, Lift = 3.4f, Flags = HitFlags.Finisher },
-                    new() { Start = 22, End = 27, Radius = 2.1f, Power = 24, Push = 5, Lift = -24, Stun = 54, Flags = HitFlags.Finisher | HitFlags.Slam }
+                    new() { Start = 11, End = 17, Radius = 1.8f, Power = 13, Lift = 3.2f, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 21, End = 27, Radius = 1.8f, Power = 13, Lift = 4, Stun = 40, Flags = HitFlags.Finisher },
+                    new() { Start = 38, End = 46, Radius = 2.1f, Power = 42, Push = 5, Lift = -24, Stun = 60, Flags = HitFlags.Finisher | HitFlags.Slam }
                 ]
             },
             new()
             {
                 Id = MoveId.AirDash,
                 Name = "Air Spiral",
-                Duration = 26,
-                Cancel = 14,
+                Duration = 44,
+                Cancel = 27,
                 IsAerial = true,
-                LungeEnd = 10,
+                LungeStart = 3,
+                LungeEnd = 17,
                 LungeSpeed = 34,
                 Advance = 12,
                 TracksHeight = true,
-                TurnEnd = 10,
-                Hits = [new() { Start = 4, End = 12, Radius = 1.7f, Power = 10, Push = 1, Lift = 3.4f, Stun = 30 }]
+                TurnEnd = 17,
+                Hits = [new() { Start = 8, End = 19, Radius = 1.7f, Power = 18, Push = 1, Lift = 4.6f, Stun = 38 }]
             },
             new()
             {
                 Id = MoveId.AirSweep,
                 Name = "Horizon Sweep",
-                Duration = 28,
-                Cancel = 16,
+                Duration = 48,
+                Cancel = 29,
                 IsAerial = true,
-                TurnEnd = 4,
-                Hits = [new() { Start = 7, End = 12, Reach = 0, Radius = 3.1f, Power = 12, Push = 5, Lift = 3, Stun = 34, Flags = HitFlags.Around }]
+                TurnEnd = 6,
+                Hits = [new() { Start = 12, End = 20, Reach = 0, Radius = 3.1f, Power = 21, Push = 5, Lift = 3.5f, Stun = 40, Flags = HitFlags.Around }]
             },
             new()
             {
                 Id = MoveId.Counter,
                 Name = "Counter",
-                Duration = 34,
-                Cancel = 22,
-                SafeTicks = 14,
-                TurnEnd = 4,
-                Hits = [new() { Start = 5, End = 11, Reach = 0, Radius = 3.3f, Power = 20, Push = 9, Lift = 5, Stun = 44, Flags = HitFlags.Around | HitFlags.Finisher | HitFlags.Launch }]
+                Duration = 54,
+                Cancel = 35,
+                SafeTicks = 22,
+                TurnEnd = 8,
+                Hits = [new() { Start = 8, End = 16, Reach = 0, Radius = 3.3f, Power = 32, Push = 9, Lift = 5, Stun = 48, Flags = HitFlags.Around | HitFlags.Finisher | HitFlags.Launch }]
             },
             new()
             {
                 Id = MoveId.Retaliate,
                 Name = "Retaliate",
-                Duration = 30,
-                Cancel = 18,
+                Duration = 52,
+                Cancel = 34,
                 IsAerial = true,
-                SafeTicks = 12,
-                LungeEnd = 8,
+                SafeTicks = 25,
+                LungeStart = 4,
+                LungeEnd = 18,
                 LungeSpeed = 28,
                 TracksHeight = true,
-                TurnEnd = 8,
-                Hits = [new() { Start = 6, End = 12, Radius = 2.1f, Power = 14, Push = 6, Lift = 3, Stun = 34 }]
+                TurnEnd = 18,
+                Hits = [new() { Start = 16, End = 24, Radius = 2.1f, Power = 24, Push = 6, Lift = 3.5f, Stun = 40 }]
             }
         ];
 
     private IEnumerable<MoveDefinition> Twin()
         =>
         [
-            TwinStrike(MoveId.Twin1, "Twin Slash", false, 20, 9, 7),
-            TwinStrike(MoveId.Twin2, "Twin Cross", false, 20, 9, 7),
-            TwinStrike(MoveId.Twin3, "Twin Spin", false, 20, 9, 7),
-            TwinStrike(MoveId.Twin4, "Twin Rend", false, 22, 10, 8),
-            TwinStrike(MoveId.Twin5, "Twin Fang", false, 22, 10, 8),
+            TwinStrike(MoveId.Twin1, "Twin Slash", false, 40, 25, 17),
+            TwinStrike(MoveId.Twin2, "Twin Cross", false, 40, 25, 17),
+            TwinStrike(MoveId.Twin3, "Twin Spin", false, 40, 25, 17),
+            TwinStrike(MoveId.Twin4, "Twin Rend", false, 42, 27, 18),
+            TwinStrike(MoveId.Twin5, "Twin Fang", false, 42, 27, 18),
             new()
             {
                 Id = MoveId.BlazeFinish,
                 Name = "Blaze Finish",
-                Duration = 58,
-                Cancel = 46,
+                Duration = 96,
+                Cancel = 78,
                 IsFinisher = true,
-                LungeEnd = 28,
+                LungeStart = 2,
+                LungeEnd = 48,
                 LungeSpeed = 16,
-                Advance = 2,
-                TurnEnd = 28,
+                Advance = 1.5f,
+                TurnEnd = 48,
                 Hits =
                 [
-                    new() { Start = 8, End = 11, Power = 8, Push = 0.5f, Flags = HitFlags.Finisher },
-                    new() { Start = 13, End = 16, Power = 8, Push = 0.5f, Flags = HitFlags.Finisher },
-                    new() { Start = 18, End = 21, Power = 8, Push = 0.5f, Flags = HitFlags.Finisher },
-                    new() { Start = 23, End = 26, Power = 8, Push = 0.5f, Flags = HitFlags.Finisher },
-                    new() { Start = 36, End = 42, Reach = 0, Radius = 4.4f, Power = 30, Push = 12, Lift = 8, Stun = 54, Flags = HitFlags.Finisher | HitFlags.Around | HitFlags.Launch }
+                    new() { Start = 10, End = 14, Power = 15, Push = 0.5f, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 20, End = 24, Power = 15, Push = 0.5f, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 30, End = 34, Power = 15, Push = 0.5f, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 40, End = 44, Power = 15, Push = 0.5f, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 60, End = 68, Reach = 0, Radius = 4.4f, Power = 55, Push = 12, Lift = 8, Stun = 58, Flags = HitFlags.Finisher | HitFlags.Around | HitFlags.Launch }
                 ]
             },
-            TwinStrike(MoveId.TwinAir1, "Twin Air Slash", true, 20, 9, 7),
-            TwinStrike(MoveId.TwinAir2, "Twin Air Cross", true, 20, 9, 7),
-            TwinStrike(MoveId.TwinAir3, "Twin Air Spin", true, 20, 9, 7),
-            TwinStrike(MoveId.TwinAir4, "Twin Air Rend", true, 22, 10, 8),
+            TwinStrike(MoveId.TwinAir1, "Twin Air Slash", true, 40, 25, 17),
+            TwinStrike(MoveId.TwinAir2, "Twin Air Cross", true, 40, 25, 17),
+            TwinStrike(MoveId.TwinAir3, "Twin Air Spin", true, 40, 25, 17),
+            TwinStrike(MoveId.TwinAir4, "Twin Air Rend", true, 42, 27, 18),
             new()
             {
                 Id = MoveId.MeteorFinish,
                 Name = "Meteor Finish",
-                Duration = 50,
-                Cancel = 40,
+                Duration = 84,
+                Cancel = 68,
                 IsAerial = true,
                 IsFinisher = true,
-                LungeEnd = 24,
+                Hop = 3.2f,
+                LungeStart = 2,
+                LungeEnd = 46,
                 LungeSpeed = 18,
+                Advance = 1.5f,
                 TracksHeight = true,
-                TurnEnd = 24,
+                TurnEnd = 46,
                 Hits =
                 [
-                    new() { Start = 6, End = 9, Radius = 1.9f, Power = 7, Lift = 3.4f, Flags = HitFlags.Finisher },
-                    new() { Start = 11, End = 14, Radius = 1.9f, Power = 7, Lift = 3.4f, Flags = HitFlags.Finisher },
-                    new() { Start = 16, End = 19, Radius = 1.9f, Power = 7, Lift = 3.4f, Flags = HitFlags.Finisher },
-                    new() { Start = 26, End = 32, Reach = 0, Radius = 3.4f, Power = 28, Push = 7, Lift = -26, Stun = 56, Flags = HitFlags.Finisher | HitFlags.Slam | HitFlags.Around }
+                    new() { Start = 10, End = 14, Radius = 1.9f, Power = 14, Lift = 3, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 20, End = 24, Radius = 1.9f, Power = 14, Lift = 3, Stun = 36, Flags = HitFlags.Finisher },
+                    new() { Start = 30, End = 34, Radius = 1.9f, Power = 14, Lift = 4, Stun = 40, Flags = HitFlags.Finisher },
+                    new() { Start = 48, End = 56, Reach = 0, Radius = 3.4f, Power = 50, Push = 7, Lift = -26, Stun = 62, Flags = HitFlags.Finisher | HitFlags.Slam | HitFlags.Around }
                 ]
             }
         ];
@@ -313,15 +334,16 @@ internal sealed class MoveBook
             Duration = duration,
             Cancel = cancel,
             IsAerial = aerial,
-            LungeEnd = 5,
+            LungeStart = 1,
+            LungeEnd = 10,
             LungeSpeed = 20,
-            Advance = aerial ? 0 : 3,
+            Advance = 3,
             TracksHeight = aerial,
-            TurnEnd = 5,
+            TurnEnd = 10,
             Hits =
             [
-                new() { Start = 4, End = 7, Radius = 1.7f, Power = power, Push = 1.2f, Lift = aerial ? 3.4f : 0, Stun = 28 },
-                new() { Start = 8, End = 11, Radius = 1.7f, Power = power, Push = 1.2f, Lift = aerial ? 3.4f : 0, Stun = 28 }
+                new() { Start = 8, End = 12, Radius = 1.7f, Power = power, Push = 1.2f, Lift = aerial ? 2.2f : 0, Stun = 36 },
+                new() { Start = 17, End = 22, Radius = 1.7f, Power = power, Push = 1.2f, Lift = aerial ? 3.6f : 0, Stun = 40 }
             ]
         };
 
@@ -332,42 +354,42 @@ internal sealed class MoveBook
             {
                 Id = MoveId.Shot1,
                 Name = "Tide Shot",
-                Duration = 18,
-                Cancel = 9,
+                Duration = 28,
+                Cancel = 16,
                 IsMobile = true,
-                TurnEnd = 18,
-                Shots = [new(4, ProjectileKind.TideBolt)]
+                TurnEnd = 28,
+                Shots = [new(7, ProjectileKind.TideBolt)]
             },
             new()
             {
                 Id = MoveId.Shot2,
                 Name = "Tide Shot",
-                Duration = 18,
-                Cancel = 9,
+                Duration = 28,
+                Cancel = 16,
                 IsMobile = true,
-                TurnEnd = 18,
-                Shots = [new(4, ProjectileKind.TideBolt)]
+                TurnEnd = 28,
+                Shots = [new(7, ProjectileKind.TideBolt)]
             },
             new()
             {
                 Id = MoveId.Shot3,
                 Name = "Tide Volley",
-                Duration = 20,
-                Cancel = 11,
+                Duration = 32,
+                Cancel = 19,
                 IsMobile = true,
-                TurnEnd = 20,
-                Shots = [new(4, ProjectileKind.TideBolt, 3, 0.2f)]
+                TurnEnd = 32,
+                Shots = [new(8, ProjectileKind.TideBolt, 3, 0.2f)]
             },
             new()
             {
                 Id = MoveId.TideFinish,
                 Name = "Torrent Finish",
-                Duration = 40,
-                Cancel = 30,
+                Duration = 58,
+                Cancel = 44,
                 IsMobile = true,
                 IsFinisher = true,
-                TurnEnd = 40,
-                Shots = [new(10, ProjectileKind.TideBurst, 5, 0.24f)]
+                TurnEnd = 58,
+                Shots = [new(17, ProjectileKind.TideBurst, 5, 0.24f)]
             }
         ];
 
@@ -378,57 +400,59 @@ internal sealed class MoveBook
             {
                 Id = MoveId.Vault,
                 Name = "Vault",
-                Duration = 46,
-                Cancel = 36,
+                Duration = 60,
+                Cancel = 46,
                 PassesBodies = true,
-                SafeTicks = 46,
-                LungeEnd = 16,
-                LungeSpeed = 30,
+                SafeTicks = 60,
+                LungeStart = 2,
+                LungeEnd = 34,
+                LungeSpeed = 28,
                 Behind = 1.6f,
-                RiseTick = 0,
-                RiseSpeed = 7,
-                TurnEnd = 30,
-                Hits = [new() { Start = 20, End = 27, Reach = 1.2f, Radius = 2.1f, Power = 26, Push = 2, Stun = 170, Flags = HitFlags.Reaction }]
+                RiseTick = 2,
+                RiseSpeed = 8,
+                TurnEnd = 36,
+                Hits = [new() { Start = 27, End = 35, Reach = 1.2f, Radius = 2.1f, Power = 40, Push = 2, Stun = 170, Flags = HitFlags.Reaction }]
             },
             new()
             {
                 Id = MoveId.Topple,
                 Name = "Topple",
-                Duration = 50,
-                Cancel = 38,
-                SafeTicks = 50,
-                LungeEnd = 9,
+                Duration = 66,
+                Cancel = 50,
+                SafeTicks = 66,
+                LungeStart = 2,
+                LungeEnd = 14,
                 LungeSpeed = 26,
                 Reach = 0.9f,
-                TurnEnd = 12,
-                Hits = [new() { Start = 12, End = 18, Reach = 1.3f, Radius = 2.5f, Power = 30, Lift = 15, Stun = 60, Flags = HitFlags.Reaction | HitFlags.Launch }]
+                TurnEnd = 16,
+                Hits = [new() { Start = 16, End = 24, Reach = 1.3f, Radius = 2.5f, Power = 44, Lift = 15, Stun = 60, Flags = HitFlags.Reaction | HitFlags.Launch }]
             },
             new()
             {
                 Id = MoveId.Rebound,
                 Name = "Rebound",
-                Duration = 26,
-                Cancel = 16,
-                SafeTicks = 26,
-                TurnEnd = 4,
-                Hits = [new() { Start = 2, End = 10, Reach = 0, Radius = 3.4f, Power = 0, Flags = HitFlags.Reaction | HitFlags.Around }]
+                Duration = 38,
+                Cancel = 25,
+                SafeTicks = 38,
+                TurnEnd = 6,
+                Hits = [new() { Start = 4, End = 15, Reach = 0, Radius = 3.4f, Power = 0, Flags = HitFlags.Reaction | HitFlags.Around }]
             },
             new()
             {
                 Id = MoveId.Clash,
                 Name = "Clash",
-                Duration = 60,
-                Cancel = 50,
-                SafeTicks = 60,
+                Duration = 86,
+                Cancel = 70,
+                SafeTicks = 86,
                 PassesBodies = true,
-                LungeEnd = 8,
+                LungeEnd = 11,
                 LungeSpeed = 34,
                 Reach = 1.3f,
-                TurnEnd = 46,
+                TurnEnd = 62,
                 Hits =
                 [
-                    new() { Start = 8, End = 13, Reach = 1.3f, Radius = 2.2f, Power = 12, Stun = 60, Flags = HitFlags.Reaction },
-                    new() { Start = 40, End = 46, Reach = 1.3f, Radius = 2.4f, Power = 34, Push = 12, Stun = 110, Flags = HitFlags.Reaction | HitFlags.Finisher }
+                    new() { Start = 11, End = 18, Reach = 1.3f, Radius = 2.2f, Power = 18, Stun = 70, Flags = HitFlags.Reaction },
+                    new() { Start = 55, End = 63, Reach = 1.3f, Radius = 2.4f, Power = 54, Push = 12, Stun = 120, Flags = HitFlags.Reaction | HitFlags.Finisher }
                 ]
             }
         ];

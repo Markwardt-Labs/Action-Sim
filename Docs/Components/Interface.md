@@ -1,6 +1,6 @@
 # Interface
 
-`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match; `MenuScreen`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
+`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
 
 ## From buttons to input
 
@@ -26,6 +26,8 @@ What is drawn over the world is projected through the camera each frame and left
 
 ## Menus
 
-`MenuScreen` is the title screen with a page each for hosting, joining, the controls and the settings; the hero stands beside it on the plaza. The list of matches on the join page is a `LanBrowser`, asked of `IMatchmaker`, that only runs while that page is open. `PauseMenu` lies over a match without stopping it, since the match is everyone's; while it is open the controls give the host an empty input, so the hero stands still but can still be struck.
+`MenuScreen` is the title screen with a page each for hosting, joining, the hero, the controls and the settings; the hero stands beside it on the plaza.
 
-`SettingsStore` keeps name, colors, port, last address, volumes, camera speed and tilt, and fullscreen in `user://settings.cfg`. The title screen changes them in memory as the player types or drags, and writes them when a slider is let go, a switch is flipped, a match is hosted or joined and when the screen closes. A volume is applied to its bus while the slider moves.
+The hero's page is a column of `LookPicker`s, one for every choice of the look: a line of names to step through, or a row of colors to pick from, changed with left and right while the line has the focus or by a click. Under the hair and under the outfit stands a line for the color of each of their parts, so the page is rebuilt when either changes, and keeps the focus where it was. A choice goes into the settings at once, and the hero beside the page wears it as soon as it is built, a moment later, seen from close by, and from closer still while a line about its head has the focus. The page holds no look of its own: `Wardrobe` says what there is and what a choice does. The list of matches on the join page is a `LanBrowser`, asked of `IMatchmaker`, that only runs while that page is open. `PauseMenu` lies over a match without stopping it, since the match is everyone's; while it is open the controls give the host an empty input, so the hero stands still but can still be struck.
+
+`SettingsStore` keeps name, look, port, last address, volumes, camera speed and tilt, and fullscreen in `user://settings.cfg`. The title screen changes them in memory as the player types or drags, and writes them when a slider is let go, a switch is flipped, a match is hosted or joined and when the screen closes. A volume is applied to its bus while the slider moves.

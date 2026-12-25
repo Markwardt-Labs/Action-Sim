@@ -9,12 +9,12 @@ internal sealed class LocalMatchmaker(IMatchmaker real) : IMatchmaker
         => real.Serve(title, port, seed, out problem);
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, int style, int port, uint? seed, out string problem)
-        => real.Host(name, style, port, seed, out problem);
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem)
+        => real.Host(name, look, port, seed, out problem);
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, int style, out string problem)
-        => real.Join(address, name, style, out problem);
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem)
+        => real.Join(address, name, look, out problem);
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)

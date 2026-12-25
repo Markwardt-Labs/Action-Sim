@@ -42,7 +42,11 @@ A match is neither a pure duel nor a pure hunt: monsters are drawn at random for
 
 ## Bodies are built, not modeled
 
-Heroes and humanoid monsters are rigid parts hung on the bones of one shared skeleton, the other monsters are a few shapes moved by hand, and everything wears one flat shaded, outlined material. Modeled and textured characters were rejected because nothing here should be bought or borrowed, and because a look that is code can be changed, recolored for each player and checked in a test. The price is that nothing bends: joints are balls, cloth is a few hinged plates, and faces are simple.
+A hero is one surface of some tens of thousands of triangles that bends with the bones of the shared skeleton, built from what its player chose: body, face, hair or headwear, outfit and the color of every part. Monsters and weapons are sculpted with the same tools. Characters from a modeling program were rejected because nothing here should be bought or borrowed, and because a look that is code can be combined freely, recolored part by part and checked in a test. The price is that every shape has to be described in numbers, so a body is as fine as its description.
+
+## Light is painted, not computed
+
+The manner is that of the console games of the 2000s, whose artists painted light, shade, folds and seams into the textures. So does the code: every garment, lock and plate is painted on a flat sheet, and the shaders let the sun only lean on the result. A dark outline with flat bands of light was rejected, since it makes a cartoon of everyone, and so was light computed by the engine, which makes smooth plastic of surfaces that carry no detail of their own. The price is that a body has to be painted when it is first needed, which takes longer than a frame; that is done beside the game, and everyone who looks the same shares the result.
 
 ## Clips for the body, ticks for the blade
 

@@ -82,6 +82,23 @@ internal sealed class SceneDriver(Node scene)
         await Frames(2);
     }
 
+    /// <summary>Clicks on a place of the interface, as the engine reports a click there.</summary>
+    /// <param name="on">What is clicked on.</param>
+    /// <param name="at">Where on it, seen from its upper left corner.</param>
+    /// <param name="button">The button of the mouse.</param>
+    /// <returns>A task that ends once the button is up again.</returns>
+    public async Task Click(Control on, Vector2 at, MouseButton button = MouseButton.Left)
+    {
+        // The engine reports the mouse in pixels of the window, which the picture is stretched to.
+        Vector2 place = on.GetViewport().GetFinalTransform() * (on.GetGlobalTransformWithCanvas() * at);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = place, GlobalPosition = place });
+        await Frames();
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = place, GlobalPosition = place });
+        await Frames(3);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = false, Position = place, GlobalPosition = place });
+        await Frames(2);
+    }
+
     /// <summary>Presses a button of a gamepad and lets go of it a few frames later.</summary>
     /// <param name="button">The button.</param>
     /// <returns>A task that ends once the button is up again.</returns>

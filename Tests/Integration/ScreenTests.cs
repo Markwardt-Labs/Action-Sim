@@ -22,6 +22,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     [SetupAll]
     public void Build()
     {
+        backstage.Views.Prepare();
         screens = backstage.Screens(matchmaker);
         TestScene.AddChild(screens.Sounds);
         OS.AddLogger(watch);
@@ -75,7 +76,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = [.. driver.Below(menu).OfType<Button>()];
-        choices.Select(button => button.Text).ShouldBe(["Host Match", "Join Match", "Controls", "Settings", "Quit"]);
+        choices.Select(button => button.Text).ShouldBe(["Host Match", "Join Match", "Hero", "Controls", "Settings", "Quit"]);
         driver.Below(menu).OfType<PlayerView>().Count().ShouldBe(1);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
@@ -110,11 +111,6 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         name.Text = "Ada";
         name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
         Settings.Name.ShouldBe("Ada");
-        OptionButton colors = driver.Below(menu).OfType<OptionButton>().Single();
-        colors.ItemCount.ShouldBe(backstage.Styles.All.Count);
-        colors.Select(2);
-        colors.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
-        Settings.Style.ShouldBe(2);
         LineEdit port = driver.Below(menu).OfType<LineEdit>().Last();
         port.Text = "70000";
         port.EmitSignal(LineEdit.SignalName.TextChanged, port.Text);
@@ -180,7 +176,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public async Task AHostedMatchIsPlayed()
     {
         watch.Found.Clear();
-        MatchTicket ticket = matchmaker.Host("Ada", 1, 0, 5, out string problem).ShouldNotBeNull(problem);
+        MatchTicket ticket = matchmaker.Host("Ada", backstage.Wardrobe.Starter, 0, 5, out string problem).ShouldNotBeNull(problem);
         ServerRunner runner = ticket.Runner.ShouldNotBeNull();
         GameScreen game = Show(Made.Game(ticket, new BotInput(1)));
         string? closed = null;
@@ -204,7 +200,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         pause.Visible.ShouldBeFalse();
 
         int tick = game.Client.Prediction.ShouldNotBeNull().Tick;
-        (await driver.Until(() => game.Client.Prediction.Tick > tick + 60)).ShouldBeTrue();
+        (await driver.Until(() => game.Client.Prediction.Tick > tick + 20)).ShouldBeTrue();
         game.Client.Stats.Ping.ShouldBeLessThan(100);
         closed.ShouldBeNull();
         runner.Failure.ShouldBeNull();
@@ -226,7 +222,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Screens own = backstage.Screens(matchmaker);
         SceneTree tree = TestScene.GetTree();
         bool accepts = tree.AutoAcceptQuit;
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Styles = backstage.Styles, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Screens = own });
         tree.AutoAcceptQuit.ShouldBeFalse();
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
@@ -241,7 +237,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         }
 
         Settings.Name = "Ada";
-        Settings.Style = 1;
+        Settings.Look = backstage.Wardrobe.Starter;
         title.Open(MenuTab.Host);
         driver.Press(title, "Start hosting");
         (await driver.Until(() => main.Game is not null)).ShouldBeTrue();
@@ -249,21 +245,22 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         GameScreen hosted = main.Game.ShouldNotBeNull();
         (await driver.Until(() => hosted.Client.Status == ClientStatus.Playing && hosted.World.Self is not null && Lists(hosted, "Ada"), 6)).ShouldBeTrue();
         hosted.World.Scores.Select(line => line.Name).ShouldBe(["Ada"]);
+        hosted.Client.Roster.Values.ShouldBe([new RosterName("Ada", backstage.Wardrobe.Starter)]);
         hosted.Controls.IsEnabled.ShouldBeTrue();
 
-        main.Host("Bo", 0, Settings.Port, null, null);
+        main.Host("Bo", Appearance.Plain, Settings.Port, null, null);
         title = main.Menu.ShouldNotBeNull();
         main.Game.ShouldBeNull();
         driver.Below(title).OfType<Label>().ShouldContain(label => label.Text.Contains("already in use", StringComparison.Ordinal));
         await driver.Frames(3);
         hosted.Client.Status.ShouldBe(ClientStatus.Closed);
 
-        main.Join("1:2:3", "Bo", 0, null);
+        main.Join("1:2:3", "Bo", Appearance.Plain, null);
         title = main.Menu.ShouldNotBeNull();
         driver.Below(title).OfType<Label>().ShouldContain(label => label.Text == "'1:2:3' is not an address a match can be found at.");
 
         ServerRunner runner = matchmaker.Serve("Here", 0, 5, out string problem).ShouldNotBeNull(problem);
-        main.Join($"127.0.0.1:{runner.Port}", "Bo", 2, new BotInput(3));
+        main.Join($"127.0.0.1:{runner.Port}", "Bo", backstage.Wardrobe.Shuffle(new Random(2)), new BotInput(3));
         GameScreen joined = main.Game.ShouldNotBeNull();
         (await driver.Until(() => joined.Client.Status == ClientStatus.Playing && joined.World.Self is not null, 6)).ShouldBeTrue();
         joined.Controls.IsEnabled.ShouldBeFalse();

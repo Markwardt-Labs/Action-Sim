@@ -6,8 +6,8 @@ internal interface ISettingsStore
     /// <summary>The player's name.</summary>
     string Name { get; set; }
 
-    /// <summary>Which colors the player wears.</summary>
-    int Style { get; set; }
+    /// <summary>What the player's hero looks like.</summary>
+    Appearance Look { get; set; }
 
     /// <summary>The port matches are hosted on.</summary>
     int Port { get; set; }
@@ -42,12 +42,13 @@ internal interface ISettingsStore
 internal sealed class SettingsStore : ISettingsStore
 {
     /// <summary>Reads the settings, or starts with the usual ones when there are none.</summary>
-    public SettingsStore()
+    /// <param name="wardrobe">What players pick their looks from.</param>
+    public SettingsStore(IWardrobe wardrobe)
     {
         ConfigFile file = new();
         file.Load(path);
         Name = NetConfig.Clean(file.GetValue(section, "name", "Warden").AsString(), NetConfig.MaxName);
-        Style = file.GetValue(section, "style", 0).AsInt32();
+        Look = file.HasSectionKey(section, "look") ? Appearance.Parse(file.GetValue(section, "look").AsString()) : wardrobe.Starter;
         Port = Math.Clamp(file.GetValue(section, "port", NetConfig.DefaultPort).AsInt32(), 1024, 65535);
         Address = file.GetValue(section, "address", "127.0.0.1").AsString();
         Master = Math.Clamp(file.GetValue(section, "master", 0.8f).AsSingle(), 0, 1);
@@ -65,7 +66,7 @@ internal sealed class SettingsStore : ISettingsStore
     public string Name { get; set; }
 
     /// <inheritdoc />
-    public int Style { get; set; }
+    public Appearance Look { get; set; }
 
     /// <inheritdoc />
     public int Port { get; set; }
@@ -96,7 +97,7 @@ internal sealed class SettingsStore : ISettingsStore
     {
         ConfigFile file = new();
         file.SetValue(section, "name", Name);
-        file.SetValue(section, "style", Style);
+        file.SetValue(section, "look", Look.Code);
         file.SetValue(section, "port", Port);
         file.SetValue(section, "address", Address);
         file.SetValue(section, "master", Master);

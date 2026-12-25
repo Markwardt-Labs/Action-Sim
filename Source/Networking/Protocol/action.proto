@@ -39,8 +39,9 @@ message JoinRequest {
   // The token of the Challenge, proving that the sender can receive at its address.
   fixed64 token = 2;
   string name = 3;
-  // Which colors the player wears.
-  uint32 style = 4;
+  reserved 4;
+  // What the player's hero looks like: one byte for each choice, in the order of LookPart.
+  bytes look = 5;
 }
 
 message Challenge {
@@ -160,7 +161,8 @@ message Roster {
 message RosterEntry {
   uint32 id = 1;
   string name = 2;
-  uint32 style = 3;
+  reserved 3;
+  bytes look = 4;
 }
 
 // A part of a ServerPacket too long for one datagram.

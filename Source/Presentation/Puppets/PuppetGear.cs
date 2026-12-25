@@ -5,6 +5,7 @@ namespace Markwardt.ActionSim;
 /// <param name="OffBlade">The blade in the left hand, or null.</param>
 /// <param name="BladeLength">How far the point is from the hand.</param>
 /// <param name="Edge">The color the blades leave in the air.</param>
-/// <param name="Streamers">The cloth that trails.</param>
 /// <param name="Halo">A part that turns slowly by itself, or null.</param>
-internal sealed record PuppetGear(Node3D? Blade, Node3D? OffBlade, float BladeLength, Color Edge, IReadOnlyList<Streamer> Streamers, Node3D? Halo = null);
+/// <param name="Face">The picture of the face, or null for a body without one.</param>
+/// <param name="Blink">The picture of the face with the eyes shut, or null.</param>
+internal sealed record PuppetGear(Node3D? Blade, Node3D? OffBlade, float BladeLength, Color Edge, Node3D? Halo = null, Texture2D? Face = null, Texture2D? Blink = null);

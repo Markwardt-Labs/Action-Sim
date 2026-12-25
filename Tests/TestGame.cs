@@ -38,7 +38,7 @@ internal sealed class TestGame
     /// <returns>The player's client.</returns>
     public GameClient Join(string name, IInputSource pilot)
     {
-        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, clients.Count);
+        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, Appearance.Plain.With(LookPart.Outfit, clients.Count));
         clients.Add(client);
         return client;
     }
@@ -46,10 +46,10 @@ internal sealed class TestGame
     /// <summary>Makes the connection of a player whose own game updates it, as a screen does.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="input">What the player's input is taken from.</param>
-    /// <param name="style">Which colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like, or null for the plainest one.</param>
     /// <returns>The player's client.</returns>
-    public GameClient Connect(string name, IInputSource input, int style = 0)
-        => new(Network.Open(), Host, TestWorld.Content, input, name, style);
+    public GameClient Connect(string name, IInputSource input, Appearance? look = null)
+        => new(Network.Open(), Host, TestWorld.Content, input, name, look ?? Appearance.Plain);
 
     /// <summary>Finds the player a client controls, as the host has it.</summary>
     /// <param name="client">The client.</param>

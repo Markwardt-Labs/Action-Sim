@@ -36,7 +36,36 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         new Twirl(5, 5).Share(5).ShouldBe(0);
     }
 
-    /// <summary>Every move of the hero has animations of its own that exist, in the order of their ticks, and cover the move from its start.</summary>
+    /// <summary>A flight holds its first and last beat for good and goes from one to the next in a line without corners.</summary>
+    [Test]
+    public void FlightsFollowTheirBeats()
+    {
+        LegPose low = new(0, 10);
+        LegPose high = new(80, 100, 20, 9);
+        Flight flight = new(new FlightBeat(4, low, high, 10), new FlightBeat(10, high, low, 30, 5, -5), new FlightBeat(22, low, low, -10));
+        flight.At(0).ShouldBe(flight.Beats[0]);
+        flight.At(4).ShouldBe(flight.Beats[0]);
+        flight.At(10).ShouldBe(flight.Beats[1]);
+        flight.At(22).ShouldBe(flight.Beats[2]);
+        flight.At(300).ShouldBe(flight.Beats[2]);
+        flight.At(7).Left.Lift.ShouldBeInRange(30, 60);
+        flight.At(7).Right.Lift.ShouldBeInRange(20, 60);
+        FlightBeat before = flight.At(3);
+
+        for (float tick = 3; tick < 24; tick += 0.25f)
+        {
+            FlightBeat now = flight.At(tick);
+            MathF.Abs(now.Pitch - before.Pitch).ShouldBeLessThan(2);
+            MathF.Abs(now.Left.Lift - before.Left.Lift).ShouldBeLessThan(6);
+            before = now;
+        }
+
+        Flight still = new(new FlightBeat(0, low, high, 3));
+        still.At(0).ShouldBe(still.Beats[0]);
+        still.At(50).ShouldBe(still.Beats[0]);
+    }
+
+    /// <summary>Every move of the hero has animations of its own that exist, in the order of their ticks, and cover the move from its start. One that is done in the air also has a flight of its own, because the animations were made on the ground.</summary>
     [Test]
     public void EveryMoveIsDrawn()
     {
@@ -56,6 +85,17 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
             art.Steps.ShouldNotBeEmpty(move.Name);
             art.Steps[0].Tick.ShouldBe(0, move.Name);
             Check(art.Steps, move.Name);
+            art.StepAt(0).ShouldBe(0, move.Name);
+            art.StepAt(art.Steps[^1].Tick - 0.5f).ShouldBe(Math.Max(art.Steps.Length - 2, 0), move.Name);
+            art.StepAt(move.Duration).ShouldBe(art.Steps.Length - 1, move.Name);
+            (art.Flight is not null).ShouldBe(move.IsAerial || move.RiseTick >= 0, move.Name);
+
+            if (art.Flight is { } flight)
+            {
+                flight.Beats.Length.ShouldBeGreaterThan(2, move.Name);
+                flight.Beats[^1].Tick.ShouldBeLessThanOrEqualTo(move.Duration, move.Name);
+                flight.Beats.Zip(flight.Beats.Skip(1)).ShouldAllBe(pair => pair.First.Tick < pair.Second.Tick, move.Name);
+            }
 
             foreach (Twirl twirl in art.Twirls)
             {
@@ -120,6 +160,73 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         pose.Rotations.ShouldAllBe(rotation => rotation.IsNormalized());
     }
 
+    /// <summary>
+    /// Animations are kept as what they turn each bone away from the pose they were made around, applied to the rest. That pose
+    /// itself therefore comes out as the rest, in which bodies are built, a hero at ease stands upright with its arms down, and a
+    /// mirrored animation is the same one with its sides swapped.
+    /// </summary>
+    [Test]
+    public void ClipsAreMadeAroundTheRest()
+    {
+        BodyRig rig = clips.Rig;
+        BodyPose pose = new();
+
+        foreach (string file in new[] { "UAL1", "UAL2" })
+        {
+            clips.Has($"{file}/A_TPose").ShouldBeTrue(file);
+            BodyClip ease = clips.Clip($"{file}/A_TPose");
+
+            foreach (float time in new[] { 0, ease.Length })
+            {
+                ease.Sample(time, pose);
+
+                for (int bone = 0; bone < BodyRig.Count; bone++)
+                {
+                    Quaternion rest = rig.Rests[bone].Basis.GetRotationQuaternion();
+                    (2 * MathF.Acos(Math.Clamp(MathF.Abs(pose.Rotations[bone].Dot(rest)), 0, 1))).ShouldBeLessThan(0.01f, $"{file}: {(BodyBone)bone}");
+                }
+            }
+        }
+
+        clips.Clip("UAL1/Idle").Sample(0.3f, pose);
+        Vector3[] joints = Joints(rig, pose);
+        (joints[(int)BodyBone.Head] - joints[(int)BodyBone.Hips]).Normalized().Dot(Vector3.Up).ShouldBeGreaterThan(0.985f);
+        (joints[(int)BodyBone.Head] - joints[(int)BodyBone.Neck]).Normalized().Dot(Vector3.Up).ShouldBeGreaterThan(0.9f);
+
+        foreach (BodyBone hand in new[] { BodyBone.LeftHand, BodyBone.RightHand })
+        {
+            joints[(int)hand].Y.ShouldBeLessThan(joints[(int)BodyBone.Chest].Y, hand.ToString());
+            MathF.Abs(joints[(int)hand].X).ShouldBeLessThan(0.5f, hand.ToString());
+        }
+
+        foreach (BodyBone foot in new[] { BodyBone.LeftFoot, BodyBone.RightFoot })
+        {
+            joints[(int)foot].Y.ShouldBeInRange(0, 0.25f, foot.ToString());
+        }
+
+        joints[(int)BodyBone.LeftHand].X.ShouldBeGreaterThan(joints[(int)BodyBone.RightHand].X);
+
+        foreach (string name in new[] { "UAL1/Idle", "UAL2/Sword_Regular_Combo" })
+        {
+            BodyClip clip = clips.Clip(name);
+            BodyClip mirrored = clips.Clip(name, true);
+            BodyPose flipped = new();
+
+            foreach (float time in new[] { 0.1f, clip.Length * 0.5f })
+            {
+                clip.Sample(time, pose);
+                mirrored.Sample(time, flipped);
+                Vector3[] plain = Joints(rig, pose);
+                Vector3[] swapped = Joints(rig, flipped);
+
+                for (int bone = 0; bone < BodyRig.Count; bone++)
+                {
+                    swapped[rig.Opposites[bone]].DistanceTo(plain[bone] with { X = -plain[bone].X }).ShouldBeLessThan(0.03f, $"{name} at {time}: {(BodyBone)bone}");
+                }
+            }
+        }
+    }
+
     /// <summary>A frame is read into states once, however often it is shown, and old frames are forgotten.</summary>
     [Test]
     public void FramesAreReadOnce()
@@ -158,6 +265,20 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         faller.After(0.025f).Position.Y.ShouldBe(0.2f, 0.0001f);
         faller.After(0.5f).Position.ShouldBe(new Vector3(0, 0, 1));
         new BodyInfo(9, BodyKind.Enemy, new Vector3(0, 2, 0), 0.5f, 1, Drift: new Vector3(0, 4, 0)).After(0.5f).Position.Y.ShouldBe(4);
+    }
+
+    // Where the joints of a posed body are, seen from the ground it stands on.
+    private Vector3[] Joints(BodyRig rig, BodyPose pose)
+    {
+        Transform3D[] placed = new Transform3D[BodyRig.Count];
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            Transform3D own = new(new Basis(pose.Rotations[bone]), bone == 0 ? pose.Hips : rig.Rests[bone].Origin);
+            placed[bone] = rig.Parents[bone] < 0 ? own : placed[rig.Parents[bone]] * own;
+        }
+
+        return [.. placed.Select(bone => bone.Origin)];
     }
 
     private void Check(ClipStep[] steps, string name)

@@ -1,7 +1,7 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>A player's end of a match: it sends inputs to the host, predicts its own player and keeps what the host tells of everything else.</summary>
-internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, int style) : IDisposable
+internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look) : IDisposable
 {
     private readonly SnapshotCodec snapshots = new();
     private readonly InputCodec inputs = new();
@@ -150,7 +150,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
         else if (time - joinTime >= knockSeconds)
         {
             joinTime = time;
-            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Style = (uint)Math.Max(style, 0) } });
+            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Look = ByteString.CopyFrom(look.Bytes.Span) } });
         }
     }
 
@@ -342,7 +342,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
 
         foreach (RosterEntry entry in names.Entries)
         {
-            roster[(int)entry.Id] = new RosterName(NetConfig.Clean(entry.Name, NetConfig.MaxName), (int)entry.Style);
+            roster[(int)entry.Id] = new RosterName(NetConfig.Clean(entry.Name, NetConfig.MaxName), Appearance.Read(entry.Look.Span));
         }
     }
 

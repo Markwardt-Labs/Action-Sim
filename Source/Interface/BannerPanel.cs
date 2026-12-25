@@ -22,7 +22,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         MatchState match = Hud.World.Match;
         int rounds = Hud.Content.Rounds.All.Count;
         bool isLeader = match.Leader == Hud.World.SelfId;
-        string leader = Hud.Client.Roster.GetValueOrDefault(match.Leader, new RosterName("the host", 0)).Name;
+        string leader = Hud.Client.Roster.GetValueOrDefault(match.Leader, new RosterName("the host", Appearance.Plain)).Name;
         string roundName = match.Round >= 1 && match.Round <= rounds ? Hud.Content.Rounds.All[match.Round - 1].Name : "";
         (string head, string line) = match.Phase switch
         {
@@ -114,7 +114,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
                 DrawRect(new Rect2(corner.X + 20, y - 32, width - 40, 44), Colors.White with { A = 0.08f * fade });
             }
 
-            DrawRect(new Rect2(corner.X + 34, y - 26, 10, 32), Hud.Styles[line.Style].Coat with { A = fade });
+            DrawRect(new Rect2(corner.X + 34, y - 26, 10, 32), Hud.Wardrobe.Tint(line.Look) with { A = fade });
             ui.Write(this, ui.Title, new Vector2(corner.X + 60, y), $"{index + 1}", 30, ink, HorizontalAlignment.Left, -1, 0);
             ui.Write(this, ui.Bold, new Vector2(corner.X + 104, y), line.Name, 28, ink, HorizontalAlignment.Left, -1, 0);
             int[] values = [line.State.Score, line.State.Defeats, line.State.Knockouts, line.State.Falls, line.State.Damage];

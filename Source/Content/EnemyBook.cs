@@ -37,7 +37,7 @@ internal sealed class EnemyBook
                 new()
                 {
                     Name = "Swipe",
-                    Windup = 22,
+                    Windup = 30,
                     Strike = 12,
                     Recover = 26,
                     MaxRange = 2.2f,
@@ -50,7 +50,7 @@ internal sealed class EnemyBook
                 {
                     Name = "Pounce",
                     Style = EnemyAttackStyle.Leap,
-                    Windup = 26,
+                    Windup = 34,
                     Strike = 24,
                     Recover = 30,
                     MinRange = 3,
@@ -83,17 +83,17 @@ internal sealed class EnemyBook
                 new()
                 {
                     Name = "Thrust",
-                    Windup = 24,
-                    Strike = 26,
+                    Windup = 32,
+                    Strike = 34,
                     Recover = 30,
                     MaxRange = 3.2f,
                     Cooldown = 90,
-                    MoveSpeed = 5,
-                    MoveTicks = 8,
+                    MoveSpeed = 4,
+                    MoveTicks = 10,
                     Hits =
                     [
-                        new() { Start = 3, End = 8, Reach = 1.6f, Radius = 1, Power = 9, Push = 3, Stun = 16 },
-                        new() { Start = 15, End = 20, Reach = 1.7f, Radius = 1.1f, Power = 11, Push = 7, Lift = 5, Stun = 20, Flags = HitFlags.Tumble }
+                        new() { Start = 4, End = 9, Reach = 1.6f, Radius = 1, Power = 9, Push = 3, Stun = 16 },
+                        new() { Start = 20, End = 26, Reach = 1.7f, Radius = 1.1f, Power = 11, Push = 7, Lift = 5, Stun = 20, Flags = HitFlags.Tumble }
                     ]
                 },
                 new()
@@ -237,18 +237,18 @@ internal sealed class EnemyBook
                 new()
                 {
                     Name = "Triple",
-                    Windup = 26,
-                    Strike = 60,
+                    Windup = 34,
+                    Strike = 80,
                     Recover = 40,
                     MaxRange = 4.4f,
                     Cooldown = 100,
-                    MoveSpeed = 6,
-                    MoveTicks = 46,
+                    MoveSpeed = 5,
+                    MoveTicks = 62,
                     Hits =
                     [
-                        new() { Start = 4, End = 9, Reach = 1.8f, Radius = 1.7f, Power = 10, Push = 3, Stun = 18 },
-                        new() { Start = 22, End = 27, Reach = 1.8f, Radius = 1.7f, Power = 10, Push = 3, Stun = 18 },
-                        new() { Start = 42, End = 49, Reach = 1.9f, Radius = 2, Power = 15, Push = 10, Lift = 7, Stun = 24, Flags = HitFlags.Tumble }
+                        new() { Start = 5, End = 11, Reach = 1.8f, Radius = 1.7f, Power = 10, Push = 3, Stun = 18 },
+                        new() { Start = 27, End = 33, Reach = 1.8f, Radius = 1.7f, Power = 10, Push = 3, Stun = 18 },
+                        new() { Start = 56, End = 64, Reach = 1.9f, Radius = 2, Power = 15, Push = 10, Lift = 7, Stun = 24, Flags = HitFlags.Tumble }
                     ]
                 },
                 new()

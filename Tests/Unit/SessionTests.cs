@@ -17,8 +17,8 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         ada.PlayerId.ShouldNotBe(bob.PlayerId);
         game.Server.World.Players.Count.ShouldBe(2);
         game.Server.World.Match.Leader.ShouldBe(ada.PlayerId);
-        ada.Roster[bob.PlayerId].ShouldBe(new RosterName("Bob", 1));
-        bob.Roster[ada.PlayerId].ShouldBe(new RosterName("Ada", 0));
+        ada.Roster[bob.PlayerId].ShouldBe(new RosterName("Bob", Appearance.Plain.With(LookPart.Outfit, 1)));
+        bob.Roster[ada.PlayerId].ShouldBe(new RosterName("Ada", Appearance.Plain));
         WorldFrame frame = ada.Frames.Latest;
         frame.Entities[World.MatchId].Type.ShouldBe(EntityType.Match);
         frame.Entities.Values.Count(record => record.Type == EntityType.Enemy).ShouldBe(1);
@@ -287,7 +287,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Run(3);
         raw.TryReceive(out Datagram answer).ShouldBeTrue();
         ServerPacket.Parser.ParseFrom(answer.Data.Span).Refused.Reason.ShouldBe(RefusalReason.Version);
-        GameClient lost = new(game.Network.Open(), new IPEndPoint(IPAddress.Loopback, 9), TestWorld.Content, new ScriptedInput(_ => default), "Lost", 0);
+        GameClient lost = new(game.Network.Open(), new IPEndPoint(IPAddress.Loopback, 9), TestWorld.Content, new ScriptedInput(_ => default), "Lost", Appearance.Plain);
 
         for (int tick = 0; tick < SimTime.Ticks(NetConfig.TimeoutSeconds) + 10; tick++)
         {
@@ -322,6 +322,51 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         raw.Send(game.Host, new ClientPacket { Session = accepted.Session, Leave = new Leave() }.ToByteArray());
         game.Run(3);
         game.Server.World.Players.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// What a hero looks like is passed on to everyone as it came, whatever was sent for it: too many bytes are cut off, too few
+    /// are filled up, and numbers beyond the end of a list are left to whoever shows the hero, who goes around it.
+    /// </summary>
+    [Test]
+    public void ALookIsPassedOnAsItCame()
+    {
+        TestGame game = new();
+        GameClient ada = game.Join("Ada");
+        Appearance chosen = new Wardrobe().Shuffle(new Random(4));
+        using GameClient cy = game.Connect("Cy", new ScriptedInput(_ => default), chosen);
+        byte[] loud = [.. Enumerable.Repeat((byte)255, 300)];
+        ITransport[] raws = [game.Network.Open(), game.Network.Open()];
+        ByteString[] looks = [ByteString.CopyFrom(loud), ByteString.CopyFrom(7, 9)];
+
+        for (int index = 0; index < raws.Length; index++)
+        {
+            raws[index].Send(game.Host, new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Name = $"Raw {index}" } }.ToByteArray());
+        }
+
+        game.Run(3);
+
+        for (int index = 0; index < raws.Length; index++)
+        {
+            raws[index].TryReceive(out Datagram challenge).ShouldBeTrue();
+            ulong token = ServerPacket.Parser.ParseFrom(challenge.Data.Span).Challenge.Token;
+            raws[index].Send(game.Host, new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = $"Raw {index}", Look = looks[index] } }.ToByteArray());
+        }
+
+        for (int tick = 0; tick < 90; tick++)
+        {
+            game.Run(1);
+            cy.Update(SimTime.Delta);
+        }
+
+        Appearance cut = Appearance.Read(loud);
+        cut.Bytes.Length.ShouldBe(Appearance.Size);
+        Appearance filled = Appearance.Plain.With(LookPart.Body, 7).With(LookPart.Face, 9);
+        game.Server.World.Players.Select(player => player.Look).ShouldBe([Appearance.Plain, chosen, cut, filled], ignoreOrder: true);
+        ada.Roster.Values.Select(entry => entry.Look).ShouldBe([Appearance.Plain, chosen, cut, filled], ignoreOrder: true);
+        cy.Roster.Values.ShouldContain(new RosterName("Raw 0", cut));
+        cy.Roster.Values.ShouldContain(new RosterName("Raw 1", filled));
+        cy.Roster[cy.PlayerId].ShouldBe(new RosterName("Cy", chosen));
     }
 
     /// <summary>Garbage on the wire is ignored by both ends.</summary>

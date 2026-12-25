@@ -18,11 +18,8 @@ internal sealed partial class Atmosphere : Node3D
             {
                 BackgroundMode = Godot.Environment.BGMode.Sky,
                 Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size64 },
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.62f, 0.56f, 0.86f),
-                AmbientLightEnergy = 0.7f,
-                TonemapMode = Godot.Environment.ToneMapper.Filmic,
-                TonemapWhite = 1.6f,
+                AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
+                TonemapMode = Godot.Environment.ToneMapper.Linear,
                 GlowEnabled = true,
                 GlowIntensity = 0.75f,
                 GlowBloom = 0.05f,
@@ -31,18 +28,15 @@ internal sealed partial class Atmosphere : Node3D
                 FogEnabled = true,
                 FogLightColor = new Color(0.86f, 0.6f, 0.62f),
                 FogDensity = 0.0022f,
-                FogSkyAffect = 0,
-                AdjustmentEnabled = true,
-                AdjustmentSaturation = 1.12f,
-                AdjustmentContrast = 1.04f
+                FogSkyAffect = 0
             }
         });
 
         // Light comes from over the camera's usual shoulder rather than from the painted sun, so that faces are lit and shadows fall away.
         DirectionalLight3D sun = new()
         {
-            LightColor = new Color(1, 0.96f, 0.9f),
-            LightEnergy = 1.04f,
+            LightColor = new Color(1, 0.98f, 0.95f),
+            LightEnergy = 1.14f,
             ShadowEnabled = true,
             ShadowBlur = 0.6f,
             DirectionalShadowMaxDistance = 70,

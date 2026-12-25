@@ -103,12 +103,14 @@ jobs:
         run: godot --headless --import
 
       # GoDotTest runs inside a live Godot process, so coverlet wraps the godot executable itself. The build
-      # before it restores Debug's package set, which the export configuration's restore above replaced.
+      # before it restores Debug's package set, which the export configuration's restore above replaced. With
+      # --single-hit coverlet only notes whether a line was run: the threads that paint the bodies would spend
+      # most of the job waiting for each other at its counters otherwise.
       - name: Test
         run: |
           dotnet tool restore
           dotnet build
-          dotnet tool run coverlet .godot/mono/temp/bin/Debug --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs" --exclude-by-file "**/obj/**/*.cs"
+          dotnet tool run coverlet .godot/mono/temp/bin/Debug --single-hit --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs" --exclude-by-file "**/obj/**/*.cs"
 
   publish:
     needs: build-and-test

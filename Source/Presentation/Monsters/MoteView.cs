@@ -1,37 +1,25 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>A mote: a small hopping seed of dusk with ember eyes and hands that float beside it.</summary>
+/// <summary>A mote: a small hopping bud of dusk with ember eyes and hands that float beside it.</summary>
 internal sealed partial class MoteView : EnemyView
 {
     /// <summary>Builds the mote.</summary>
     /// <param name="definition">What kind of monster it is.</param>
-    /// <param name="kit">The shapes and materials.</param>
-    public MoteView(EnemyDefinition definition, IModelKit kit)
+    /// <param name="model">Its body, made by <see cref="Toymaker" />.</param>
+    public MoteView(EnemyDefinition definition, PaintedModel model)
         : base(definition)
     {
-        figure = new Figure(kit);
+        figure = new Figure(model);
         AddChild(figure);
-        Material skin = kit.Toon(new Color(0.24f, 0.2f, 0.56f));
-        Material pale = kit.Toon(new Color(0.42f, 0.36f, 0.78f));
-        Material eye = kit.Toon(new Color(1, 0.72f, 0.2f), 0, 2.2f, false);
-        Material tuft = kit.Toon(new Color(1, 0.36f, 0.62f), 0, 0.5f);
         body = figure.Joint(null, new Vector3(0, 0.42f, 0));
-        figure.Add(body, kit.Lathe(new Vector2(0, -0.36f), new Vector2(0.22f, -0.3f), new Vector2(0.34f, -0.12f), new Vector2(0.36f, 0.05f), new Vector2(0.28f, 0.25f), new Vector2(0.14f, 0.4f), new Vector2(0.05f, 0.5f), new Vector2(0, 0.56f)), skin, Transform3D.Identity);
-
-        foreach (int side in new[] { 1, -1 })
-        {
-            figure.Add(body, kit.Ball, eye, new Transform3D(new Basis(Vector3.Back, side * 0.5f) * Basis.FromScale(new Vector3(0.085f, 0.045f, 0.03f)), new Vector3(side * 0.13f, 0.08f, 0.3f)));
-            figure.Add(body, kit.Lathe(new Vector2(0.05f, 0), new Vector2(0.035f, 0.12f), new Vector2(0, 0.26f)), tuft, new Transform3D(new Basis(Vector3.Back, side * -0.7f), new Vector3(side * 0.04f, 0.46f, 0)));
-        }
-
-        figure.Add(body, kit.Lathe(new Vector2(0.05f, 0), new Vector2(0.035f, 0.14f), new Vector2(0, 0.3f)), tuft, new Transform3D(new Basis(Vector3.Right, -0.3f), new Vector3(0, 0.5f, 0)));
         hands = [figure.Joint(null, new Vector3(0.44f, 0.42f, 0.08f)), figure.Joint(null, new Vector3(-0.44f, 0.42f, 0.08f))];
         feet = [figure.Joint(null, new Vector3(0.17f, 0.07f, 0.04f)), figure.Joint(null, new Vector3(-0.17f, 0.07f, 0.04f))];
+        figure.Add(body, 0);
 
         for (int side = 0; side < 2; side++)
         {
-            figure.Ball(hands[side], Vector3.Zero, new Vector3(0.11f, 0.1f, 0.12f), pale);
-            figure.Ball(feet[side], Vector3.Zero, new Vector3(0.11f, 0.07f, 0.16f), pale);
+            figure.Add(hands[side], 1 + side);
+            figure.Add(feet[side], 3 + side);
         }
     }
 

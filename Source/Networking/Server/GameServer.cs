@@ -150,7 +150,7 @@ internal sealed class GameServer
     {
         string name = NetConfig.Clean(request.Name, NetConfig.MaxName);
 
-        if (World.Add(name.Length == 0 ? "Wanderer" : name, (int)Math.Min(request.Style, 255)) is not { } player)
+        if (World.Add(name.Length == 0 ? "Wanderer" : name, Appearance.Read(request.Look.Span)) is not { } player)
         {
             return null;
         }
@@ -247,7 +247,7 @@ internal sealed class GameServer
 
     private void UpdateRoster()
     {
-        string key = string.Join('\n', World.Players.Select(player => $"{player.Id} {player.Style} {player.Name}"));
+        string key = string.Join('\n', World.Players.Select(player => $"{player.Id} {player.Look.Code} {player.Name}"));
 
         if (key == rosterKey)
         {
@@ -257,7 +257,7 @@ internal sealed class GameServer
         rosterKey = key;
         rosterVersion++;
         roster = new Roster { Version = rosterVersion };
-        roster.Entries.AddRange(World.Players.Select(player => new RosterEntry { Id = (uint)player.Id, Name = player.Name, Style = (uint)player.Style }));
+        roster.Entries.AddRange(World.Players.Select(player => new RosterEntry { Id = (uint)player.Id, Name = player.Name, Look = ByteString.CopyFrom(player.Look.Bytes.Span) }));
     }
 
     private void Send(IPEndPoint to, ServerPacket packet, FragmentAssembler? fragments = null)

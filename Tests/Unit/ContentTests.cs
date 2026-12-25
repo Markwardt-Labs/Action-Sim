@@ -18,8 +18,13 @@ internal sealed class ContentTests(Node testScene) : TestClass(testScene)
             move.Cancel.ShouldBeLessThanOrEqualTo(move.Duration);
             move.LungeEnd.ShouldBeLessThanOrEqualTo(move.Duration);
 
+            // A move is performed from the tick after the one it begins in, so nothing can happen at tick zero.
+            move.RiseTick.ShouldNotBe(0);
+            move.Hop.ShouldBeGreaterThan(0);
+
             foreach (HitDefinition hit in move.Hits)
             {
+                hit.Start.ShouldBeGreaterThan(0);
                 hit.End.ShouldBeGreaterThan(hit.Start);
                 hit.End.ShouldBeLessThanOrEqualTo(move.Duration);
             }

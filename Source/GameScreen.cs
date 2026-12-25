@@ -12,10 +12,10 @@ internal sealed partial class GameScreen : Node
     /// <param name="keys">The input actions.</param>
     /// <param name="settings">What the player has set.</param>
     /// <param name="ui">The fonts and colors.</param>
-    /// <param name="styles">The colors players wear.</param>
+    /// <param name="wardrobe">What players pick their looks from.</param>
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Connects to the host.</param>
-    public GameScreen(MatchTicket ticket, IInputSource? pilot, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IHeroStyles styles, SoundStage sounds, IMatchmaker matchmaker)
+    public GameScreen(MatchTicket ticket, IInputSource? pilot, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, SoundStage sounds, IMatchmaker matchmaker)
     {
         this.ticket = ticket;
         this.pilot = pilot;
@@ -46,7 +46,7 @@ internal sealed partial class GameScreen : Node
         Client = matchmaker.Connect(ticket, pilot ?? Controls);
         CanvasLayer layer = new();
         AddChild(layer);
-        hud = new Hud(new HudContext(ui, content, styles, keys, menu, World, Camera, Controls, Client)) { Theme = ui.Theme };
+        hud = new Hud(new HudContext(ui, content, wardrobe, keys, menu, World, Camera, Controls, Client)) { Theme = ui.Theme };
         layer.AddChild(hud);
         pause = new PauseMenu(ui, keys);
         layer.AddChild(pause);

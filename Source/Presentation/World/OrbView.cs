@@ -16,13 +16,13 @@ internal sealed partial class OrbView : Node3D
             OrbKind.Magic => new Color(0.4f, 0.65f, 1),
             _ => new Color(1, 0.85f, 0.3f)
         };
-        AddChild(new MeshInstance3D { Mesh = kit.Ball, MaterialOverride = kit.Toon(Colors.White.Lerp(Tint, 0.55f), 0, 2.4f, false), Scale = Vector3.One * 0.1f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        MeshInstance3D halo = new() { Mesh = kit.Ball, MaterialOverride = kit.Effect("Aura"), Scale = Vector3.One * 0.24f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        AddChild(new MeshInstance3D { Mesh = kit.Ball, MaterialOverride = kit.Coat(Colors.White.Lerp(Tint, 0.45f), 0, 1, 0), Scale = Vector3.One * 0.1f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        MeshInstance3D halo = new() { Mesh = kit.Ball, MaterialOverride = kit.Effect("Aura"), Scale = Vector3.One * 0.23f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         AddChild(halo);
         halo.SetInstanceShaderParameter("tint", Tint);
-        halo.SetInstanceShaderParameter("fill", 0.35f);
-        halo.SetInstanceShaderParameter("edge", 1.2f);
-        halo.SetInstanceShaderParameter("strength", 1f);
+        halo.SetInstanceShaderParameter("fill", 0f);
+        halo.SetInstanceShaderParameter("edge", -3f);
+        halo.SetInstanceShaderParameter("strength", 0.6f);
     }
 
     private readonly EffectLayer effects;

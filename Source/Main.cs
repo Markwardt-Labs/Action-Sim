@@ -16,9 +16,9 @@ internal sealed partial class Main : Node
     [Inject]
     public required IModelKit Kit { get; init; }
 
-    /// <summary>The colors players wear.</summary>
+    /// <summary>What players pick their looks from.</summary>
     [Inject]
-    public required IHeroStyles Styles { get; init; }
+    public required IWardrobe Wardrobe { get; init; }
 
     /// <summary>Makes the bodies of everything a match shows.</summary>
     [Inject]
@@ -51,21 +51,21 @@ internal sealed partial class Main : Node
     public void ShowMenu(string notice)
     {
         MenuScreen menu = Screens.Menu(notice);
-        menu.Hosted += port => Callable.From(() => Host(Settings.Name, Settings.Style, port, null, null)).CallDeferred();
-        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Style, null)).CallDeferred();
+        menu.Hosted += port => Callable.From(() => Host(Settings.Name, Settings.Look, port, null, null)).CallDeferred();
+        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Look, null)).CallDeferred();
         menu.Quit += Leave;
         Show(menu);
     }
 
     /// <summary>Hosts a match and enters it.</summary>
     /// <param name="name">The player's name.</param>
-    /// <param name="style">Which colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like.</param>
     /// <param name="port">The port to listen on.</param>
     /// <param name="seed">The seed of the match, or null for a random one.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    public void Host(string name, int style, int port, uint? seed, IInputSource? pilot)
+    public void Host(string name, Appearance look, int port, uint? seed, IInputSource? pilot)
     {
-        if (Matchmaker.Host(name, style, port, seed, out string problem) is { } ticket)
+        if (Matchmaker.Host(name, look, port, seed, out string problem) is { } ticket)
         {
             Play(ticket, pilot);
         }
@@ -78,11 +78,11 @@ internal sealed partial class Main : Node
     /// <summary>Enters someone else's match.</summary>
     /// <param name="address">Where its host is.</param>
     /// <param name="name">The player's name.</param>
-    /// <param name="style">Which colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    public void Join(string address, string name, int style, IInputSource? pilot)
+    public void Join(string address, string name, Appearance look, IInputSource? pilot)
     {
-        if (Matchmaker.Join(address, name, style, out string problem) is { } ticket)
+        if (Matchmaker.Join(address, name, look, out string problem) is { } ticket)
         {
             Play(ticket, pilot);
         }
@@ -139,6 +139,7 @@ internal sealed partial class Main : Node
         // Closing the window goes through Leave as well, so that the sounds are let go of before the engine shuts down.
         GetTree().AutoAcceptQuit = false;
         AddChild(Screens.Sounds);
+        Views.Prepare();
 
         if (options.Auto is not null)
         {
@@ -153,11 +154,11 @@ internal sealed partial class Main : Node
 
         if (options.IsHost)
         {
-            Host(options.Name ?? Settings.Name, options.Style ?? Settings.Style, options.Port ?? Settings.Port, (uint?)options.Seed, null);
+            Host(options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port, (uint?)options.Seed, null);
         }
         else if (options.Join is { Length: > 0 } address)
         {
-            Join(address, options.Name ?? Settings.Name, options.Style ?? Settings.Style, null);
+            Join(address, options.Name ?? Settings.Name, options.Look ?? Settings.Look, null);
         }
         else
         {

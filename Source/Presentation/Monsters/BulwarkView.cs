@@ -5,41 +5,21 @@ internal sealed partial class BulwarkView : EnemyView
 {
     /// <summary>Builds the bulwark.</summary>
     /// <param name="definition">What kind of monster it is.</param>
-    /// <param name="kit">The shapes and materials.</param>
-    public BulwarkView(EnemyDefinition definition, IModelKit kit)
+    /// <param name="model">Its body, made by <see cref="Toymaker" />.</param>
+    public BulwarkView(EnemyDefinition definition, PaintedModel model)
         : base(definition)
     {
-        figure = new Figure(kit);
+        figure = new Figure(model);
         AddChild(figure);
-        Material hide = kit.Toon(new Color(0.42f, 0.36f, 0.56f));
-        Material dark = kit.Toon(new Color(0.24f, 0.2f, 0.4f));
-        Material brass = kit.Toon(new Color(0.98f, 0.74f, 0.3f), 0.9f);
-        Material glow = kit.Toon(new Color(1, 0.3f, 0.6f), 0, 2.2f, false);
         body = figure.Joint(null, new Vector3(0, middle, 0));
-        figure.Add(body, kit.Lathe(new Vector2(0, -0.85f), new Vector2(0.7f, -0.8f), new Vector2(0.98f, -0.4f), new Vector2(1.02f, 0.2f), new Vector2(0.85f, 0.75f), new Vector2(0.5f, 1), new Vector2(0, 1.05f)), hide, Transform3D.Identity);
-        figure.Ball(body, new Vector3(0, 0.05f, 0.62f), new Vector3(0.8f, 0.86f, 0.5f), brass);
-        figure.Add(body, new TorusMesh { InnerRadius = 0.3f, OuterRadius = 0.38f, Rings = 20, RingSegments = 8 }, glow, new Transform3D(new Basis(Vector3.Right, MathF.PI * 0.5f), new Vector3(0, -0.12f, 1.1f)));
-        figure.Add(body, kit.Box(new Vector3(0.62f, 0.09f, 0.06f)), glow, new Transform3D(Basis.Identity, new Vector3(0, 0.52f, 1.02f)));
-        figure.Ball(body, new Vector3(0, 0.95f, 0.1f), new Vector3(0.42f, 0.3f, 0.42f), dark);
-
-        for (int spike = 0; spike < 3; spike++)
-        {
-            figure.Add(body, kit.Lathe(new Vector2(0.16f, 0), new Vector2(0.1f, 0.2f), new Vector2(0, 0.5f)), brass, new Transform3D(new Basis(Vector3.Right, -0.9f - (spike * 0.45f)), new Vector3(0, 0.75f - (spike * 0.5f), -0.6f - (spike * 0.18f))));
-        }
-
-        arms = new Node3D[2];
-        legs = new Node3D[2];
+        arms = [figure.Joint(body, new Vector3(1.02f, 0.42f, 0)), figure.Joint(body, new Vector3(-1.02f, 0.42f, 0))];
+        legs = [figure.Joint(body, new Vector3(0.48f, -0.78f, 0)), figure.Joint(body, new Vector3(-0.48f, -0.78f, 0))];
+        figure.Add(body, 0);
 
         for (int side = 0; side < 2; side++)
         {
-            float sign = side == 0 ? 1 : -1;
-            arms[side] = figure.Joint(body, new Vector3(sign * 1.02f, 0.42f, 0));
-            figure.Ball(arms[side], Vector3.Zero, Vector3.One * 0.34f, brass);
-            figure.Add(arms[side], kit.Limb(0.8f, 0.24f, 0.3f), hide, new Transform3D(new Basis(Vector3.Right, MathF.PI), Vector3.Zero));
-            figure.Ball(arms[side], new Vector3(0, -0.98f, 0), Vector3.One * 0.4f, dark);
-            legs[side] = figure.Joint(body, new Vector3(sign * 0.48f, -0.78f, 0));
-            figure.Add(legs[side], kit.Limb(0.24f, 0.3f, 0.3f), dark, new Transform3D(new Basis(Vector3.Right, MathF.PI), Vector3.Zero));
-            figure.Ball(legs[side], new Vector3(0, -0.3f, 0.1f), new Vector3(0.34f, 0.14f, 0.44f), brass);
+            figure.Add(arms[side], 1 + side);
+            figure.Add(legs[side], 3 + side);
         }
     }
 

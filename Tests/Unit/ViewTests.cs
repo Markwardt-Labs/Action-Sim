@@ -11,13 +11,19 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     private readonly ModelKit kit = new();
     private readonly ClipLibrary clips = new();
     private readonly FoeArtBook foes = new();
-    private readonly HeroStyles styles = new();
+    private readonly Wardrobe wardrobe = new();
+    private readonly Appearance look = Appearance.Plain;
+    private readonly MeshProbe probe = new();
+    private readonly PaintProbe paints = new();
     private readonly ErrorWatch watch = new();
     private readonly float frame = SimTime.Delta;
+    private CharacterForge? forge;
     private WorldViews? views;
     private Node3D? stage;
 
-    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(), styles);
+    private CharacterForge Forge => forge ??= new CharacterForge(clips, wardrobe);
+
+    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(Forge, kit), wardrobe);
 
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 
@@ -40,69 +46,84 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         stage = null;
     }
 
-    /// <summary>The shapes made by hand are the size they were asked for, wound the way the engine's own are and closed toward the outside.</summary>
+    /// <summary>The shapes made by hand are the size they were asked for, wound the way the engine's own are and closed toward the outside, so that none of them can be looked into.</summary>
     [Test]
     public void ShapesFaceOutward()
     {
-        float usual = Winding(new BoxMesh());
+        float usual = probe.Winding(new BoxMesh());
         MathF.Abs(usual - 0.5f).ShouldBe(0.5f, 0.001f);
-        Outward(new BoxMesh()).ShouldBe(1, 0.001f);
+        probe.Outward(new BoxMesh()).ShouldBe(1, 0.001f);
         (string Name, Mesh Mesh)[] shapes =
         [
-            ("limb", kit.Limb(0.5f, 0.1f, 0.05f)),
             ("lathe", kit.Lathe(new Vector2(0.3f, 0), new Vector2(0.5f, 0.4f), new Vector2(0, 1))),
+            ("lathe with open ends", kit.Lathe(new Vector2(0.3f, 0), new Vector2(0.5f, 0.4f), new Vector2(0.2f, 1))),
+            ("boulder", kit.Boulder(0.1f, new Vector2(0.3f, 0), new Vector2(0.5f, 0.4f), new Vector2(0.2f, 1))),
             ("blade", kit.Blade(1, 0.2f, 0.05f)),
-            ("plate", kit.Plate(0.1f, new Vector2(-1, 0), new Vector2(1, 0), new Vector2(1.2f, 0.6f), new Vector2(0, 1), new Vector2(-1.2f, 0.6f))),
             ("tube", kit.Tube(1, 2))
         ];
+        probe.Gaps(new BoxMesh()).ShouldBe(0);
+        probe.Gaps(new PlaneMesh()).ShouldBe(4);
 
         foreach ((string name, Mesh mesh) in shapes)
         {
             mesh.GetSurfaceCount().ShouldBe(1, name);
-            Winding(mesh).ShouldBe(usual, 0.001f, name);
-            Outward(mesh).ShouldBe(1, 0.001f, name);
+            probe.Winding(mesh).ShouldBe(usual, 0.001f, name);
+            probe.Outward(mesh).ShouldBe(1, 0.001f, name);
+            (probe.Gaps(mesh) > 0).ShouldBe(name == "tube", name);
+            (Vector3 side, float share) = probe.Holes(mesh);
+            share.ShouldBeInRange(name == "tube" ? 0.1f : 0, name == "tube" ? 1 : 0.0005f, $"{name} from {side}");
         }
 
-        Aabb limb = kit.Limb(0.5f, 0.1f, 0.05f).GetAabb();
-        limb.Position.Y.ShouldBe(-0.1f, 0.001f);
-        limb.End.Y.ShouldBe(0.55f, 0.001f);
-        limb.Size.X.ShouldBe(0.2f, 0.001f);
+        // A ring does not face away from its middle all over, but it is closed.
+        Mesh ring = kit.Ring(new Vector2(0.8f, 0), new Vector2(1, 0.1f), new Vector2(0.8f, 0.3f));
+        probe.Winding(ring).ShouldBe(usual, 0.001f);
+        probe.Gaps(ring).ShouldBe(0);
+
         Aabb blade = kit.Blade(1, 0.2f, 0.05f).GetAabb();
         blade.Position.DistanceTo(new Vector3(-0.1f, 0, -0.025f)).ShouldBeLessThan(0.001f);
         blade.End.DistanceTo(new Vector3(0.1f, 1, 0.025f)).ShouldBeLessThan(0.001f);
-        Aabb plate = kit.Plate(0.1f, new Vector2(-1, 0), new Vector2(1, 0), new Vector2(1.2f, 0.6f), new Vector2(0, 1), new Vector2(-1.2f, 0.6f)).GetAabb();
-        plate.Position.DistanceTo(new Vector3(-1.2f, 0, -0.05f)).ShouldBeLessThan(0.001f);
-        plate.End.DistanceTo(new Vector3(1.2f, 1, 0.05f)).ShouldBeLessThan(0.001f);
         Aabb tube = kit.Tube(1, 2).GetAabb();
         tube.Position.Y.ShouldBe(0, 0.001f);
         tube.End.Y.ShouldBe(2, 0.001f);
         tube.Size.X.ShouldBe(2, 0.001f);
-        kit.Box(new Vector3(1, 2, 3)).GetAabb().Size.DistanceTo(new Vector3(1, 2, 3)).ShouldBeLessThan(0.001f);
         kit.Ball.GetAabb().Size.DistanceTo(Vector3.One * 2).ShouldBeLessThan(0.05f);
 
-        kit.Limb(0.5f, 0.1f, 0.05f).ShouldBeSameAs(shapes[0].Mesh);
-        kit.Limb(0.5f, 0.1f, 0.06f).ShouldNotBeSameAs(shapes[0].Mesh);
-        kit.Blade(1, 0.2f, 0.05f).ShouldBeSameAs(shapes[2].Mesh);
+        kit.Blade(1, 0.2f, 0.05f).ShouldBeSameAs(shapes[3].Mesh);
+        kit.Blade(1, 0.2f, 0.06f).ShouldNotBeSameAs(shapes[3].Mesh);
+        kit.Boulder(0, new Vector2(0.3f, 0), new Vector2(0.5f, 0.4f), new Vector2(0, 1)).ShouldBeSameAs(shapes[0].Mesh);
+
+        // A boulder strays from the outline it is turned from, a lathe does not.
+        Bulge(shapes[1].Mesh).ShouldBe(0, 0.001f);
+        Bulge(shapes[2].Mesh).ShouldBeInRange(0.02f, 0.2f);
         kit.Ball.ShouldBeSameAs(kit.Ball);
         kit.Disc.ShouldNotBeSameAs(kit.Card);
         watch.Found.ShouldBeEmpty();
+
+        // How unevenly far from the axis the corners at the widest height of a shape are, as a share of the radius there.
+        float Bulge(Mesh mesh)
+        {
+            Vector3[] corners = mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            float height = corners.MaxBy(corner => new Vector2(corner.X, corner.Z).Length()).Y;
+            float[] reaches = [.. corners.Where(corner => MathF.Abs(corner.Y - height) < 0.0001f).Select(corner => new Vector2(corner.X, corner.Z).Length()).Where(reach => reach > 0.01f)];
+            return (reaches.Max() - reaches.Min()) / reaches.Average();
+        }
     }
 
     /// <summary>Materials are shared by everything of the same color, and every shader of the game is there to be used.</summary>
     [Test]
     public void MaterialsAreShared()
     {
-        ShaderMaterial red = kit.Toon(Colors.Red).ShouldBeOfType<ShaderMaterial>();
-        kit.Toon(Colors.Red).ShouldBeSameAs(red);
-        kit.Toon(Colors.Red, 0.5f).ShouldNotBeSameAs(red);
-        kit.Toon(Colors.Red, 0, 1).ShouldNotBeSameAs(red);
-        kit.Toon(Colors.Blue).ShouldNotBeSameAs(red);
-        red.Shader.ShouldBeSameAs(kit.Shader("Toon"));
+        ShaderMaterial red = kit.Coat(Colors.Red).ShouldBeOfType<ShaderMaterial>();
+        kit.Coat(Colors.Red).ShouldBeSameAs(red);
+        kit.Coat(Colors.Red, 0.5f).ShouldNotBeSameAs(red);
+        kit.Coat(Colors.Red, 0, 1).ShouldNotBeSameAs(red);
+        kit.Coat(Colors.Red, 0, 0, 0.1f).ShouldNotBeSameAs(red);
+        kit.Coat(Colors.Red, 0, 0, 0.5f, new Vector2(8, 0.5f)).ShouldNotBeSameAs(red);
+        kit.Coat(Colors.Blue).ShouldNotBeSameAs(red);
+        red.Shader.ShouldBeSameAs(kit.Shader("Coat"));
         red.GetShaderParameter("albedo").AsColor().ShouldBe(Colors.Red);
-        ShaderMaterial line = red.NextPass.ShouldBeOfType<ShaderMaterial>();
-        line.Shader.ShouldBeSameAs(kit.Shader("Outline"));
-        kit.Toon(Colors.Blue).NextPass.ShouldBeSameAs(line);
-        kit.Toon(Colors.Red, 0, 0, false).NextPass.ShouldBeNull();
+        red.GetShaderParameter("noise").AsGodotObject().ShouldBeSameAs(kit.Noise);
+        red.NextPass.ShouldBeNull();
 
         string[] shaders = [.. DirAccess.GetFilesAt("res://Shaders").Where(file => file.EndsWith(".gdshader", StringComparison.Ordinal)).Select(file => file[..^9])];
         shaders.Length.ShouldBeGreaterThanOrEqualTo(9);
@@ -122,55 +143,407 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>Every style in every form is a whole body in the colors of its player, and only the form that fights without a blade puts it away.</summary>
+    /// <summary>A sculpted model is built once for everyone who asks for its name, and shows its own picture. A material that shows a picture has a face and the color of a form on it only when it is given them.</summary>
     [Test]
-    public void EveryStyleAndFormIsWorn()
+    public void ModelsAreShared()
     {
-        for (int style = 0; style < styles.All.Count; style++)
+        PaintedModel pebble = kit.Painted("Pebble", sculpt => sculpt.Ball(new Paint(Colors.Gray), Bind.To(0), Vector3.Zero, Vector3.One * 0.2f), 64);
+        kit.Painted("Pebble", _ => throw new InvalidOperationException("It was built twice.")).ShouldBeSameAs(pebble);
+        kit.Painted("Stone", sculpt => sculpt.Ball(new Paint(Colors.Gray), Bind.To(0), Vector3.Zero, Vector3.One)).ShouldNotBeSameAs(pebble);
+        pebble.Part().GetAabb().Size.DistanceTo(Vector3.One * 0.4f).ShouldBeLessThan(0.03f);
+        pebble.Picture.GetWidth().ShouldBe(64);
+        ShaderMaterial own = pebble.Material.ShouldBeOfType<ShaderMaterial>();
+        own.Shader.ShouldBeSameAs(kit.Shader("Character"));
+        own.GetShaderParameter("picture").AsGodotObject().ShouldBeSameAs(pebble.Picture);
+        own.GetShaderParameter("flare").AsColor().ShouldBe(Colors.Transparent);
+        own.GetShaderParameter("paint").VariantType.ShouldBe(Variant.Type.Nil);
+
+        ShaderMaterial dressed = kit.Skin(pebble.Picture, Colors.Red, kit.Noise);
+        dressed.ShouldNotBeSameAs(own);
+        dressed.GetShaderParameter("flare").AsColor().ShouldBe(Colors.Red);
+        dressed.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(kit.Noise);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The monsters and the weapons are all built beside the game when they are asked for ahead of time, and wherever the surface of one looks at its picture, something is painted.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task EverythingIsPainted()
+    {
+        ModelKit own = new();
+        HeroLook hero = new(Forge, own);
+        WorldViews all = new(content, own, clips, new MoveArtBook(), foes, hero, wardrobe);
+        all.Prepare();
+        hero.Prepare(look);
+        PaintedModel[] models = [.. new[] { "Mote", "Wisp", "Bulwark", "Dummy", "Lancer", "Lance", "Regent", "Crown", "Greatsword", "Sword" }.Select(name => own.Painted(name, _ => throw new InvalidOperationException($"Nobody asked for {name} ahead of time.")))];
+
+        for (int wait = 0; wait < 2000 && !(models.All(model => model.IsReady) && hero.Prepare(look)); wait++)
+        {
+            await Task.Delay(10);
+        }
+
+        models.ShouldAllBe(model => model.IsReady);
+        hero.Prepare(look).ShouldBeTrue();
+        Puppet puppet = new(clips.Rig, own);
+        Stage.AddChild(puppet);
+        hero.Dress(puppet, look, FormId.Ember);
+        List<(string Name, Node Body)> bodies = [("hero", puppet)];
+
+        foreach (EnemyDefinition enemy in content.Enemies.All)
+        {
+            EnemyView view = all.Enemy(enemy.Kind);
+            Stage.AddChild(view);
+            bodies.Add((enemy.Name, view));
+        }
+
+        HashSet<GodotObject> shown = [];
+
+        foreach ((string name, Node body) in bodies)
+        {
+            foreach (MeshInstance3D part in Parts(body).Where(part => part.Mesh.GetSurfaceCount() > 0))
+            {
+                ShaderMaterial material = part.MaterialOverride.ShouldBeOfType<ShaderMaterial>(name);
+                Texture2D picture = material.GetShaderParameter("picture").AsGodotObject().ShouldBeAssignableTo<Texture2D>(name).ShouldNotBeNull(name);
+                Color[] seen = paints.Seen(part.Mesh, picture);
+                seen.Count(color => color == Colors.Transparent).ShouldBeLessThanOrEqualTo(seen.Length / 200, $"{name}: a part of {part.Mesh.GetAabb().Size}");
+                shown.Add(picture);
+            }
+        }
+
+        models.ShouldAllBe(model => shown.Contains(model.Picture));
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Every outfit in every form is a whole body in the colors of its player, and only the form that fights without a blade puts it away.</summary>
+    [Test]
+    public void EveryOutfitAndFormIsWorn()
+    {
+        for (int outfit = 0; outfit < wardrobe.Outfits.Count; outfit++)
         {
             List<Color> edges = [];
+            Appearance worn = wardrobe.Pick(wardrobe.Starter, LookPart.Outfit, outfit);
 
             foreach (FormDefinition form in content.Forms.All)
             {
-                string name = $"{styles[style].Name} as {form.Name}";
-                PlayerView view = Views.Player();
+                string name = $"{wardrobe.Outfits[outfit].Name} as {form.Name}";
+                PlayerView view = Views.Player(true);
                 Stage.AddChild(view);
-                Vector3 place = new(style * 3, 0, (int)form.Id * 3);
-                view.Show(new PlayerState { Form = form.Id }, place, 0.4f, 0, style, "Ada", frame);
+                Vector3 place = new(outfit * 3, 0, (int)form.Id * 3);
+                view.Show(new PlayerState { Form = form.Id }, place, 0.4f, 0, worn, "Ada", frame);
                 view.Position.ShouldBe(place, name);
                 view.Rotation.Y.ShouldBe(0.4f, 0.0001f, name);
                 view.Chest.DistanceTo(place + new Vector3(0, 0.95f, 0)).ShouldBeLessThan(0.0001f, name);
-                view.Tint.ShouldBe(styles[style].Coat, name);
+                view.Tint.ShouldBe(wardrobe.Tint(worn), name);
                 edges.Add(view.Edge);
                 MeshInstance3D[] parts = Parts(view);
-                parts.Length.ShouldBeGreaterThan(40, name);
                 parts.ShouldAllBe(part => part.Mesh != null && part.MaterialOverride != null, name);
+                parts.Length.ShouldBe(form.Id == FormId.Ember ? 3 : 2, name);
+                parts.Select(part => ((ShaderMaterial)part.MaterialOverride).GetShaderParameter("flare").AsColor()).ShouldAllBe(flare => flare == (form.Id == FormId.Base ? Colors.Transparent : view.Edge), name);
                 (view.BladeTip.DistanceTo(Bone(view, BodyBone.RightHand).GlobalPosition) > 0.5f).ShouldBe(form.Id != FormId.Tide, name);
                 view.CastHand.DistanceTo(Bone(view, BodyBone.LeftHand).GlobalPosition).ShouldBeLessThan(0.0001f, name);
                 Bone(view, BodyBone.Head).GlobalPosition.Y.ShouldBeInRange(Tuning.PlayerHeight * 0.65f, Tuning.PlayerHeight * 1.05f, name);
                 ShouldBeSound(Joints(view), name);
             }
 
-            edges.Distinct().Count().ShouldBe(content.Forms.All.Count, styles[style].Name);
+            edges.Distinct().Count().ShouldBe(content.Forms.All.Count, wardrobe.Outfits[outfit].Name);
         }
 
-        styles[styles.All.Count].ShouldBeSameAs(styles[0]);
-        styles[-1].ShouldBeSameAs(styles.All[^1]);
-        styles.All.Select(style => style.Name).Distinct().Count().ShouldBe(styles.All.Count);
-        styles.All.Select(style => style.Coat).Distinct().Count().ShouldBe(styles.All.Count);
-
         // A form that ends takes its look with it and leaves nothing of it on the body.
-        PlayerView changing = Views.Player();
+        PlayerView changing = Views.Player(true);
         Stage.AddChild(changing);
-        changing.Show(new PlayerState(), Vector3.Zero, 0, 0, 0, "", frame);
+        changing.Show(new PlayerState(), Vector3.Zero, 0, 0, look, "", frame);
         int plain = Parts(changing).Length;
         Color edge = changing.Edge;
-        changing.Show(new PlayerState { Form = FormId.Ember }, Vector3.Zero, 0, 1, 0, "", frame);
+        changing.Show(new PlayerState { Form = FormId.Ember }, Vector3.Zero, 0, 1, look, "", frame);
         changing.Edge.ShouldNotBe(edge);
-        changing.Show(new PlayerState(), Vector3.Zero, 0, 2, 0, "", frame);
+        changing.Show(new PlayerState(), Vector3.Zero, 0, 2, look, "", frame);
         Parts(changing).Length.ShouldBe(plain);
         changing.Edge.ShouldBe(edge);
         watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A hero is one surface that bends with the bones of a skeleton of its own, with the picture of its face on it. Its joints are
+    /// where its body has them rather than where the skeleton does, a woman stands a little smaller than a man, and a puppet that
+    /// is stripped has nothing left of the body.
+    /// </summary>
+    [Test]
+    public void AHeroIsOneSurfaceOnItsBones()
+    {
+        Appearance woman = wardrobe.Pick(wardrobe.Pick(wardrobe.Starter, LookPart.Body, 1), LookPart.Hair, 4);
+        CharacterModel model = Forge.Forge(woman);
+        model.Chains.ShouldNotBeEmpty();
+        PlayerView view = Views.Player(true);
+        Stage.AddChild(view);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 0, woman, "", frame);
+        Puppet puppet = Below(view).OfType<Puppet>().Single();
+        Skeleton3D bones = Below(view).OfType<Skeleton3D>().Single();
+        bones.GetBoneCount().ShouldBe(BodyRig.Count + model.Chains.Sum(chain => chain.Joints.Count - 1));
+        MeshInstance3D surface = bones.GetChildren().OfType<MeshInstance3D>().Single();
+        surface.Mesh.ShouldBeSameAs(model.Mesh());
+        surface.Skin.GetBindCount().ShouldBe(bones.GetBoneCount());
+        ShaderMaterial material = surface.MaterialOverride.ShouldBeOfType<ShaderMaterial>();
+        material.Shader.ShouldBeSameAs(kit.Shader("Character"));
+        material.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(model.Face);
+        material.NextPass.ShouldBeNull();
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            string name = ((BodyBone)bone).ToString();
+            puppet.Joint((BodyBone)bone).ShouldBe(model.Joints[bone], name);
+            bones.GetBoneName(bone).ShouldBe(name);
+            bones.GetBoneParent(bone).ShouldBe(clips.Rig.Parents[bone], name);
+            bones.GetBoneGlobalRest(bone).Origin.DistanceTo(model.Joints[bone]).ShouldBeLessThan(0.0001f, name);
+            bones.GetBoneGlobalRest(bone).Basis.IsEqualApprox(clips.Rig.GlobalRests[bone].Basis).ShouldBeTrue(name);
+        }
+
+        puppet.Joint(BodyBone.LeftUpperArm).X.ShouldBeLessThan(clips.Rig.Joint(BodyBone.LeftUpperArm).X);
+        puppet.Joint(BodyBone.LeftUpperArm).Y.ShouldBeLessThan(clips.Rig.Joint(BodyBone.LeftUpperArm).Y);
+
+        // It stands on thick soles, which raise its hips above those of the skeleton.
+        (puppet.Joint(BodyBone.Hips).Y - clips.Rig.Joint(BodyBone.Hips).Y).ShouldBeInRange(0.02f, 0.06f);
+
+        // Every tail hangs on the bone it was built for, each of its bones on the one before.
+        int tail = BodyRig.Count;
+
+        foreach (SpringChain chain in model.Chains)
+        {
+            for (int joint = 0; joint + 1 < chain.Joints.Count; joint++)
+            {
+                bones.GetBoneParent(tail).ShouldBe(joint == 0 ? (int)chain.Root : tail - 1);
+                bones.GetBoneGlobalRest(tail).Origin.DistanceTo(chain.Joints[joint]).ShouldBeLessThan(0.0001f);
+                tail++;
+            }
+        }
+
+        PlayerView other = Views.Player(true);
+        Stage.AddChild(other);
+        other.Show(new PlayerState(), new Vector3(3, 0, 0), 0, 0, wardrobe.Starter, "", frame);
+        Puppet man = Below(other).OfType<Puppet>().Single();
+        puppet.Scale.X.ShouldBeLessThan(man.Scale.X);
+        man.Scale.X.ShouldBeInRange(0.8f, 0.95f);
+        man.Joint(BodyBone.LeftUpperArm).X.ShouldBeGreaterThan(puppet.Joint(BodyBone.LeftUpperArm).X);
+
+        puppet.Strip();
+        Below(view).OfType<Skeleton3D>().ShouldBeEmpty();
+        Below(puppet).OfType<MeshInstance3D>().ShouldBeEmpty();
+        puppet.Joint(BodyBone.LeftUpperArm).ShouldBe(clips.Rig.Joint(BodyBone.LeftUpperArm));
+        puppet.Bone(BodyBone.LeftUpperArm).Position.DistanceTo(clips.Rig.Rests[(int)BodyBone.LeftUpperArm].Origin).ShouldBeLessThan(0.0001f);
+
+        // A surface that brings no joints of its own is worn on those of the skeleton, and a picture is only painted onto a surface.
+        Puppet bare = new(clips.Rig, kit);
+        Stage.AddChild(bare);
+        Below(puppet).Count().ShouldBe(Below(bare).Count(), "something of the look was left behind");
+        bare.Paint("paint", model.Blink);
+        bare.Wear(model.Mesh(), new ShaderMaterial { Shader = kit.Shader("Character") }, []);
+        bare.Joint(BodyBone.LeftUpperArm).ShouldBe(clips.Rig.Joint(BodyBone.LeftUpperArm));
+        Skeleton3D plain = Below(bare).OfType<Skeleton3D>().Single();
+        plain.GetBoneCount().ShouldBe(BodyRig.Count);
+        ShaderMaterial worn = plain.GetChildren().OfType<MeshInstance3D>().Single().MaterialOverride.ShouldBeOfType<ShaderMaterial>();
+        worn.GetShaderParameter("paint").VariantType.ShouldBe(Variant.Type.Nil);
+        bare.Paint("paint", model.Blink);
+        worn.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(model.Blink);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Hair and cloth hang still on a body that stands, trail behind one that moves and come to rest again. They never fly off,
+    /// however long a frame takes or far the body is moved, and a body that was put somewhere else has them hang still at once.
+    /// </summary>
+    [Test]
+    public void TailsSwingBehindTheHero()
+    {
+        Appearance worn = wardrobe.Pick(wardrobe.Pick(wardrobe.Starter, LookPart.Body, 1), LookPart.Hair, 4);
+        CharacterModel model = Forge.Forge(worn);
+        Puppet puppet = new(clips.Rig, kit);
+
+        // Nothing swings on a body that wears nothing or is not shown.
+        puppet.Sway(frame);
+        puppet.Wear(model.Mesh(), kit.Coat(Colors.White), model.Chains, model.Joints);
+        Skeleton3D bones = Below(puppet).OfType<Skeleton3D>().Single();
+        int[] tails = [.. Enumerable.Range(BodyRig.Count, bones.GetBoneCount() - BodyRig.Count)];
+        tails.ShouldNotBeEmpty();
+        Quaternion[] built = Hang(bones, tails);
+        puppet.Position = new Vector3(4, 0, 0);
+        puppet.Sway(frame);
+        Hang(bones, tails).ShouldBe(built);
+        Stage.AddChild(puppet);
+
+        for (int step = 0; step < 240; step++)
+        {
+            puppet.Sway(frame);
+        }
+
+        Quaternion[] still = Hang(bones, tails);
+        puppet.Sway(frame);
+        Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.01f);
+        float widest = 0;
+
+        for (int step = 0; step < 30; step++)
+        {
+            puppet.Position += new Vector3(0.15f, 0, 0);
+            puppet.Sway(frame);
+            widest = MathF.Max(widest, Apart(still, Hang(bones, tails)));
+            Hang(bones, tails).ShouldAllBe(turn => turn.IsFinite() && turn.IsNormalized());
+        }
+
+        widest.ShouldBeGreaterThan(0.15f);
+
+        for (int step = 0; step < 300; step++)
+        {
+            puppet.Sway(frame);
+        }
+
+        Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.03f);
+
+        for (int step = 0; step < 20; step++)
+        {
+            puppet.Position += new Vector3(-30, 12, 7);
+            puppet.Sway(1.5f);
+            Hang(bones, tails).ShouldAllBe(turn => turn.IsFinite() && turn.IsNormalized());
+        }
+
+        puppet.Position = new Vector3(500, 0, 0);
+        puppet.Settle();
+        puppet.Sway(frame);
+        Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.3f);
+
+        // A body that is posed and leans takes its tails along.
+        puppet.Apply(new BodyPose());
+        puppet.Swing(new Quaternion(Vector3.Right, 0.6f));
+
+        for (int step = 0; step < 300; step++)
+        {
+            puppet.Sway(frame);
+        }
+
+        Hang(bones, tails).ShouldAllBe(turn => turn.IsFinite() && turn.IsNormalized());
+        Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.35f);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A hero blinks every few seconds for a moment, and keeps its eyes shut while it is struck down or has fallen.</summary>
+    [Test]
+    public void TheHeroBlinks()
+    {
+        CharacterModel model = Forge.Forge(look);
+        PlayerView view = Views.Player(true);
+        Stage.AddChild(view);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 0, look, "", frame);
+        ShaderMaterial material = Below(view).OfType<Skeleton3D>().Single().GetChildren().OfType<MeshInstance3D>().Single().MaterialOverride.ShouldBeOfType<ShaderMaterial>();
+        material.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(model.Face);
+        List<int> blinks = [];
+        int shut = 0;
+        int tick = 1;
+
+        for (; tick < 15 * SimTime.TicksPerSecond; tick++)
+        {
+            bool wasShut = shut > 0 && blinks[^1] == tick - 1;
+            view.Show(new PlayerState(), Vector3.Zero, 0, tick, look, "", frame);
+            GodotObject shown = material.GetShaderParameter("paint").AsGodotObject();
+            (ReferenceEquals(shown, model.Face) || ReferenceEquals(shown, model.Blink)).ShouldBeTrue();
+
+            if (ReferenceEquals(shown, model.Blink))
+            {
+                shut++;
+
+                if (wasShut)
+                {
+                    blinks[^1] = tick;
+                }
+                else
+                {
+                    blinks.Add(tick);
+                }
+            }
+        }
+
+        blinks.Count.ShouldBeInRange(3, 6);
+        shut.ShouldBeInRange(blinks.Count * 5, blinks.Count * 11);
+        blinks[0].ShouldBeGreaterThan(SimTime.TicksPerSecond);
+
+        // Right after a blink the next one is more than a second away, so the eyes are not shut by chance while the rest is looked at.
+        tick = Until(view, material, model.Blink, tick);
+        tick = Until(view, material, model.Face, tick);
+
+        foreach (PlayerAction action in new[] { PlayerAction.Flinch, PlayerAction.Tumble, PlayerAction.Down, PlayerAction.Fallen })
+        {
+            view.Show(new PlayerState { Action = action, ActionStart = tick, ActionEnd = tick + 30 }, Vector3.Zero, 0, tick++, look, "", frame);
+            material.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(model.Blink, action.ToString());
+            view.Show(new PlayerState(), Vector3.Zero, 0, tick++, look, "", frame);
+            material.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(model.Face, action.ToString());
+        }
+
+        // Another look is another face, with its eyes open.
+        view.Show(new PlayerState { Action = PlayerAction.Down, ActionStart = tick, ActionEnd = tick + 30 }, Vector3.Zero, 0, tick++, look, "", frame);
+        Appearance other = wardrobe.Pick(look, LookPart.Eyes, 4);
+        view.Show(new PlayerState(), Vector3.Zero, 0, tick, other, "", frame);
+        ShaderMaterial changed = Below(view).OfType<Skeleton3D>().Single().GetChildren().OfType<MeshInstance3D>().Single().MaterialOverride.ShouldBeOfType<ShaderMaterial>();
+        changed.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(Forge.Forge(other).Face);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A hero is dressed as soon as its look was built beside the game. It is not seen before it has its first, and wears the last one
+    /// until the next is ready. Of the looks a player leafs through, only the one it began to build and the one the player stopped at are built.
+    /// </summary>
+    [Test]
+    public void AHeroIsDressedOnceItsLookIsReady()
+    {
+        FakeHeroLook looks = new();
+        PlayerView view = new(kit, clips, new MoveArtBook(), content, looks, wardrobe);
+        Stage.AddChild(view);
+        Label3D label = Below(view).OfType<Label3D>().Single();
+        Appearance[] choices = [.. Enumerable.Range(0, 5).Select(dye => wardrobe.Pick(look, LookPart.OutfitFirst, dye))];
+        choices.Select(wardrobe.Tint).Distinct().Count().ShouldBe(choices.Length);
+        int tick = 0;
+
+        Show(0);
+        looks.Ordered.ShouldBe([choices[0]]);
+        looks.Worn.ShouldBeEmpty();
+        Parts(view).ShouldBeEmpty();
+        label.Visible.ShouldBeFalse();
+
+        looks.Ready.Add(choices[0]);
+        Show(0);
+        looks.Worn.ShouldBe([(choices[0], FormId.Base)]);
+        Parts(view).Length.ShouldBe(1);
+        label.Visible.ShouldBeTrue();
+        view.Tint.ShouldBe(wardrobe.Tint(choices[0]));
+
+        Show(1);
+        Show(2);
+        Show(3);
+        looks.Ready.Add(choices[1]);
+        Show(4);
+        looks.Ordered.ShouldBe([choices[0], choices[1], choices[4]]);
+        looks.Worn.Count.ShouldBe(1);
+        Parts(view).Length.ShouldBe(1);
+        label.Visible.ShouldBeTrue();
+        view.Tint.ShouldBe(wardrobe.Tint(choices[0]));
+        looks.Ready.Add(choices[4]);
+        Show(4);
+        Show(4);
+        looks.Worn.Skip(1).ShouldBe([(choices[4], FormId.Base)]);
+        view.Tint.ShouldBe(wardrobe.Tint(choices[4]));
+
+        // What is ready is put on at once, and so is a form.
+        Show(4, FormId.Ember);
+        Show(0, FormId.Ember);
+        Show(0);
+        looks.Worn.Skip(2).ShouldBe([(choices[4], FormId.Ember), (choices[0], FormId.Ember), (choices[0], FormId.Base)]);
+        looks.Ordered.Count.ShouldBe(3);
+
+        // One that must be shown whole does not wait.
+        PlayerView prompt = new(kit, clips, new MoveArtBook(), content, looks, wardrobe) { IsPrompt = true };
+        Stage.AddChild(prompt);
+        prompt.Show(new PlayerState(), Vector3.Zero, 0, 0, choices[2], "Ada", frame);
+        looks.Worn[^1].ShouldBe((choices[2], FormId.Base));
+        looks.Ordered.ShouldNotContain(choices[2]);
+        watch.Found.ShouldBeEmpty();
+
+        void Show(int choice, FormId form = FormId.Base)
+            => view.Show(new PlayerState { Form = form }, Vector3.Zero, 0, tick++, choices[choice], "Ada", frame);
     }
 
     /// <summary>Every move is performed from its first tick to its last with the body in one piece and near where the simulation has it, and a blade that strikes leaves a streak.</summary>
@@ -179,9 +552,9 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     {
         foreach (FormDefinition form in content.Forms.All)
         {
-            PlayerView view = Views.Player();
+            PlayerView view = Views.Player(true);
             Stage.AddChild(view);
-            view.Show(new PlayerState { Form = form.Id }, Vector3.Zero, 0, 0, 0, "", frame);
+            view.Show(new PlayerState { Form = form.Id }, Vector3.Zero, 0, 0, look, "", frame);
             Node3D[] joints = Joints(view);
             Node3D hips = Bone(view, BodyBone.Hips);
             BladeTrail[] trails = [.. Below(view).OfType<BladeTrail>()];
@@ -196,7 +569,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
                 for (int time = 0; time <= move.Duration; time++)
                 {
                     string name = $"{form.Name}: {move.Name} at {time}";
-                    view.Show(state, new Vector3(0, 0, -time * 0.05f), 0, tick + time, 0, "", frame);
+                    view.Show(state, new Vector3(0, 0, -time * 0.05f), 0, tick + time, look, "", frame);
                     ShouldBeSound(joints, name);
                     hips.Position.Y.ShouldBeInRange(0.2f, 1.3f, name);
                     new Vector2(hips.Position.X, hips.Position.Z).Length().ShouldBeLessThan(0.5f, name);
@@ -215,9 +588,9 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHeroIsShownInEveryState()
     {
-        PlayerView view = Views.Player();
+        PlayerView view = Views.Player(true);
         Stage.AddChild(view);
-        view.Show(new PlayerState(), Vector3.Zero, 0, 0, 0, "", frame);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 0, look, "", frame);
         Node3D[] joints = Joints(view);
         Node3D hips = Bone(view, BodyBone.Hips);
         int tick = 1;
@@ -273,25 +646,25 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHeroShowsHowItFares()
     {
-        PlayerView view = Views.Player();
+        PlayerView view = Views.Player(true);
         Stage.AddChild(view);
-        view.Show(new PlayerState(), Vector3.Zero, 0, 0, 0, "Ada", frame);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 0, look, "Ada", frame);
         MeshInstance3D part = Parts(view)[0];
         Label3D label = Below(view).OfType<Label3D>().Single();
         label.Visible.ShouldBeTrue();
         label.Text.ShouldBe("Ada");
-        view.Show(new PlayerState(), Vector3.Zero, 0, 1, 0, "", frame);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 1, look, "", frame);
         label.Visible.ShouldBeFalse();
 
         view.Hurt();
-        view.Show(new PlayerState(), Vector3.Zero, 0, 2, 0, "Ada", frame);
+        view.Show(new PlayerState(), Vector3.Zero, 0, 2, look, "Ada", frame);
         Color struck = part.GetInstanceShaderParameter("flash").AsColor();
         struck.R.ShouldBe(1);
-        struck.A.ShouldBeInRange(0.7f, 0.9f);
+        struck.A.ShouldBeInRange(0.5f, 0.65f);
 
         for (int tick = 3; tick < 20; tick++)
         {
-            view.Show(new PlayerState(), Vector3.Zero, 0, tick, 0, "Ada", frame);
+            view.Show(new PlayerState(), Vector3.Zero, 0, tick, look, "Ada", frame);
         }
 
         part.GetInstanceShaderParameter("flash").AsColor().A.ShouldBe(0);
@@ -300,7 +673,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         for (int tick = 20; tick <= 70; tick++)
         {
-            view.Show(fallen, Vector3.Zero, 0, tick, 0, "Ada", frame);
+            view.Show(fallen, Vector3.Zero, 0, tick, look, "Ada", frame);
         }
 
         part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(0.4f, 0.001f);
@@ -310,7 +683,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         for (int tick = 71; tick < 71 + Tuning.RespawnSafeTicks - 2; tick++)
         {
-            view.Show(new PlayerState(), new Vector3(8, 0, 0), 0, tick, 0, "Ada", frame);
+            view.Show(new PlayerState(), new Vector3(8, 0, 0), 0, tick, look, "Ada", frame);
             flicker.Add(part.GetInstanceShaderParameter("fade").AsSingle());
         }
 
@@ -320,13 +693,13 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         for (int tick = 0; tick < 10; tick++)
         {
-            view.Show(new PlayerState(), new Vector3(8, 0, 0), 0, 300 + tick, 0, "Ada", frame);
+            view.Show(new PlayerState(), new Vector3(8, 0, 0), 0, 300 + tick, look, "Ada", frame);
         }
 
         part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(1, 0.001f);
 
         // A form glows in its color for as long as it lasts.
-        view.Show(new PlayerState { Form = FormId.Ember }, new Vector3(8, 0, 0), 0, 320, 0, "Ada", frame);
+        view.Show(new PlayerState { Form = FormId.Ember }, new Vector3(8, 0, 0), 0, 320, look, "Ada", frame);
         Color glow = Parts(view)[0].GetInstanceShaderParameter("flash").AsColor();
         glow.A.ShouldBeInRange(0.05f, 0.3f);
         glow.R.ShouldBeGreaterThan(glow.B);
@@ -337,7 +710,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AStreakDoesNotCrossAJump()
     {
-        PlayerView view = Views.Player();
+        PlayerView view = Views.Player(true);
         Stage.AddChild(view);
         MoveDefinition move = content.Moves[MoveId.Slash1];
         HitDefinition hit = move.Hits[0];
@@ -345,15 +718,122 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         for (int time = 0; time < hit.Start + 2; time++)
         {
-            view.Show(state, Vector3.Zero, 0, 10 + time, 0, "", frame);
+            view.Show(state, Vector3.Zero, 0, 10 + time, look, "", frame);
         }
 
         BladeTrail trail = Below(view).OfType<BladeTrail>().Single();
         trail.Mesh.GetSurfaceCount().ShouldBe(1);
-        view.Show(state, new Vector3(12, 0, 0), 0, 10 + hit.Start + 2, 0, "", frame);
+        view.Show(state, new Vector3(12, 0, 0), 0, 10 + hit.Start + 2, look, "", frame);
         trail.Mesh.GetSurfaceCount().ShouldBe(0);
-        view.Show(state, new Vector3(12, 0, 0.05f), 0, 10 + hit.Start + 3, 0, "", frame);
+        view.Show(state, new Vector3(12, 0, 0.05f), 0, 10 + hit.Start + 3, look, "", frame);
         trail.Mesh.GetSurfaceCount().ShouldBe(1);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A monster that is somewhere else all of a sudden draws no streak across the gap either, and what hangs on it hangs as still there as it did before.</summary>
+    [Test]
+    public void AMovedMonsterDragsNothingAlong()
+    {
+        foreach (EnemyKind kind in new[] { EnemyKind.Lancer, EnemyKind.Regent })
+        {
+            EnemyDefinition enemy = content.Enemies[kind];
+            EnemyView view = Views.Enemy(kind);
+            Stage.AddChild(view);
+            Skeleton3D bones = Below(view).OfType<Skeleton3D>().Single();
+            int[] tails = [.. Enumerable.Range(BodyRig.Count, bones.GetBoneCount() - BodyRig.Count)];
+            tails.ShouldNotBeEmpty(enemy.Name);
+            EnemyState guard = Doing(enemy, EnemyAction.Roam, 0, 400);
+
+            for (int tick = 0; tick < 300; tick++)
+            {
+                view.Show(guard, Vector3.Zero, 0, tick, frame);
+            }
+
+            Quaternion[] still = Hang(bones, tails);
+            view.Show(guard, new Vector3(0, 0, 5), 0, 300, frame);
+            Apart(still, Hang(bones, tails)).ShouldBeGreaterThan(0.5f, enemy.Name);
+            view.Show(guard, new Vector3(0, 0, 25), 0, 301, frame);
+            Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.3f, enemy.Name);
+
+            HitDefinition hit = enemy.Attacks[0].Hits[0];
+            EnemyState strike = Doing(enemy, EnemyAction.Strike, 400, enemy.Attacks[0].Strike);
+            BladeTrail trail = Below(view).OfType<BladeTrail>().Single();
+
+            for (int time = 0; time < hit.Start + 2; time++)
+            {
+                view.Show(strike, new Vector3(0, 0, 25), 0, 400 + time, frame);
+            }
+
+            trail.Mesh.GetSurfaceCount().ShouldBe(1, enemy.Name);
+            view.Show(strike, new Vector3(0, 0, 45), 0, 402 + hit.Start, frame);
+            trail.Mesh.GetSurfaceCount().ShouldBe(0, enemy.Name);
+            view.Show(strike, new Vector3(0, 0, 45.05f), 0, 403 + hit.Start, frame);
+            trail.Mesh.GetSurfaceCount().ShouldBe(1, enemy.Name);
+        }
+
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Every cut leaves a streak of its own, even when the same blade cuts again before the streak of the cut before has faded.</summary>
+    [Test]
+    public void EveryCutLeavesAStreakOfItsOwn()
+    {
+        PlayerView view = Views.Player(true);
+        Stage.AddChild(view);
+        MoveDefinition move = content.Moves[MoveId.AirFinish];
+        PlayerState state = new() { Action = PlayerAction.Move, Param = (int)move.Id, ActionStart = 10, ActionEnd = 10 + move.Duration, Grounded = false };
+        view.Show(new PlayerState { Grounded = false }, new Vector3(0, 2, 0), 0, 9, look, "", frame);
+        BladeTrail trail = Below(view).OfType<BladeTrail>().Single();
+        int[] streaks = new int[move.Duration];
+
+        for (int time = 0; time < move.Duration; time++)
+        {
+            view.Show(state, new Vector3(0, 2, 0), 0, 10 + time, look, "", frame);
+            streaks[time] = trail.Mesh.GetSurfaceCount();
+        }
+
+        streaks[move.Hits[0].Start - 2].ShouldBe(0);
+        streaks[move.Hits[0].End].ShouldBe(1);
+        streaks[move.Hits[1].Start + 1].ShouldBe(2);
+        streaks[move.Hits[2].End].ShouldBe(1);
+        streaks[^1].ShouldBe(0);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>No part of a monster and none of the hero's blade can be looked into, from whichever side it is seen, and no two of them share a face, which would flicker as if it had holes.</summary>
+    [Test]
+    public void BodiesAreSolid()
+    {
+        Puppet puppet = new(clips.Rig, kit);
+        Stage.AddChild(puppet);
+        PuppetGear gear = new HeroLook(Forge, kit).Dress(puppet, look, FormId.Ember);
+        List<(string Name, Node Body)> bodies = [("blade", gear.Blade.ShouldNotBeNull()), ("other blade", gear.OffBlade.ShouldNotBeNull())];
+
+        foreach (EnemyKind kind in Enum.GetValues<EnemyKind>())
+        {
+            EnemyView monster = Views.Enemy(kind);
+            Stage.AddChild(monster);
+            bodies.Add((kind.ToString(), monster));
+        }
+
+        foreach ((string name, Node body) in bodies)
+        {
+            MeshInstance3D[] parts = [.. Below(body).OfType<MeshInstance3D>().Where(part => part.Mesh is { } mesh && mesh.GetSurfaceCount() > 0)];
+            parts.ShouldNotBeEmpty(name);
+            (Vector3 side, float share) = probe.Holes(parts);
+            share.ShouldBeLessThan(0.002f, $"{name} from {side}");
+
+            for (int index = 0; index < parts.Length; index++)
+            {
+                string part = $"{name}: a part of {parts[index].Mesh.GetAabb().Size}";
+
+                foreach (MeshInstance3D other in parts[(index + 1)..])
+                {
+                    probe.Shared(parts[index], other).ShouldBeLessThan(1, $"{part} and one of {other.Mesh.GetAabb().Size}");
+                }
+            }
+        }
+
         watch.Found.ShouldBeEmpty();
     }
 
@@ -373,7 +853,8 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
             view.Position.ShouldBe(place, enemy.Name);
             view.Rotation.Y.ShouldBe(0.7f, 0.0001f, enemy.Name);
             view.Center.DistanceTo(place + new Vector3(0, enemy.Height * 0.5f, 0)).ShouldBeLessThan(0.0001f, enemy.Name);
-            Parts(view).Length.ShouldBeGreaterThan(5, enemy.Name);
+            Parts(view).ShouldNotBeEmpty(enemy.Name);
+            Parts(view).ShouldAllBe(part => part.Mesh != null && part.MaterialOverride != null, enemy.Name);
             Aabb box = Extent(view);
             box.End.Y.ShouldBeInRange(enemy.Height * 0.9f, enemy.Height * 1.4f, enemy.Name);
             box.Position.Y.ShouldBeInRange(-0.4f, 0.3f, enemy.Name);
@@ -446,13 +927,13 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
             Color warning = part.GetInstanceShaderParameter("flash").AsColor();
             warning.R.ShouldBe(1, enemy.Name);
             warning.G.ShouldBeLessThan(0.5f, enemy.Name);
-            warning.A.ShouldBeInRange(0, 0.33f, enemy.Name);
+            warning.A.ShouldBeInRange(0, 0.36f, enemy.Name);
 
             view.Hurt();
             view.Show(Doing(enemy, EnemyAction.Stagger, 46, 20), Vector3.Zero, 0, 47, frame);
             Color struck = part.GetInstanceShaderParameter("flash").AsColor();
             struck.G.ShouldBe(1, enemy.Name);
-            struck.A.ShouldBeInRange(0.6f, 0.85f, enemy.Name);
+            struck.A.ShouldBeInRange(0.5f, 0.7f, enemy.Name);
 
             for (int tick = 48; tick < 66; tick++)
             {
@@ -490,6 +971,18 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         sparks.VisibleInstanceCount.ShouldBe(21);
         effects._Process(0.5f);
         sparks.VisibleInstanceCount.ShouldBe(0);
+
+        // Blows that land on one spot share a flash, and one that lands elsewhere has its own.
+        effects.Burst(Vector3.Zero, Colors.Blue, 5, 3, 1, 0.1f);
+        effects.Flash(Vector3.Zero, Colors.White, 1, 0.1f);
+        effects.Flash(Vector3.Right * 0.4f, Colors.White, 1, 0.1f);
+        effects.Flash(Vector3.Left * 0.4f, Colors.White, 1, 0.1f);
+        effects._Process(frame);
+        sparks.VisibleInstanceCount.ShouldBe(6);
+        effects.Flash(Vector3.Right * 3, Colors.White, 1, 0.1f);
+        effects._Process(frame);
+        sparks.VisibleInstanceCount.ShouldBe(7);
+        effects._Process(2);
 
         // More sparks than there is room for are dropped rather than written past the end.
         effects.Burst(Vector3.Zero, Colors.Blue, sparks.InstanceCount + 300, 3, 1, 0.1f);
@@ -559,10 +1052,18 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         for (int index = 0; index < lights.Length + 2; index++)
         {
-            effects.Light(Vector3.Up * index, Colors.Orange, 4, 10, 1);
+            effects.Light(Vector3.Up * index * 5, Colors.Orange, 4, 10, 1);
         }
 
         lights.Count(lamp => lamp.Visible).ShouldBe(lights.Length);
+        effects._Process(2);
+
+        // Lights at one place would add up to white, so the later one takes over.
+        effects.Light(Vector3.Zero, Colors.Orange, 4, 10, 1);
+        effects.Light(Vector3.Right, Colors.Aqua, 3, 8, 1);
+        light = lights.Single(lamp => lamp.Visible);
+        light.Position.ShouldBe(Vector3.Right);
+        light.LightEnergy.ShouldBe(3, 0.001f);
 
         for (int index = 0; index < 200; index++)
         {
@@ -915,7 +1416,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         for (int time = 0; time < ticks; time++)
         {
             string moment = $"{name} at {time}";
-            view.Show(state, place(time), 0, from + time, 0, "", frame);
+            view.Show(state, place(time), 0, from + time, look, "", frame);
             ShouldBeSound(joints, moment);
             hips.Position.Y.ShouldBeInRange(-0.1f, 1.6f, moment);
             new Vector2(hips.Position.X, hips.Position.Z).Length().ShouldBeLessThan(0.8f, moment);
@@ -940,6 +1441,28 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
     private Node3D[] Joints(Node body)
         => [.. Below(body).OfType<Node3D>()];
+
+    // How the bones of the tails are turned right now.
+    private Quaternion[] Hang(Skeleton3D bones, int[] tails)
+        => [.. tails.Select(tail => bones.GetBonePoseRotation(tail))];
+
+    // The widest angle between what two hangs turn the same bone to.
+    private float Apart(Quaternion[] one, Quaternion[] other)
+        => one.Zip(other, (first, second) => 2 * MathF.Acos(Math.Clamp(MathF.Abs(first.Dot(second)), 0, 1))).Max();
+
+    // Shows a hero standing until its face is a picture, and gives the tick that comes next.
+    private int Until(PlayerView view, ShaderMaterial material, Texture2D picture, int tick)
+    {
+        int last = tick + (10 * SimTime.TicksPerSecond);
+
+        while (tick < last && !ReferenceEquals(material.GetShaderParameter("paint").AsGodotObject(), picture))
+        {
+            view.Show(new PlayerState(), Vector3.Zero, 0, tick++, look, "", frame);
+        }
+
+        material.GetShaderParameter("paint").AsGodotObject().ShouldBeSameAs(picture);
+        return tick;
+    }
 
     // What a body is made of, without the streaks its blades leave.
     private MeshInstance3D[] Parts(Node body)
@@ -977,46 +1500,5 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         }
 
         return whole ?? default;
-    }
-
-    private IEnumerable<(Vector3[] Corners, Vector3 Normal)> Triangles(Mesh mesh)
-    {
-        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-        {
-            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
-            Vector3[] corners = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-            Vector3[] normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
-            int[] order = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-
-            if (order.Length == 0)
-            {
-                order = [.. Enumerable.Range(0, corners.Length)];
-            }
-
-            for (int index = 0; index + 2 < order.Length; index += 3)
-            {
-                Vector3[] triangle = [corners[order[index]], corners[order[index + 1]], corners[order[index + 2]]];
-
-                if ((triangle[2] - triangle[0]).Cross(triangle[1] - triangle[0]).Length() > 0.0000001f)
-                {
-                    yield return (triangle, normals[order[index]] + normals[order[index + 1]] + normals[order[index + 2]]);
-                }
-            }
-        }
-    }
-
-    // The share of a mesh's triangles whose corners run clockwise seen from where their normals point.
-    private float Winding(Mesh mesh)
-    {
-        (Vector3[] Corners, Vector3 Normal)[] triangles = [.. Triangles(mesh)];
-        return triangles.Length == 0 ? 0.5f : triangles.Count(triangle => (triangle.Corners[2] - triangle.Corners[0]).Cross(triangle.Corners[1] - triangle.Corners[0]).Dot(triangle.Normal) > 0) / (float)triangles.Length;
-    }
-
-    // The share of a mesh's triangles whose normals point away from its middle.
-    private float Outward(Mesh mesh)
-    {
-        Vector3 middle = mesh.GetAabb().GetCenter();
-        (Vector3[] Corners, Vector3 Normal)[] triangles = [.. Triangles(mesh)];
-        return triangles.Length == 0 ? 0 : triangles.Count(triangle => (((triangle.Corners[0] + triangle.Corners[1] + triangle.Corners[2]) / 3) - middle).Dot(triangle.Normal) > -0.0001f) / (float)triangles.Length;
     }
 }

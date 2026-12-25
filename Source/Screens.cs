@@ -19,7 +19,7 @@ internal interface IScreens
 }
 
 /// <inheritdoc cref="IScreens" />
-internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IHeroStyles styles, ISoundBank bank, ITuneBook tunes, IMatchmaker matchmaker) : IScreens
+internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, ISoundBank bank, ITuneBook tunes, IMatchmaker matchmaker) : IScreens
 {
     private SoundStage? sounds;
 
@@ -28,9 +28,9 @@ internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews v
 
     /// <inheritdoc />
     public GameScreen Game(MatchTicket ticket, IInputSource? pilot = null)
-        => new(ticket, pilot, content, kit, views, keys, settings, ui, styles, Sounds, matchmaker);
+        => new(ticket, pilot, content, kit, views, keys, settings, ui, wardrobe, Sounds, matchmaker);
 
     /// <inheritdoc />
     public MenuScreen Menu(string notice)
-        => new(notice, kit, views, ui, keys, settings, styles, Sounds, matchmaker);
+        => new(notice, kit, views, ui, keys, settings, wardrobe, Sounds, matchmaker);
 }

@@ -4,7 +4,7 @@
 
 ## Joining and finding
 
-A `JoinRequest` without a valid token is answered with a `Challenge`, whose token is a keyed hash of the sender's address. Only a client that receives at the address it claims can return it, and the host remembers nothing until then, so forged requests cost it no memory and send nothing worth mentioning to a victim. The request also carries the version, and a different one is refused, as is a fifth player. The accepted player gets a random session number that has to be in every later packet. The client asks again every 0.3 seconds until it is answered, and the host answers a repeated request the same way, since its answer may have been lost.
+A `JoinRequest` without a valid token is answered with a `Challenge`, whose token is a keyed hash of the sender's address. Only a client that receives at the address it claims can return it, and the host remembers nothing until then, so forged requests cost it no memory and send nothing worth mentioning to a victim. The request also carries the version, and a different one is refused, as is a fifth player. What the player's hero looks like comes with it as a few bytes, which the host cuts or fills to their length and hands on in the roster unread: every number means something to whoever shows the hero. The accepted player gets a random session number that has to be in every later packet. The client asks again every 0.3 seconds until it is answered, and the host answers a repeated request the same way, since its answer may have been lost.
 
 `Matchmaker` opens every socket of the game: the host's, a client's and that of `LanBrowser`, so whatever stands in for it decides what reaches the network. The browser asks the addresses it is given, which in the game are the broadcast address and the loopback, once a second with a `Discover`, which a host answers with its name, players and round; a host on this machine, which answers both, is listed once. The question is padded to the length of the answer, so that a host cannot be used to multiply traffic at a forged address. A host that stays silent for 3.5 seconds leaves the list.
 
@@ -14,7 +14,7 @@ Every second tick the host captures a `WorldFrame`, in which each entity (the ma
 
 ## What must arrive
 
-Events, the roster of names and colors, and the leader's request to start have no channel of their own. The host keeps each player's unconfirmed events and puts up to 48 of them into every snapshot, with their age in ticks, until an input packet confirms their number; the roster is repeated while the player's confirmed version is behind; a client repeats its commands until a snapshot confirms the newest. Nothing waits for anything else, so a lost packet delays only what it carried.
+Events, the roster of names and looks, and the leader's request to start have no channel of their own. The host keeps each player's unconfirmed events and puts up to 48 of them into every snapshot, with their age in ticks, until an input packet confirms their number; the roster is repeated while the player's confirmed version is behind; a client repeats its commands until a snapshot confirms the newest. Nothing waits for anything else, so a lost packet delays only what it carried.
 
 ## Inputs and the client's clock
 

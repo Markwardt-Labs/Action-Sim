@@ -13,20 +13,20 @@ internal interface IMatchmaker
 
     /// <summary>Starts a host on this machine and gets a ticket to play in its match.</summary>
     /// <param name="name">The player's name.</param>
-    /// <param name="style">Which colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like.</param>
     /// <param name="port">The port to listen on.</param>
     /// <param name="seed">The seed of the match, or null for a random one.</param>
     /// <param name="problem">What went wrong, when there is no ticket.</param>
     /// <returns>The ticket, or null when the host could not be started.</returns>
-    MatchTicket? Host(string name, int style, int port, uint? seed, out string problem);
+    MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem);
 
     /// <summary>Gets a ticket to play in someone else's match.</summary>
     /// <param name="address">Where the host is: an address or a name, with or without a port.</param>
     /// <param name="name">The player's name.</param>
-    /// <param name="style">Which colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like.</param>
     /// <param name="problem">What went wrong, when there is no ticket.</param>
     /// <returns>The ticket, or null when the address makes no sense.</returns>
-    MatchTicket? Join(string address, string name, int style, out string problem);
+    MatchTicket? Join(string address, string name, Appearance look, out string problem);
 
     /// <summary>Opens the connection to the match a ticket is for.</summary>
     /// <param name="ticket">The ticket.</param>
@@ -66,23 +66,23 @@ internal sealed class Matchmaker(IGameContent content) : IMatchmaker
     }
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, int style, int port, uint? seed, out string problem)
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem)
     {
         string clean = Clean(name);
-        return Serve($"{clean}'s match", port, seed, out problem) is { } runner ? new MatchTicket(new IPEndPoint(IPAddress.Loopback, runner.Port), clean, style, runner) : null;
+        return Serve($"{clean}'s match", port, seed, out problem) is { } runner ? new MatchTicket(new IPEndPoint(IPAddress.Loopback, runner.Port), clean, look, runner) : null;
     }
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, int style, out string problem)
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem)
     {
         IPEndPoint? host = Resolve(address);
         problem = host is null ? $"'{address.Trim()}' is not an address a match can be found at." : "";
-        return host is null ? null : new MatchTicket(host, Clean(name), style, null);
+        return host is null ? null : new MatchTicket(host, Clean(name), look, null);
     }
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)
-        => new(new UdpTransport(), ticket.Host, content, input, ticket.Name, ticket.Style);
+        => new(new UdpTransport(), ticket.Host, content, input, ticket.Name, ticket.Look);
 
     /// <inheritdoc />
     public LanBrowser Browse(int port)

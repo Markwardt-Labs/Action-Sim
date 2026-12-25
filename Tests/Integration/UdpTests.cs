@@ -11,8 +11,8 @@ internal sealed class UdpTests(Node testScene) : TestClass(testScene)
         UdpTransport transport = new();
         using ServerRunner runner = new(new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Here" }), transport);
         IPEndPoint host = new(IPAddress.Loopback, runner.Port);
-        using GameClient ada = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => PlayerInput.From(InputButtons.None, Vector3.Right)), "Ada", 0);
-        using GameClient bob = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => default), "Bob", 1);
+        using GameClient ada = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => PlayerInput.From(InputButtons.None, Vector3.Right)), "Ada", Appearance.Plain);
+        using GameClient bob = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => default), "Bob", Appearance.Plain.With(LookPart.Outfit, 1));
         using LanBrowser browser = new(new UdpTransport(), runner.Port, [IPAddress.Loopback]);
         Stopwatch watch = Stopwatch.StartNew();
         double last = 0;
@@ -38,6 +38,7 @@ internal sealed class UdpTests(Node testScene) : TestClass(testScene)
         ada.Status.ShouldBe(ClientStatus.Playing);
         bob.Status.ShouldBe(ClientStatus.Playing);
         ada.Roster.Count.ShouldBe(2);
+        ada.Roster[bob.PlayerId].ShouldBe(new RosterName("Bob", Appearance.Plain.With(LookPart.Outfit, 1)));
         bob.Roster.Values.Select(entry => entry.Name).Order().ShouldBe(["Ada", "Bob"]);
         StateCodec<MatchState>.Read(bob.Frames.Latest.Entities[World.MatchId].Values).Round.ShouldBe(1);
         StateCodec<PlayerState>.Read(bob.Frames.Latest.Entities[ada.PlayerId].Values).Position.X.ShouldBeGreaterThan(2);

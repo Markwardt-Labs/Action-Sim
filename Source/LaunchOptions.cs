@@ -32,8 +32,8 @@ internal sealed class LaunchOptions
     /// <summary>The player's name, or null.</summary>
     public string? Name => values.GetValueOrDefault("name");
 
-    /// <summary>The player's colors, or null.</summary>
-    public int? Style => Number("style");
+    /// <summary>What the player's hero looks like, given as the text settings keep it as, or null.</summary>
+    public Appearance? Look => values.TryGetValue("look", out string? code) ? Appearance.Parse(code) : null;
 
     /// <summary>The scripted scenario to run, or null.</summary>
     public string? Auto => values.GetValueOrDefault("auto");

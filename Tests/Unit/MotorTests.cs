@@ -109,39 +109,92 @@ internal sealed class MotorTests(Node testScene) : TestClass(testScene)
         {
             test.Tap(player, InputButtons.Attack);
             moves.Add((MoveId)player.State.Param);
-            test.Run(press == 3 ? 50 : 14);
+            test.RunTo(player, move => move.Cancel);
         }
 
         moves.ShouldBe([MoveId.Slash1, MoveId.Slash2, MoveId.Slash3, MoveId.BreakFinish, MoveId.Slash1]);
     }
 
-    /// <summary>A chain that is not continued in time starts over.</summary>
+    /// <summary>A chain can still be continued for a moment after an attack, and starts over once that has passed.</summary>
     [Test]
     public void AChainLapses()
+    {
+        foreach ((int late, MoveId next) in new[] { (-1, MoveId.Slash2), (0, MoveId.Slash1) })
+        {
+            TestWorld test = new();
+            Player player = test.Join();
+            test.Place(player, open);
+            test.Tap(player, InputButtons.Attack);
+            test.RunTo(player, move => move.Duration + Tuning.ComboTicks + late);
+            player.State.Action.ShouldBe(PlayerAction.Idle);
+            test.Tap(player, InputButtons.Attack);
+            ((MoveId)player.State.Param).ShouldBe(next);
+        }
+    }
+
+    /// <summary>A press that comes a little too early is remembered, and the next attack begins as soon as the one before lets go.</summary>
+    [Test]
+    public void AnEarlyPressIsRemembered()
     {
         TestWorld test = new();
         Player player = test.Join();
         test.Place(player, open);
         test.Tap(player, InputButtons.Attack);
-        test.Run(24 + Tuning.ComboTicks + 4);
-        player.State.Action.ShouldBe(PlayerAction.Idle);
+        int first = player.State.ActionStart;
+        MoveDefinition slash = TestWorld.Content.Moves[MoveId.Slash1];
+        test.RunTo(player, move => move.Cancel - Tuning.BufferTicks);
         test.Tap(player, InputButtons.Attack);
         ((MoveId)player.State.Param).ShouldBe(MoveId.Slash1);
+        test.Run(slash.Duration);
+        ((MoveId)player.State.Param).ShouldBe(MoveId.Slash2);
+        player.State.ActionStart.ShouldBe(first + slash.Cancel);
     }
 
-    /// <summary>In the air the chain is the aerial one and it holds the player up.</summary>
+    /// <summary>In the air the chain is the aerial one, and each of its attacks is a small hop: it rises, is back where it began when the next one may follow, and sinks if none does.</summary>
     [Test]
-    public void AirAttacksHang()
+    public void AirAttacksHop()
     {
         TestWorld test = new();
         Player player = test.Join();
         test.Place(player, open);
         test.Hold(player, 16, InputButtons.Jump);
-        test.Tap(player, InputButtons.Attack);
-        ((MoveId)player.State.Param).ShouldBe(MoveId.Air1);
         float height = player.State.Position.Y;
-        test.Run(8);
-        player.State.Position.Y.ShouldBe(height, 0.1f);
+        List<MoveId> moves = [];
+
+        for (int press = 0; press < 2; press++)
+        {
+            test.Tap(player, InputButtons.Attack);
+            moves.Add((MoveId)player.State.Param);
+            test.RunTo(player, move => move.Cancel / 2);
+            player.State.Position.Y.ShouldBeInRange(height + 0.12f, height + 0.6f);
+            test.RunTo(player, move => move.Cancel);
+            player.State.Position.Y.ShouldBe(height, 0.12f);
+        }
+
+        moves.ShouldBe([MoveId.Air1, MoveId.Air2]);
+        test.RunTo(player, move => move.Duration);
+        player.State.Position.Y.ShouldBeLessThan(height - 0.5f);
+        test.RunUntil(() => player.State.Grounded, 60).ShouldBeTrue();
+    }
+
+    /// <summary>Whoever fights from above a target that stands on the ground stays above it: the blade reaches down, and no attack sets the player on the ground.</summary>
+    [Test]
+    public void AirAttacksStayAbove()
+    {
+        TestWorld test = new();
+        Player player = test.Join();
+        test.Place(player, test.Post.State.Position + new Vector3(0, 0, -2.4f));
+        test.Hold(player, 14, InputButtons.Jump);
+
+        for (int press = 0; press < 3; press++)
+        {
+            int health = test.Post.State.Health;
+            test.Tap(player, InputButtons.Attack);
+            test.RunTo(player, move => move.Cancel);
+            player.State.Grounded.ShouldBeFalse();
+            player.State.Position.Y.ShouldBeGreaterThan(0.5f);
+            test.Post.State.Health.ShouldBeLessThan(health);
+        }
     }
 
     /// <summary>A far target is closed in on with a rush.</summary>
@@ -153,7 +206,7 @@ internal sealed class MotorTests(Node testScene) : TestClass(testScene)
         test.Place(player, new Vector3(0, 0, -7));
         test.Tap(player, InputButtons.Attack);
         ((MoveId)player.State.Param).ShouldBe(MoveId.Rush);
-        test.Run(12);
+        test.RunTo(player, move => move.LungeEnd);
         Heading.FlatDistance(player.State.Position, test.Post.State.Position).ShouldBeLessThan(2.2f);
     }
 

@@ -49,9 +49,9 @@ internal sealed class MatchTests(Node testScene) : TestClass(testScene)
         TestWorld test = new(false);
         List<Player> players = [.. Enumerable.Range(0, Tuning.MaxPlayers).Select(index => test.Join($"Player {index}"))];
         players.Select(player => player.Id).Distinct().Count().ShouldBe(Tuning.MaxPlayers);
-        test.World.Add("Fifth", 0).ShouldBeNull();
+        test.World.Add("Fifth", Appearance.Plain).ShouldBeNull();
         test.World.Remove(players[1].Id);
-        test.World.Add("Fifth", 0)?.Id.ShouldBe(players[1].Id);
+        test.World.Add("Fifth", Appearance.Plain)?.Id.ShouldBe(players[1].Id);
     }
 
     /// <summary>A round sends its waves one after another and is cleared when the last monster is gone.</summary>

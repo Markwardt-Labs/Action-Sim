@@ -13,9 +13,13 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
     private readonly BodyPose from = new();
     private readonly BodyPose scratch = new();
     private readonly BodyPose other = new();
+    private readonly PoseBender bender = new(clips.Rig);
+    private readonly ArmPose flung = new(new Vector3(-0.86f, 0, -0.5f), new Vector3(-0.84f, 0.3f, -0.4f), new Vector3(-0.62f, 0.52f, 0.58f));
+    private readonly ArmPose drooping = new(new Vector3(-0.4f, -0.91f, 0), new Vector3(-0.3f, -0.93f, 0.2f), new Vector3(-0.46f, -0.29f, 0.84f));
     private readonly float blendTime = 0.1f;
-    private readonly float stepBlend = 3;
+    private readonly float stepBlend = 6;
     private readonly float riseTicks = 26;
+    private readonly float steadyTicks = 12;
     private readonly Quaternion couched = new(Vector3.Back, MathF.PI * 0.5f);
     private (EnemyAction Action, int Attack, int Start) key;
     private float blendLeft;
@@ -66,6 +70,7 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
         {
             case EnemyAction.Spawn:
                 clips.Clip("UAL2/NinjaJump_Idle").Sample(0.3f, target);
+                bender.Arm(target, -1, art.Carry, 1);
                 Stand(pace, run, scratch);
                 target.Blend(scratch, Ease((share - 0.55f) * 2.6f));
                 Lift = art.Descent * (1 - Ease(share * 1.25f));
@@ -73,6 +78,7 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
 
             case EnemyAction.Windup when attack is not null:
                 Play(attack.Windup, time, target);
+                bender.Arm(target, -1, attack.Gather ?? art.Carry, attack.Gather is null ? 0 : 1);
                 Lift = attack.Rise * Ease(share);
                 break;
 
@@ -86,7 +92,7 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
                 break;
 
             case EnemyAction.Stagger:
-                clips.Clip((state.ActionStart & 1) == 0 ? "UAL1/Hit_Chest" : "UAL1/Hit_Head").Sample(time * SimTime.Delta, target);
+                Stagger(state, time, span);
                 break;
 
             case EnemyAction.Launched:
@@ -94,11 +100,14 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
                 break;
 
             case EnemyAction.Down:
-                clips.Clip("UAL2/LayToIdle").Sample(time < span - riseTicks ? 0.2f : Mathf.Lerp(0.5f, 1.45f, (time - (span - riseTicks)) / riseTicks), target);
+                float risen = MathF.Max(0, (time - (span - riseTicks)) / riseTicks);
+                clips.Clip("UAL2/LayToIdle").Sample(Mathf.Lerp(0.2f, 1.45f, risen), target);
+                bender.Lay(target, -1, Ease(risen * 3), 1 - Ease((risen - 0.6f) * 2.5f));
                 break;
 
             case EnemyAction.Dying:
                 clips.Clip("UAL1/Death01").Sample(Mathf.Lerp(0.55f, 1.7f, share), target);
+                bender.Lay(target, -1, 0, Ease(share * 2));
                 break;
 
             default:
@@ -111,16 +120,26 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
         Pose.Blend(target, Ease(1 - (blendLeft / blendTime)));
     }
 
+    // A blow throws the arm with the weapon wide, or it would come up right before the face. The weapon then hangs to the ground until the monster has collected itself.
+    private void Stagger(EnemyState state, float time, float span)
+    {
+        clips.Clip((state.ActionStart & 1) == 0 ? "UAL1/Hit_Chest" : "UAL1/Hit_Head").Sample(time * SimTime.Delta, target);
+        bender.Arm(target, -1, flung.Toward(drooping, Ease((time - 4) / 14)), 1);
+        Stand(0, 0, scratch);
+        target.Blend(scratch, Ease((time - span + steadyTicks) / steadyTicks));
+    }
+
     private void Strike(EnemyState state, AttackArt attack, float time)
     {
         Play(attack.Strike, time, target);
 
-        if (attack.IsRunning)
+        if (attack.Charge is { } arm)
         {
             BodyClip sprint = clips.Clip("UAL1/Sprint");
             sprint.Sample(stride * sprint.Length, other, true);
             other.Overlay(target, BodyPose.Upper, 1);
             target.Copy(other);
+            bender.Arm(target, -1, arm, 1);
         }
 
         foreach (Twirl twirl in attack.Twirls)
@@ -157,6 +176,7 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
             }
 
             pose.Blend(scratch, moving);
+            bender.Arm(pose, -1, art.Carry, moving);
         }
     }
 
@@ -180,8 +200,7 @@ internal sealed class FoeAnimator(IClipLibrary clips, FoeArt art, EnemyDefinitio
         }
     }
 
-    // The weapon runs along the X axis of the hand, and the forearm along the Y axis the hand hangs on, so a quarter turn lays one
-    // along the other.
+    // The weapon runs along the X axis of the hand and the forearm along its Y axis, so a quarter turn lays one along the other.
     private void Sample(ClipStep step, float time, BodyPose pose)
     {
         clips.Clip(step.Clip, step.IsMirrored).Sample(step.TimeAt(time), pose);

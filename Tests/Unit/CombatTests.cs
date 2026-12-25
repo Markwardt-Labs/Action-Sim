@@ -15,7 +15,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         Player player = test.Join();
         test.Place(player, near);
         test.Tap(player, InputButtons.Attack);
-        test.Run(12);
+        test.RunTo(player, move => move.Hits[0].End);
         MoveDefinition slash = TestWorld.Content.Moves[MoveId.Slash1];
         test.Post.State.Health.ShouldBe(test.Post.State.MaxHealth - (int)slash.Hits[0].Power);
         test.Events.Count(happened => happened.Kind == GameEventKind.Hit && happened.Source == player.Id && happened.Target == test.Post.Id).ShouldBe(1);
@@ -23,7 +23,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         player.State.Damage.ShouldBe((int)slash.Hits[0].Power);
     }
 
-    /// <summary>The guard button during a chain launches a light enemy, and attacks in the air keep it up.</summary>
+    /// <summary>The guard button during a chain launches a light enemy, attacks in the air keep it up, and the finisher slams it back to the ground.</summary>
     [Test]
     public void ALauncherStartsAJuggle()
     {
@@ -31,24 +31,32 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         Player player = test.Join();
         test.Place(player, near);
         test.Tap(player, InputButtons.Attack);
-        test.Run(11);
+        test.RunTo(player, move => move.Cancel);
         test.Tap(player, InputButtons.Guard);
         ((MoveId)player.State.Param).ShouldBe(MoveId.Launch);
         test.RunUntil(() => test.Post.State.Action == EnemyAction.Launched, 30).ShouldBeTrue();
+        test.RunTo(player, move => move.Cancel);
         test.Hold(player, 14, InputButtons.Jump);
-        int struck = 0;
+        int health = test.Post.State.Health;
 
-        for (int press = 0; press < 3; press++)
+        foreach (MoveId next in new[] { MoveId.Air2, MoveId.Air3 })
         {
-            int before = test.Post.State.Health;
             test.Tap(player, InputButtons.Attack);
-            test.Run(12);
-            struck += test.Post.State.Health < before ? 1 : 0;
+            ((MoveId)player.State.Param).ShouldBe(next);
+            test.RunTo(player, move => move.Cancel);
+            test.Post.State.Health.ShouldBeLessThan(health);
+            test.Post.State.Position.Y.ShouldBeGreaterThan(2);
+            player.State.Position.Y.ShouldBeGreaterThan(2);
+            health = test.Post.State.Health;
         }
 
-        struck.ShouldBe(3);
-        test.Post.State.Position.Y.ShouldBeGreaterThan(0.5f);
-        player.State.Grounded.ShouldBeFalse();
+        test.Tap(player, InputButtons.Attack);
+        MoveDefinition finish = TestWorld.Content.Moves[MoveId.AirFinish];
+        ((MoveId)player.State.Param).ShouldBe(finish.Id);
+        test.RunTo(player, move => move.Duration);
+        (health - test.Post.State.Health).ShouldBe((int)finish.Hits.Sum(hit => hit.Power));
+        test.Post.State.Position.Y.ShouldBe(0);
+        test.Post.State.Action.ShouldBe(EnemyAction.Down);
     }
 
     /// <summary>A guard stops a blow from the front and opens a counter, but not a blow from behind.</summary>
@@ -140,7 +148,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Place(victim, new Vector3(0, 0, -13.4f), MathF.PI / 2);
         test.Tap(attacker, InputButtons.Attack);
         attacker.State.Target.ShouldBe(victim.Id);
-        test.Run(12);
+        test.RunTo(attacker, move => move.Hits[0].End);
         int damage = (int)MathF.Round(TestWorld.Content.Moves[MoveId.Slash1].Hits[0].Power * Tuning.RivalHarm);
         victim.State.Health.ShouldBe(Tuning.MaxHealth - damage);
         victim.State.Action.ShouldBe(PlayerAction.Flinch);
@@ -161,7 +169,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Place(victim, new Vector3(0, 0, -13.4f));
         victim.State.Health = 1;
         test.Tap(attacker, InputButtons.Attack);
-        test.Run(12);
+        test.RunTo(attacker, move => move.Hits[0].End);
         victim.State.IsAlive.ShouldBeFalse();
         attacker.State.Knockouts.ShouldBe(1);
         attacker.State.Score.ShouldBe(Tuning.KnockoutScore);
@@ -180,12 +188,12 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Tap(attacker, InputButtons.Attack);
         test.Run(2);
         test.Tap(victim, InputButtons.Guard);
-        test.RunUntil(() => attacker.State.Action == PlayerAction.Flinch, 12).ShouldBeTrue();
+        test.RunUntil(() => attacker.State.Action == PlayerAction.Flinch, Tuning.GuardEnd).ShouldBeTrue();
         victim.State.Health.ShouldBe(Tuning.MaxHealth);
         victim.State.GuardedTick.ShouldBeGreaterThan(0);
         test.Tap(victim, InputButtons.Attack);
         ((MoveId)victim.State.Param).ShouldBe(MoveId.Counter);
-        test.Run(12);
+        test.RunTo(victim, move => move.Hits[0].End);
         attacker.State.Health.ShouldBeLessThan(Tuning.MaxHealth);
     }
 
@@ -637,6 +645,54 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         player.State.Health.ShouldBe(Tuning.MaxHealth);
     }
 
+    /// <summary>Every blow of a reaction lands no matter how early or late it is taken, even on a monster that runs while the hero is in the middle of it.</summary>
+    [Test]
+    public void EveryReactionLands()
+    {
+        foreach ((EnemyKind kind, int attack, float distance) in new[] { (EnemyKind.Lancer, 1, 9), (EnemyKind.Bulwark, 0, 2.6f), (EnemyKind.Bulwark, 1, 8), (EnemyKind.Regent, 1, 10) })
+        {
+            List<int> missed = [];
+            int taken = 0;
+
+            for (int wait = 0; wait < 80; wait += 2)
+            {
+                TestWorld test = new();
+                Player player = test.Join();
+                test.Place(player, new Vector3(0, 0, -14));
+                player.State.SafeUntil = int.MaxValue;
+                Enemy enemy = test.Spawn(kind, new Vector3(0, 0, distance - 14));
+                enemy.State.Health = enemy.State.MaxHealth = 9999;
+
+                for (int other = 0; other < enemy.ReadyAt.Length; other++)
+                {
+                    enemy.ReadyAt[other] = other == attack ? 0 : int.MaxValue;
+                }
+
+                test.RunUntil(() => player.State.Reaction != ReactionKind.None, 900).ShouldBeTrue();
+                test.Run(wait);
+
+                if (player.State.Reaction == ReactionKind.None)
+                {
+                    continue;
+                }
+
+                taken++;
+                test.Events.Clear();
+                test.Tap(player, InputButtons.Reaction);
+                MoveDefinition move = TestWorld.Content.Moves[(MoveId)player.State.Param];
+                test.Run(move.Duration);
+
+                if (test.Events.Count(happened => happened.Kind == GameEventKind.Hit && happened.Source == player.Id && happened.Target == enemy.Id) != move.Hits.Count)
+                {
+                    missed.Add(wait);
+                }
+            }
+
+            taken.ShouldBeGreaterThan(5);
+            missed.ShouldBeEmpty($"{kind} {attack}");
+        }
+    }
+
     /// <summary>The regent strikes from afar with a fan of stars that seek whoever it has chosen, and comes down from a leap with a shockwave.</summary>
     [Test]
     public void TheRegentStrikesFromAfar()
@@ -691,12 +747,12 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
             moves.Add((MoveId)player.State.Param);
             player.State.Target.ShouldBe(post.Id);
             float from = player.State.Position.X;
-            test.Hold(player, press == 3 ? 12 : 6, InputButtons.None, Vector3.Right);
+            test.Hold(player, TestWorld.Content.Moves[moves[press]].Shots[0].Tick, InputButtons.None, Vector3.Right);
             player.State.Position.X.ShouldBeGreaterThan(from + 0.2f);
             Projectile[] flying = [.. test.World.Projectiles.Where(shot => shot.State.StartTick >= pressed)];
             flying.ShouldAllBe(shot => shot.State.Owner == player.Id && !shot.State.IsHostile && shot.Target == post.Id);
             shots.Add(flying.Length);
-            test.Run(press == 3 ? 40 : 8);
+            test.RunTo(player, move => press == 3 ? move.Duration : move.Cancel);
         }
 
         moves.ShouldBe([MoveId.Shot1, MoveId.Shot2, MoveId.Shot3, MoveId.TideFinish]);

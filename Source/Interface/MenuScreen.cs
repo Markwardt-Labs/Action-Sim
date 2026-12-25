@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>The title screen: host a match or join one, read the controls, change the settings.</summary>
+/// <summary>The title screen: host a match or join one, make a hero of one's own, read the controls, change the settings.</summary>
 internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
@@ -10,15 +10,15 @@ internal sealed partial class MenuScreen : Node
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="keys">The input actions.</param>
     /// <param name="settings">What the player has set.</param>
-    /// <param name="styles">The colors players wear.</param>
+    /// <param name="wardrobe">What players pick their looks from.</param>
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Finds the matches of others.</param>
-    public MenuScreen(string notice, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, IHeroStyles styles, SoundStage sounds, IMatchmaker matchmaker)
+    public MenuScreen(string notice, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, IWardrobe wardrobe, SoundStage sounds, IMatchmaker matchmaker)
     {
         this.ui = ui;
         this.keys = keys;
         this.settings = settings;
-        this.styles = styles;
+        this.wardrobe = wardrobe;
         this.sounds = sounds;
         this.matchmaker = matchmaker;
         Node3D stage = new();
@@ -41,6 +41,7 @@ internal sealed partial class MenuScreen : Node
         root.AddChild(buttons);
         first = Choice(buttons, "Host Match", () => Open(MenuTab.Host));
         Choice(buttons, "Join Match", () => Open(MenuTab.Join));
+        Choice(buttons, "Hero", () => Open(MenuTab.Hero));
         Choice(buttons, "Controls", () => Open(MenuTab.Controls));
         Choice(buttons, "Settings", () => Open(MenuTab.Settings));
         Choice(buttons, "Quit", () => Quit?.Invoke());
@@ -61,7 +62,7 @@ internal sealed partial class MenuScreen : Node
     private readonly IUiKit ui;
     private readonly IInputBindings keys;
     private readonly ISettingsStore settings;
-    private readonly IHeroStyles styles;
+    private readonly IWardrobe wardrobe;
     private readonly SoundStage sounds;
     private readonly IMatchmaker matchmaker;
     private readonly PlayerView hero;
@@ -70,12 +71,21 @@ internal sealed partial class MenuScreen : Node
     private readonly PanelContainer panel;
     private readonly Button first;
     private readonly PlayerState standing = new();
+    private readonly List<LookPicker> pickers = [];
+    private readonly Vector2 usualPlace = new(500, 250);
+    private readonly Vector2 heroPlace = new(500, 216);
     private LanBrowser? browser;
     private ItemList? found;
     private LineEdit? address;
     private string listed = "";
     private float clock;
-    private float aside = 2.05f;
+    private float aside = 0.31f;
+    private float distance = 6.6f;
+    private float level = 1.05f;
+    private float turning;
+    private int focused;
+    private bool isDressing;
+    private bool isCloseUp;
 
     /// <summary>The player wants to host a match on a port.</summary>
     public event Action<int>? Hosted;
@@ -100,11 +110,13 @@ internal sealed partial class MenuScreen : Node
         browser = null;
         found = null;
         address = null;
+        pickers.Clear();
+        isDressing = tab == MenuTab.Hero;
         VBoxContainer page = new();
         page.AddThemeConstantOverride("separation", 12);
         panel.AddChild(page);
         panel.Visible = true;
-        panel.Size = Vector2.Zero;
+        panel.Position = isDressing ? heroPlace : usualPlace;
 
         switch (tab)
         {
@@ -138,6 +150,11 @@ internal sealed partial class MenuScreen : Node
                 join.GrabFocus();
                 break;
 
+            case MenuTab.Hero:
+                Head(page, "YOUR HERO", "");
+                Dress(page);
+                break;
+
             case MenuTab.Controls:
                 Head(page, "CONTROLS", "Attack again and again for a combo that ends in a finisher. Guard just before a blow lands to turn it away, then strike back.");
                 page.AddChild(new ControlsList(ui, keys));
@@ -157,6 +174,9 @@ internal sealed partial class MenuScreen : Node
                 });
                 break;
         }
+
+        // The panel shrinks to a page that is whole: one that was shrunk before it had its lines is only made larger again when the page before was of another height.
+        panel.Size = Vector2.Zero;
     }
 
     /// <inheritdoc />
@@ -171,14 +191,18 @@ internal sealed partial class MenuScreen : Node
     public override void _Process(double delta)
     {
         clock += (float)delta;
+        float ease = 1 - MathF.Exp(-6 * (float)delta);
         float angle = 0.5f + (MathF.Sin(clock * 0.11f) * 0.45f);
-        Vector3 eye = new(MathF.Sin(angle) * 6.6f, 1.85f, MathF.Cos(angle) * 6.6f);
-        Vector3 side = new Vector3(eye.Z, 0, -eye.X).Normalized();
 
-        // The hero stands to the right of the buttons and steps further aside while a page is open.
-        aside = Mathf.Lerp(aside, panel.Visible ? 3.25f : 2.05f, 1 - MathF.Exp(-6 * (float)delta));
-        lens.LookAtFromPosition(eye - (side * 0.4f), new Vector3(0, 1.05f, 0) - (side * aside), Vector3.Up);
-        hero.Show(standing, Vector3.Zero, angle + 0.5f, clock * SimTime.TicksPerSecond, settings.Style, "", (float)delta);
+        // The hero stands to the right of the buttons and steps further aside while a page is open. While the player dresses it, it is seen from close by, from closer still for its head, and turns to show itself.
+        distance = Mathf.Lerp(distance, isDressing ? isCloseUp ? 1.8f : 3.8f : 6.6f, ease);
+        level = Mathf.Lerp(level, isDressing ? isCloseUp ? 1.36f : 0.9f : 1.05f, ease);
+        aside = Mathf.Lerp(aside, isDressing ? 0.45f : panel.Visible ? 0.49f : 0.31f, ease);
+        turning = Mathf.Lerp(turning, isDressing ? 1 : 0, ease);
+        Vector3 eye = new(MathF.Sin(angle) * distance, level + (0.12f * distance), MathF.Cos(angle) * distance);
+        Vector3 side = new Vector3(eye.Z, 0, -eye.X).Normalized();
+        lens.LookAtFromPosition(eye - (side * 0.06f * distance), new Vector3(0, level, 0) - (side * aside * distance), Vector3.Up);
+        hero.Show(standing, Vector3.Zero, angle + 0.5f + (turning * MathF.Sin(clock * 0.7f) * 0.75f), clock * SimTime.TicksPerSecond, settings.Look, "", (float)delta);
 
         if (browser is not null && found is not null)
         {
@@ -237,26 +261,80 @@ internal sealed partial class MenuScreen : Node
         }
     }
 
-    // Who the player is: a name and colors, which every match needs.
+    // What the hero looks like: one line for every choice, and under the hair and the outfit one for the color of each of their parts.
+    private void Dress(Container page)
+    {
+        VBoxContainer lines = new();
+        lines.AddThemeConstantOverride("separation", 2);
+        page.AddChild(lines);
+        Appearance look = settings.Look;
+        HairStyle hair = wardrobe.Hair(look);
+        OutfitStyle outfit = wardrobe.Outfit(look);
+        Line(lines, "Body", LookPart.Body, ["Male", "Female"], null, false);
+        Line(lines, "Face", LookPart.Face, [.. wardrobe.Faces.Select(face => face.Name)], null, true);
+        Line(lines, "Eyes", LookPart.Eyes, wardrobe.EyeColors, true);
+        Line(lines, "Skin", LookPart.Skin, wardrobe.Skins, true);
+        Line(lines, "Hair and headwear", LookPart.Hair, [.. wardrobe.Hairs.Select(style => style.Name)], null, true);
+        Line(lines, "Hair color", LookPart.HairColor, wardrobe.HairColors, true);
+
+        for (int index = 0; index < hair.Parts.Count; index++)
+        {
+            Line(lines, $"    {hair.Parts[index].Name}", LookPart.HeadFirst + index, wardrobe.Dyes, true);
+        }
+
+        Line(lines, "Outfit", LookPart.Outfit, [.. wardrobe.Outfits.Select(style => style.Name)], null, false);
+
+        for (int index = 0; index < outfit.Parts.Count; index++)
+        {
+            Line(lines, $"    {outfit.Parts[index].Name}", LookPart.OutfitFirst + index, wardrobe.Dyes, false);
+        }
+
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 14);
+        page.AddChild(row);
+        Act(row, "Surprise me", () => Wear(wardrobe.Shuffle(Random.Shared)));
+        Act(row, "Start over", () => Wear(wardrobe.Starter));
+        pickers[Math.Clamp(focused, 0, pickers.Count - 1)].GrabFocus();
+    }
+
+    private void Line(Container lines, string label, LookPart part, IReadOnlyList<Swatch> colors, bool isOfHead)
+        => Line(lines, label, part, [.. colors.Select(color => color.Name)], [.. colors.Select(color => color.Color)], isOfHead);
+
+    private void Line(Container lines, string label, LookPart part, IReadOnlyList<string> names, IReadOnlyList<Color>? colors, bool isOfHead)
+    {
+        int index = pickers.Count;
+        LookPicker picker = new(ui, label, names, colors, settings.Look[part]);
+        picker.FocusEntered += () =>
+        {
+            focused = index;
+            isCloseUp = isOfHead;
+        };
+        picker.Picked += choice =>
+        {
+            sounds.Play(SoundKind.MenuMove, -10);
+            settings.Look = wardrobe.Pick(settings.Look, part, choice);
+
+            // Another outfit, or another way to wear the hair, has other parts to give colors to.
+            if (part is LookPart.Hair or LookPart.Outfit)
+            {
+                Open(MenuTab.Hero);
+            }
+        };
+        pickers.Add(picker);
+        lines.AddChild(picker);
+    }
+
+    private void Wear(Appearance look)
+    {
+        settings.Look = look;
+        Open(MenuTab.Hero);
+    }
+
+    // Who the player is: a name, which every match needs.
     private void Who(Container page)
     {
         LineEdit name = Field(page, "Name", settings.Name, NetConfig.MaxName, text => settings.Name = text);
         name.PlaceholderText = "Warden";
-        HBoxContainer row = Row(page, "Colors");
-        OptionButton colors = new() { CustomMinimumSize = new Vector2(300, 46) };
-
-        foreach (HeroStyle style in styles.All)
-        {
-            colors.AddItem(style.Name);
-        }
-
-        colors.Selected = Mathf.PosMod(settings.Style, styles.All.Count);
-        colors.ItemSelected += index =>
-        {
-            settings.Style = (int)index;
-            sounds.Play(SoundKind.MenuMove, -8);
-        };
-        row.AddChild(colors);
     }
 
     private LineEdit Field(Container page, string label, string text, int length, Action<string> changed)

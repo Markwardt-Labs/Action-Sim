@@ -67,7 +67,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         await driver.Frames(2);
     }
 
-    /// <summary>The keys, the mouse and the gamepad make the hero run, jump, strike, guard and dodge, relative to where the camera looks, and the mouse and the right stick turn the camera.</summary>
+    /// <summary>The keys and the gamepad make the hero run, relative to where the camera looks, and the mouse and the right stick turn the camera.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
     public async Task TheHandsMoveTheHero()
@@ -96,6 +96,31 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         driver.Push(JoyAxis.LeftY, 0);
         (await driver.Until(() => hero.State.Velocity.Length() < 0.05f)).ShouldBeTrue();
 
+        float yaw = screen.Camera.Yaw;
+        driver.Move(new Vector2(120, 0));
+        await driver.Frames(3);
+        Heading.Wrap(screen.Camera.Yaw - yaw).ShouldBe(-120 * 0.0027f, 0.01f);
+        yaw = screen.Camera.Yaw;
+        driver.Push(JoyAxis.RightX, 1);
+        (await driver.Until(() => Heading.Wrap(screen.Camera.Yaw - yaw) < -0.4f)).ShouldBeTrue();
+        driver.Push(JoyAxis.RightX, 0);
+        await driver.Frames(3);
+
+        ahead = Heading.Forward(screen.Camera.Yaw);
+        from = hero.State.Position;
+        driver.Hold(Key.W);
+        (await driver.Until(() => Heading.Flat(hero.State.Position - from).Dot(ahead) > 1.5f)).ShouldBeTrue();
+        driver.Release(Key.W);
+        await Leave(screen);
+    }
+
+    /// <summary>The keys, the mouse and the gamepad make the hero jump, strike, guard and dodge.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheHandsMakeTheHeroAct()
+    {
+        GameScreen screen = await Enter();
+        Player hero = Game.PlayerOf(screen.Client);
         await driver.Tap(Key.Space);
         (await driver.Until(() => !hero.State.Grounded, 2)).ShouldBeTrue();
         (await driver.Until(() => hero.State.Grounded)).ShouldBeTrue();
@@ -123,22 +148,62 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         (await driver.Until(() => hero.State.Action == PlayerAction.Dodge, 2)).ShouldBeTrue();
         driver.Release(Key.W);
         (await driver.Until(() => hero.State.Action == PlayerAction.Idle && hero.State.Velocity.Length() < 0.05f)).ShouldBeTrue();
+        await Leave(screen);
+    }
 
-        float yaw = screen.Camera.Yaw;
-        driver.Move(new Vector2(120, 0));
-        await driver.Frames(3);
-        Heading.Wrap(screen.Camera.Yaw - yaw).ShouldBe(-120 * 0.0027f, 0.01f);
-        yaw = screen.Camera.Yaw;
-        driver.Push(JoyAxis.RightX, 1);
-        (await driver.Until(() => Heading.Wrap(screen.Camera.Yaw - yaw) < -0.4f)).ShouldBeTrue();
-        driver.Push(JoyAxis.RightX, 0);
-        await driver.Frames(3);
+    /// <summary>A swing is heard as the blade comes by rather than when the button is pressed, and a move with several cuts is heard once for each of them.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ASwingIsHeardWithItsCut()
+    {
+        GameScreen screen = await Enter();
+        Player hero = Game.PlayerOf(screen.Client);
+        hero.State.Position = new Vector3(0, 0, -15);
+        (await driver.Until(() => screen.World.SelfPosition.DistanceTo(hero.State.Position) < 0.3f)).ShouldBeTrue();
 
-        ahead = Heading.Forward(screen.Camera.Yaw);
-        from = hero.State.Position;
-        driver.Hold(Key.W);
-        (await driver.Until(() => Heading.Flat(hero.State.Position - from).Dot(ahead) > 1.5f)).ShouldBeTrue();
-        driver.Release(Key.W);
+        foreach ((FormId form, int cuts) in new[] { (FormId.Base, 1), (FormId.Ember, 2) })
+        {
+            hero.State.Form = form;
+            hero.State.FormEnd = int.MaxValue;
+            (await driver.Until(() => screen.World.Self?.Form == form)).ShouldBeTrue();
+            AudioStream swing = backstage.Bank.Get(SoundKind.Swing);
+            List<double> heard = [];
+            Quiet();
+            driver.Hold(Key.J);
+            (await driver.Until(() => screen.World.Self?.Action == PlayerAction.Move, 2)).ShouldBeTrue();
+            driver.Release(Key.J);
+            MoveDefinition move = content.Moves[(MoveId)screen.World.Self.ShouldNotBeNull().Param];
+            int start = screen.World.Self.ActionStart;
+
+            (await driver.Until(() =>
+            {
+                heard.AddRange(Enumerable.Repeat(screen.Client.PredictedTick - start, Quiet()));
+                return screen.World.Self?.Action == PlayerAction.Idle;
+            })).ShouldBeTrue();
+
+            move.Hits.Count.ShouldBe(cuts, move.Name);
+            heard.Count.ShouldBe(cuts, move.Name);
+
+            foreach ((double tick, HitDefinition hit) in heard.Zip(move.Hits))
+            {
+                tick.ShouldBeInRange(hit.Start - 3, hit.Start + 8, move.Name);
+            }
+
+            // Takes the swings that were begun off the stage and tells how many there were.
+            int Quiet()
+            {
+                AudioStreamPlayer3D[] players = [.. Made.Sounds.GetChildren().OfType<AudioStreamPlayer3D>().Where(player => player.Stream == swing)];
+
+                foreach (AudioStreamPlayer3D player in players)
+                {
+                    player.Stop();
+                    player.Stream = null;
+                }
+
+                return players.Length;
+            }
+        }
+
         await Leave(screen);
     }
 
@@ -222,8 +287,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
 
     /// <summary>
     /// The command menu is walked with the keys, the wheel and the pad: its pages open and close, a row gives its command to the host,
-    /// the attack button confirms instead of striking while another row is chosen, a row that cannot be used is refused, and the
-    /// number and letter keys give commands directly.
+    /// the attack button confirms instead of striking while another row is chosen, and a row that cannot be used is refused.
     /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -279,6 +343,31 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         (await driver.Until(() => hero.State.Action == PlayerAction.Move, 2)).ShouldBeTrue();
         (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
 
+        hero.State.Surge = Tuning.MaxSurge;
+        (await driver.Until(() => screen.World.Self?.Surge >= content.Forms[FormId.Tide].Cost)).ShouldBeTrue();
+        await driver.Tap(Key.Up);
+        await driver.Tap(Key.Right);
+        (await Reads("Tide")).ShouldBeTrue();
+        Ui.Written.ShouldContain("Ember");
+        await driver.Tap(Key.Down);
+        await driver.Tap(Key.Right);
+        (await driver.Until(() => hero.State.Form == FormId.Tide, 3)).ShouldBeTrue();
+        (await Reads("TIDE")).ShouldBeTrue();
+        (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
+        await driver.Tap(Key.Up);
+        await driver.Tap(Key.Right);
+        (await driver.Until(() => hero.State.Form == FormId.Base, 3)).ShouldBeTrue();
+        (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
+        await Leave(screen);
+    }
+
+    /// <summary>The number and letter keys give the commands of the menu without it, and one that cannot be given yet does nothing.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task CommandsHaveKeysOfTheirOwn()
+    {
+        GameScreen screen = await Enter();
+        Player hero = Game.PlayerOf(screen.Client);
         await driver.Tap(Key.G);
         await driver.Wait(0.2);
         hero.State.Form.ShouldBe(FormId.Base);
@@ -294,22 +383,6 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         await driver.Tap(Key.V);
         (await driver.Until(() => hero.State.Form == FormId.Base, 3)).ShouldBeTrue();
         (await Reads("SURGE")).ShouldBeTrue();
-        (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
-
-        hero.State.Surge = Tuning.MaxSurge;
-        (await driver.Until(() => screen.World.Self?.Surge >= content.Forms[FormId.Tide].Cost)).ShouldBeTrue();
-        await driver.Tap(Key.Up);
-        await driver.Tap(Key.Right);
-        (await Reads("Tide")).ShouldBeTrue();
-        Ui.Written.ShouldContain("Ember");
-        await driver.Tap(Key.Down);
-        await driver.Tap(Key.Right);
-        (await driver.Until(() => hero.State.Form == FormId.Tide, 3)).ShouldBeTrue();
-        (await Reads("TIDE")).ShouldBeTrue();
-        (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
-        await driver.Tap(Key.Up);
-        await driver.Tap(Key.Right);
-        (await driver.Until(() => hero.State.Form == FormId.Base, 3)).ShouldBeTrue();
         (await driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
 
         await driver.Tap(Key.Key1);
@@ -758,7 +831,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         }
 
         watch.Found.Clear();
-        GameScreen screen = Made.Game(matchmaker.Join("", "Ada", 1, out _).ShouldNotBeNull());
+        GameScreen screen = Made.Game(matchmaker.Join("", "Ada", Appearance.Plain.With(LookPart.Outfit, 1), out _).ShouldNotBeNull());
         shown.Add(screen);
         TestScene.AddChild(screen);
         driver.EachFrame = Game.KeepPace;

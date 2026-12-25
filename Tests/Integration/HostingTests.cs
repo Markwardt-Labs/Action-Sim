@@ -9,14 +9,14 @@ internal sealed class HostingTests(Node testScene) : TestClass(testScene)
     public void AHostGivesATicketToItself()
     {
         Matchmaker matchmaker = new(TestWorld.Content);
-        MatchTicket ticket = matchmaker.Host("Ada", 2, 0, 5, out string problem).ShouldNotBeNull();
+        MatchTicket ticket = matchmaker.Host("Ada", Appearance.Plain.With(LookPart.Outfit, 2), 0, 5, out string problem).ShouldNotBeNull();
         using ServerRunner runner = ticket.Runner.ShouldNotBeNull();
         problem.ShouldBeEmpty();
         ticket.Host.Address.ShouldBe(IPAddress.Loopback);
         ticket.Host.Port.ShouldBe(runner.Port);
         ticket.Host.Port.ShouldBeGreaterThan(0);
         ticket.Name.ShouldBe("Ada");
-        ticket.Style.ShouldBe(2);
+        ticket.Look[LookPart.Outfit].ShouldBe(2);
         runner.Failure.ShouldBeNull();
     }
 

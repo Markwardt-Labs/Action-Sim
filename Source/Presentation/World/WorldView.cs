@@ -104,9 +104,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     {
         foreach ((int id, PlayerState newest) in to.Players)
         {
-            RosterName roster = client.Roster.GetValueOrDefault(id, new RosterName("Player", 0));
-            PlayerView view = Find(players, id, views.Player);
-            scores.Add(new ScoreLine(id, roster.Name, roster.Style, newest));
+            RosterName roster = client.Roster.GetValueOrDefault(id, new RosterName("Player", Appearance.Plain));
+            PlayerView view = Find(players, id, () => views.Player());
+            scores.Add(new ScoreLine(id, roster.Name, roster.Look, newest));
 
             if (id == client.PlayerId && client.Prediction is { } prediction)
             {
@@ -116,7 +116,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
                 bool isJump = prediction.Previous.Position.DistanceTo(prediction.State.Position) > farthestStep;
                 Vector3 place = (isJump ? prediction.State.Position : prediction.Previous.Position.Lerp(prediction.State.Position, share)) + prediction.Error;
                 float yaw = prediction.Previous.Yaw + (Heading.Wrap(prediction.State.Yaw - prediction.Previous.Yaw) * share);
-                view.Show(shown, place, yaw, now, roster.Style, "", delta);
+                view.Show(shown, place, yaw, now, roster.Look, "", delta);
                 Self = prediction.State;
                 SelfPosition = place;
                 centers[id] = view.Chest;
@@ -124,7 +124,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             }
 
             (PlayerState state, Vector3 position, float facing) = Blend(from.Players.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart);
-            view.Show(state, position, facing, tick, roster.Style, roster.Name, delta);
+            view.Show(state, position, facing, tick, roster.Look, roster.Name, delta);
             centers[id] = view.Chest;
 
             if (state.IsAlive)
@@ -160,7 +160,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         {
             ProjectileView view = Find(projectiles, id, () =>
             {
-                // A player's shot is heard when its move begins, a monster's when it appears.
+                // A player's shot is heard with its move, a monster's when it appears.
                 if (newest.IsHostile)
                 {
                     Fired?.Invoke(newest.Position);

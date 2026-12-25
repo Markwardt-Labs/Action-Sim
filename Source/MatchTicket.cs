@@ -3,6 +3,6 @@ namespace Markwardt.ActionSim;
 /// <summary>What it takes to enter a match: where its host is, who enters, and the host itself when it runs in this game.</summary>
 /// <param name="Host">Where the host is reached.</param>
 /// <param name="Name">The player's name.</param>
-/// <param name="Style">Which colors the player wears.</param>
+/// <param name="Look">What the player's hero looks like.</param>
 /// <param name="Runner">The host, when this game runs it, or null.</param>
-internal sealed record MatchTicket(IPEndPoint Host, string Name, int Style, ServerRunner? Runner);
+internal sealed record MatchTicket(IPEndPoint Host, string Name, Appearance Look, ServerRunner? Runner);

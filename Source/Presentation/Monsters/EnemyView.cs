@@ -17,6 +17,9 @@ internal abstract partial class EnemyView(EnemyDefinition definition) : Node3D
     /// <summary>How the monster moved lately, in meters per second.</summary>
     protected Vector3 Velocity { get; private set; }
 
+    /// <summary>Whether the monster was just put somewhere else rather than walking there.</summary>
+    protected bool HasJumped { get; private set; }
+
     /// <summary>The seconds the view has been shown for.</summary>
     protected float Clock { get; private set; }
 
@@ -30,7 +33,9 @@ internal abstract partial class EnemyView(EnemyDefinition definition) : Node3D
     {
         Clock += delta;
 
-        if (!isPlaced || position.DistanceTo(last) > 6)
+        HasJumped = !isPlaced || position.DistanceTo(last) > 6;
+
+        if (HasJumped)
         {
             isPlaced = true;
             Velocity = Vector3.Zero;
@@ -52,8 +57,8 @@ internal abstract partial class EnemyView(EnemyDefinition definition) : Node3D
             EnemyAction.Dying => 1 - Math.Clamp(time / span, 0, 1),
             _ => 1
         };
-        Color flash = hurt > 0 ? new Color(1, 1, 1, hurt * 0.85f)
-            : state.Action == EnemyAction.Windup ? new Color(1, 0.25f, 0.55f, 0.16f + (0.16f * MathF.Sin(Clock * 26)))
+        Color flash = hurt > 0 ? new Color(1, 1, 1, hurt * 0.7f)
+            : state.Action == EnemyAction.Windup ? new Color(1, 0.25f, 0.55f, 0.18f + (0.18f * MathF.Sin(Clock * 26)))
             : default;
         Pose(state, time, span, delta);
         Tint(flash, fade);

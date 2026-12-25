@@ -4,9 +4,9 @@
 
 ## Actions and moves
 
-A player is always in one `PlayerAction`, which has a start and an end tick. A move is the action `Move` with the id of a `MoveDefinition`. Its hits, shots, approach and rise are placed at ticks after its start, and from its cancel tick on it can be left for the next attack, a command, a guard or dodge, or a jump. An aerial move holds the player in the air until shortly before it ends, which is what lets a combo stay with a launched target.
+A player is always in one `PlayerAction`, which has a start and an end tick. A move is the action `Move` with the id of a `MoveDefinition`. Its hits, shots, approach and rise are placed at ticks after its start, and from its cancel tick on it can be left for the next attack, a command, a guard or dodge, or a jump. An aerial move takes the place of falling with a small hop: it rises, is back at its height when the next move may follow and sinks if none does, so that a combo stays with a launched target while the player keeps moving through the air. A spell cast in the air hops as well.
 
-A press that cannot be honored yet is remembered for 14 ticks and used as soon as something may follow; a later press replaces it, and a command from the menu outranks a button. A combo is kept for 16 ticks after a move ends.
+A press that cannot be honored yet is remembered for 20 ticks and used as soon as something may follow; a later press replaces it, and a command from the menu outranks a button. A combo is kept for 16 ticks after a move ends.
 
 ## Which move the attack button gives
 
@@ -14,7 +14,7 @@ In this order: a counter, within half a second of a guarded blow; the finisher o
 
 ## Aim and approach
 
-The target of an attack is the body locked on to while it is within 16 meters, or else the one with the best score of distance and of how well it lies where the player pushes, within 10 meters. During the approach ticks of a move the player closes to the move's reach from the target's surface, and to its height if the move says so, turning toward it for the first ticks. A move with a distance behind the target ends on its far side, which is how a vault gets around a charge.
+The target of an attack is the body locked on to while it is within 16 meters, or else the one with the best score of distance and of how well it lies where the player pushes, within 10 meters. During the approach ticks of a move the player closes to the move's reach from the target's surface, easing in over the last of the way, and turns toward it for the first ticks. A move that seeks the target's height as well rises to it, but sinks only by what the blade cannot reach down, so whoever fights from above a target on the ground stays above it. A move with a distance behind the target ends on its far side, which is how a vault gets around a charge.
 
 ## Resolving a blow
 
@@ -26,7 +26,7 @@ On a monster with front armor, a blow from the front does only a share of its da
 
 ## Reaction commands
 
-Each tick `ReactionScout` offers every player at most one reaction: the one named by an attack of a monster nearby that is in its reaction window, ranked so that a clash outranks a vault and a vault a topple, or else a rebound when a reflectable projectile within 3.6 meters is flying at the player. The offer is part of the player's state, so the motor can start the reaction's move from it on both ends. The move is an ordinary one whose hits carry the reaction flag, to which each monster answers in its own way: a vaulted Lancer is stunned for close to three seconds, a toppled Bulwark is launched and lies helpless where it lands, and a clash ends with a blow that counts as a finisher.
+Each tick `ReactionScout` offers every player at most one reaction: the one named by an attack of a monster nearby that is in its reaction window, ranked so that a clash outranks a vault and a vault a topple, or else a rebound when a reflectable projectile within 3.6 meters is flying at the player. The offer is part of the player's state, so the motor can start the reaction's move from it on both ends. The move is an ordinary one whose hits carry the reaction flag, to which each monster answers in its own way: a vaulted Lancer is stunned for close to three seconds, a toppled Bulwark is launched and lies helpless where it lands, and a clash ends with a blow that counts as a finisher. A vault keeps closing in until its blow is through, because the Lancer it leaps over is still running.
 
 ## Magic, items and forms
 

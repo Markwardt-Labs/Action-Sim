@@ -21,29 +21,26 @@ internal sealed partial class ProjectileView : Node3D
         };
         spin = new Node3D();
         AddChild(spin);
-        Material core = kit.Toon(Colors.White.Lerp(tint, 0.35f), 0, 2.6f, false);
-        halo = new MeshInstance3D { Mesh = kit.Ball, MaterialOverride = kit.Effect("Aura"), Scale = Vector3.One * size * 1.9f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        AddChild(halo);
-        halo.SetInstanceShaderParameter("tint", tint);
-        halo.SetInstanceShaderParameter("fill", 0.3f);
-        halo.SetInstanceShaderParameter("edge", 1.4f);
+        Material core = kit.Coat(Colors.White.Lerp(tint, 0.65f), 0, 0.45f, 0);
+        halo = Glow(kit, tint, size * 2.4f, -3);
 
         if (kind == ProjectileKind.FrostShard)
         {
-            Part(kit.Lathe(new Vector2(0, -0.5f), new Vector2(0.16f, -0.15f), new Vector2(0.1f, 0.3f), new Vector2(0, 0.9f)), core, new Transform3D(new Basis(Vector3.Right, MathF.PI * 0.5f), Vector3.Zero));
+            Part(kit.Blade(1.05f, 0.3f, 0.24f, 0.15f), core, new Transform3D(new Basis(Vector3.Right, MathF.PI * 0.5f), Vector3.Zero));
+            Part(kit.Blade(0.45f, 0.3f, 0.24f, 0.05f), core, new Transform3D(new Basis(Vector3.Right, MathF.PI * -0.5f), Vector3.Zero));
         }
         else if (kind == ProjectileKind.RegentStar)
         {
-            Part(kit.Ball, kit.Toon(new Color(0.12f, 0.05f, 0.25f), 0, 0, false), new Transform3D(Basis.FromScale(Vector3.One * size * 0.8f), Vector3.Zero));
+            Part(kit.Ball, kit.Coat(new Color(0.2f, 0.1f, 0.38f), 0.6f, 0, 0.2f), new Transform3D(Basis.FromScale(Vector3.One * size * 0.8f), Vector3.Zero));
 
             for (int point = 0; point < 4; point++)
             {
-                Part(kit.Lathe(new Vector2(0.07f, 0), new Vector2(0, 0.42f)), core, new Transform3D(new Basis(Vector3.Back, MathF.PI * 0.5f * point), Vector3.Zero));
+                Part(kit.Lathe(new Vector2(0.12f, 0), new Vector2(0, 0.62f)), core, new Transform3D(new Basis(Vector3.Back, MathF.PI * 0.5f * point), Vector3.Zero));
             }
         }
         else
         {
-            Part(kit.Ball, core, new Transform3D(Basis.FromScale(Vector3.One * size), Vector3.Zero));
+            Glow(kit, Colors.White.Lerp(tint, 0.2f), size * 0.8f, -2).SortingOffset = 0.1f;
         }
     }
 
@@ -71,7 +68,7 @@ internal sealed partial class ProjectileView : Node3D
         Position = position;
         Tint = state.IsReflected ? turned : tint;
         halo.SetInstanceShaderParameter("tint", Tint);
-        halo.SetInstanceShaderParameter("strength", 1.1f + (0.3f * MathF.Sin(clock * 30)));
+        halo.SetInstanceShaderParameter("strength", 0.8f + (0.15f * MathF.Sin(clock * 30)));
 
         if (state.Velocity.LengthSquared() > 0.01f)
         {
@@ -94,6 +91,17 @@ internal sealed partial class ProjectileView : Node3D
     {
         effects.Burst(Position, Tint, 12, 5, 0.4f, size * 0.6f, SparkShape.Star);
         effects.Shell(Position, Tint, size, size * 3.5f, 0.22f);
+    }
+
+    // A light that fades toward its rim.
+    private MeshInstance3D Glow(IModelKit kit, Color color, float radius, float edge)
+    {
+        MeshInstance3D glow = new() { Mesh = kit.Ball, MaterialOverride = kit.Effect("Aura"), Scale = Vector3.One * radius, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        AddChild(glow);
+        glow.SetInstanceShaderParameter("tint", color);
+        glow.SetInstanceShaderParameter("fill", 0f);
+        glow.SetInstanceShaderParameter("edge", edge);
+        return glow;
     }
 
     private void Part(Mesh mesh, Material material, Transform3D place)

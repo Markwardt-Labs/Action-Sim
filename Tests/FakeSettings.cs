@@ -7,7 +7,7 @@ internal sealed class FakeSettings : ISettingsStore
     public string Name { get; set; } = "Tester";
 
     /// <inheritdoc />
-    public int Style { get; set; }
+    public Appearance Look { get; set; } = Appearance.Plain;
 
     /// <inheritdoc />
     public int Port { get; set; } = 27999;

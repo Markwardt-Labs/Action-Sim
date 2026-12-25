@@ -98,9 +98,9 @@ internal sealed class World
 
     /// <summary>Adds a player.</summary>
     /// <param name="name">The player's name.</param>
-    /// <param name="style">The colors the player wears.</param>
+    /// <param name="look">What the player's hero looks like.</param>
     /// <returns>The player, or null when the match is full.</returns>
-    public Player? Add(string name, int style)
+    public Player? Add(string name, Appearance look)
     {
         int id = Enumerable.Range(FirstPlayerId, Tuning.MaxPlayers).FirstOrDefault(candidate => players.All(player => player.Id != candidate));
 
@@ -109,7 +109,7 @@ internal sealed class World
             return null;
         }
 
-        Player player = new(id, name, style);
+        Player player = new(id, name, look);
         float angle = (id - FirstPlayerId) * MathF.Tau / Tuning.MaxPlayers;
         player.State.Position = new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)) * -4;
         player.State.Yaw = angle;

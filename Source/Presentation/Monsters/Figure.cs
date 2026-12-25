@@ -1,15 +1,12 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>A body made of rigid parts on joints that are moved by hand, for creatures that are no humans.</summary>
-/// <param name="kit">The shapes and materials.</param>
-internal sealed partial class Figure(IModelKit kit) : Node3D
+/// <summary>A body made of the rigid parts of a painted model on joints that are moved by hand, for creatures that are no humans.</summary>
+/// <param name="model">The model.</param>
+internal sealed partial class Figure(PaintedModel model) : Node3D
 {
     private readonly List<GeometryInstance3D> parts = [];
     private Color flash;
     private float fade = 1;
-
-    /// <summary>The shapes and materials the parts are made of.</summary>
-    public IModelKit Kit => kit;
 
     /// <summary>Adds a joint that other joints and parts hang on.</summary>
     /// <param name="parent">What it hangs on, or null for the figure itself.</param>
@@ -22,28 +19,15 @@ internal sealed partial class Figure(IModelKit kit) : Node3D
         return joint;
     }
 
-    /// <summary>Adds a part.</summary>
+    /// <summary>Hangs a part of the model on a joint.</summary>
     /// <param name="parent">The joint that carries it, or null for the figure itself.</param>
-    /// <param name="mesh">Its shape.</param>
-    /// <param name="material">Its material.</param>
-    /// <param name="place">Where it is, seen from its parent.</param>
-    /// <returns>The part.</returns>
-    public MeshInstance3D Add(Node3D? parent, Mesh mesh, Material material, Transform3D place)
+    /// <param name="number">The number of the part.</param>
+    public void Add(Node3D? parent, int number)
     {
-        MeshInstance3D part = new() { Mesh = mesh, MaterialOverride = material, Transform = place };
+        MeshInstance3D part = new() { Mesh = model.Part(number), MaterialOverride = model.Material };
         (parent ?? this).AddChild(part);
         parts.Add(part);
-        return part;
     }
-
-    /// <summary>Adds a ball.</summary>
-    /// <param name="parent">The joint that carries it, or null for the figure itself.</param>
-    /// <param name="center">Its middle.</param>
-    /// <param name="radii">Its radius along each axis.</param>
-    /// <param name="material">Its material.</param>
-    /// <returns>The part.</returns>
-    public MeshInstance3D Ball(Node3D? parent, Vector3 center, Vector3 radii, Material material)
-        => Add(parent, kit.Ball, material, new Transform3D(Basis.FromScale(radii), center));
 
     /// <summary>Lights the whole figure up in a color.</summary>
     /// <param name="color">The color, whose alpha is the strength.</param>

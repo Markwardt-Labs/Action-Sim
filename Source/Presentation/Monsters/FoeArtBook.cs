@@ -15,6 +15,7 @@ internal sealed class FoeArtBook : IFoeArtBook
     /// <summary>Lays the book out.</summary>
     public FoeArtBook()
     {
+        string stance = "UAL1/Sword_Idle";
         string dash = "UAL2/Sword_Dash_RM";
         string ready = "UAL1/Punch_Enter";
         string thrust = "UAL1/Punch_Cross";
@@ -23,28 +24,34 @@ internal sealed class FoeArtBook : IFoeArtBook
         string sweep = "UAL2/Sword_Regular_B";
         string smash = "UAL2/Sword_Regular_C";
         string combo = "UAL2/Sword_Regular_Combo";
+        ArmPose trailing = new(new Vector3(-0.36f, -0.84f, -0.4f), new Vector3(-0.28f, -0.82f, -0.48f), new Vector3(-0.5f, -0.1f, -0.86f));
+        ArmPose shouldered = new(new Vector3(-0.42f, -0.86f, -0.28f), new Vector3(-0.28f, -0.5f, 0.82f), new Vector3(-0.24f, 0.24f, 0.94f));
+        ArmPose leveled = new(new Vector3(-0.46f, -0.74f, -0.48f), new Vector3(-0.16f, -0.28f, 0.94f), new Vector3(-0.02f, 0.05f, 1), 0);
+        ArmPose drawn = new(new Vector3(-0.5f, -0.4f, -0.77f), new Vector3(-0.2f, -0.34f, 0.92f), new Vector3(-0.1f, 0.08f, 0.99f), 0);
 
         arts = new()
         {
-            [EnemyKind.Lancer] = new FoeArt(0.94f, "UAL1/Sword_Idle", 0,
+            [EnemyKind.Lancer] = new FoeArt(0.94f, stance, shouldered, 0,
             [
                 new AttackArt(
-                    [Couched(0, ready, (0, 0), (24, 0.87f))],
-                    [Couched(0, thrust, (0, 0.13f), (4, 0.27f), (9, 0.45f)), Step(10, rise, (10, 0.05f), (16, 0.25f), (22, 0.38f), (26, 0.43f))],
+                    [Step(0, ready, (0, 0.22f), (32, 0.87f))],
+                    [Couched(0, thrust, (0, 0.13f), (5, 0.27f), (12, 0.45f)), Step(13, rise, (13, 0.05f), (19, 0.19f), (26, 0.31f), (34, 0.43f))],
                     [Step(0, riseEnd, (0, 0), (30, 0.9f))],
-                    []),
-                new AttackArt(
-                    [Couched(0, ready, (0, 0), (22, 0.87f), (48, 0.87f))],
-                    [Couched(0, thrust, (0, 0.13f), (4, 0.3f), (44, 0.42f))],
-                    [Couched(0, thrust, (0, 0.45f), (50, 1))],
                     [],
-                    true)
+                    Gather: drawn),
+                new AttackArt(
+                    [Step(0, ready, (0, 0.22f), (22, 0.87f), (48, 0.87f))],
+                    [Couched(0, thrust, (0, 0.13f), (4, 0.3f), (44, 0.42f))],
+                    [Couched(0, thrust, (0, 0.45f), (24, 0.55f)), Step(24, stance, (24, 0), (50, 0.43f))],
+                    [],
+                    leveled,
+                    Gather: drawn)
             ]),
-            [EnemyKind.Regent] = new FoeArt(1.38f, "UAL1/Sword_Idle", 5,
+            [EnemyKind.Regent] = new FoeArt(1.38f, stance, trailing, 5,
             [
                 new AttackArt(
-                    [Step(0, combo, (0, 0), (26, 0.1f))],
-                    [Step(0, combo, (0, 0.1f), (5, 0.25f), (14, 0.5f), (23, 0.72f), (32, 1.1f), (43, 1.55f), (60, 2))],
+                    [Step(0, combo, (0, 0), (34, 0.1f))],
+                    [Step(0, combo, (0, 0.1f), (6, 0.25f), (17, 0.5f), (28, 0.72f), (36, 1), (52, 1.44f), (61, 1.66f), (80, 2))],
                     [Step(0, combo, (0, 2), (40, 2.95f))],
                     []),
                 new AttackArt(
@@ -62,11 +69,11 @@ internal sealed class FoeArtBook : IFoeArtBook
                     [Step(0, "UAL1/Spell_Simple_Shoot", (0, 0), (30, 0.5f))],
                     [Step(0, "UAL1/Spell_Simple_Exit", (0, 0), (40, 0.43f))],
                     [],
-                    false,
+                    null,
                     0.55f),
                 new AttackArt(
                     [Step(0, sweep, (0, 0), (40, 0.12f))],
-                    [Step(0, sweep, (0, 0.12f), (4, 0.25f), (56, 0.3f)), Step(56, rise, (56, 0.03f), (64, 0.25f), (76, 0.43f))],
+                    [Step(0, sweep, (0, 0.12f), (8, 0.25f), (56, 0.3f)), Step(56, rise, (56, 0.03f), (64, 0.25f), (76, 0.43f))],
                     [Step(0, riseEnd, (0, 0), (60, 0.95f))],
                     [new Twirl(0, 14, -1), new Twirl(14, 28, -1), new Twirl(28, 42, -1), new Twirl(42, 56, -1)])
             ])

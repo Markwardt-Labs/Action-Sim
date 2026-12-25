@@ -21,8 +21,11 @@ internal sealed record MoveDefinition
     /// <summary>What it lets fly.</summary>
     public IReadOnlyList<ShotDefinition> Shots { get; init; } = [];
 
-    /// <summary>Whether it is done in the air, where the player hangs for its length.</summary>
+    /// <summary>Whether it is done in the air, where it carries the player along in a small hop instead of letting the player fall.</summary>
     public bool IsAerial { get; init; }
+
+    /// <summary>The upward speed the hop of an aerial move begins with. The hop is back where it began when another action may take over, and sinks from there on.</summary>
+    public float Hop { get; init; } = 2.4f;
 
     /// <summary>Whether the player keeps walking and falling as usual while it runs.</summary>
     public bool IsMobile { get; init; }
@@ -42,7 +45,7 @@ internal sealed record MoveDefinition
     /// <summary>The tick the approach ends at.</summary>
     public int LungeEnd { get; init; }
 
-    /// <summary>The fastest approach in meters per second.</summary>
+    /// <summary>The fastest approach in meters per second. A target that is close is closed in on more gently.</summary>
     public float LungeSpeed { get; init; }
 
     /// <summary>The distance from the target's surface the approach aims for.</summary>
@@ -51,7 +54,7 @@ internal sealed record MoveDefinition
     /// <summary>How far beyond the target the approach aims, for moves that end behind it.</summary>
     public float Behind { get; init; }
 
-    /// <summary>The forward speed of the approach when there is no target.</summary>
+    /// <summary>The least forward speed of the approach when there is no target.</summary>
     public float Advance { get; init; }
 
     /// <summary>Whether the approach also seeks the height of the target.</summary>

@@ -12,6 +12,11 @@ internal sealed class PlayerMotor(IGameContent content)
     private readonly float chestHeight = 0.9f;
     private readonly float highestTarget = 7;
     private readonly int hangRelease = 6;
+    private readonly int settleTicks = 6;
+    private readonly float climb = 0.2f;
+    private readonly float highestClimb = 14;
+    private readonly float strikeDepth = 1;
+    private readonly float castHop = 1.8f;
 
     /// <summary>Advances a player by one tick.</summary>
     /// <param name="state">The player, which is changed in place.</param>
@@ -524,8 +529,8 @@ internal sealed class PlayerMotor(IGameContent content)
     private void Approach(PlayerState state, PlayerInput input, MoveDefinition move, int time, BodyInfo? target, bool hangs)
     {
         Vector3 forward = Heading.Forward(state.Yaw);
-        float rise = hangs ? 0 : state.Velocity.Y;
-        Vector3 flat = Heading.Flat(state.Velocity) * 0.72f;
+        float rise = hangs && !state.Grounded ? Hop(move.Hop, time, move.Cancel) : state.Velocity.Y;
+        Vector3 flat = Heading.Flat(state.Velocity) * (move.IsAerial && target is null ? 0.9f : 0.72f);
 
         if (time < move.TurnEnd)
         {
@@ -549,14 +554,16 @@ internal sealed class PlayerMotor(IGameContent content)
                 Vector3 path = Heading.Flat(goal - state.Position);
                 float distance = path.Length();
                 bool closing = move.Behind > 0 || Heading.FlatDistance(state.Position, body.Position) > body.Radius + move.Reach;
-                flat = closing && distance > 0.01f ? path / distance * MathF.Min(distance / delta, move.LungeSpeed) : Vector3.Zero;
+                flat = closing && distance > 0.01f ? path / distance * MathF.Min(distance / (Math.Min(move.LungeEnd - time, settleTicks) * delta), move.LungeSpeed) : flat;
 
                 if (move.TracksHeight)
                 {
-                    rise = Math.Clamp((body.Center.Y - (state.Position.Y + chestHeight)) / delta * 0.5f, -14, 14);
+                    // A blade reaches down but hardly up, so whoever fights from above stays above instead of being drawn to the ground.
+                    float above = body.Center.Y - (state.Position.Y + chestHeight);
+                    rise += Math.Clamp((above > 0 ? above : MathF.Min(above + strikeDepth, 0)) * climb / delta, -highestClimb, highestClimb);
                 }
             }
-            else
+            else if (flat.Length() < move.Advance)
             {
                 flat = forward * move.Advance;
             }
@@ -668,8 +675,8 @@ internal sealed class PlayerMotor(IGameContent content)
 
         int time = tick - state.ActionStart;
         bool hangs = !state.Grounded && time < spell.Release + 8;
-        Vector3 flat = Heading.Flat(state.Velocity) * 0.7f;
-        state.Velocity = new Vector3(flat.X, hangs ? 0 : state.Velocity.Y, flat.Z);
+        Vector3 flat = Heading.Flat(state.Velocity) * (hangs ? 0.9f : 0.7f);
+        state.Velocity = new Vector3(flat.X, hangs ? Hop(castHop, time, spell.Release + 8) : state.Velocity.Y, flat.Z);
 
         if (time <= spell.Release && Find(bodies, state.Target) is { } target)
         {
@@ -772,6 +779,10 @@ internal sealed class PlayerMotor(IGameContent content)
             state.SafeUntil = Math.Max(state.SafeUntil, tick + Tuning.DownTicks + 30);
         }
     }
+
+    // The rise of a body thrown up gently that is back at its height after a span of ticks and goes on sinking.
+    private float Hop(float speed, int time, int span)
+        => speed * (1 - (2f * time / span));
 
     private void Slow(PlayerState state, float keep)
         => state.Velocity = new Vector3(state.Velocity.X * keep, state.Velocity.Y, state.Velocity.Z * keep);

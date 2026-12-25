@@ -1,10 +1,10 @@
 shader_type sky;
 
 // Dusk above a sea of clouds: a banded gradient, a low sun with a wide glow, stars toward the top and slow painted clouds.
-uniform vec3 top_color : source_color = vec3(0.1, 0.12, 0.38);
-uniform vec3 middle_color : source_color = vec3(0.62, 0.36, 0.72);
-uniform vec3 horizon_color : source_color = vec3(1.0, 0.68, 0.45);
-uniform vec3 depth_color : source_color = vec3(0.32, 0.36, 0.72);
+uniform vec3 top_color : source_color = vec3(0.15, 0.15, 0.44);
+uniform vec3 middle_color : source_color = vec3(0.7, 0.44, 0.78);
+uniform vec3 horizon_color : source_color = vec3(1.0, 0.76, 0.52);
+uniform vec3 depth_color : source_color = vec3(0.4, 0.42, 0.76);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.86, 0.6);
 uniform vec3 sun_direction = vec3(0.3, 0.25, -0.9);
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;

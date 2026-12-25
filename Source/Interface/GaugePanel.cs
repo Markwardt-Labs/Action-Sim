@@ -20,7 +20,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
 
         IUiKit ui = Hud.Ui;
         int tick = Hud.Client.Prediction?.Tick ?? 0;
-        HeroStyle style = Hud.Styles[Hud.Client.Roster.GetValueOrDefault(Hud.World.SelfId).Style];
+        Appearance look = Hud.Client.Roster.TryGetValue(Hud.World.SelfId, out RosterName roster) ? roster.Look : Appearance.Plain;
         Vector2 shake = new(MathF.Sin(Clock * 90) * jolt * 7, MathF.Cos(Clock * 70) * jolt * 4);
         float right = Size.X - 150 + shake.X;
         float bottom = Size.Y - 44 + shake.Y;
@@ -37,7 +37,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         {
             float charged = 1 - Math.Clamp((self.MagicChargeEnd - tick) / (float)Tuning.MagicChargeTicks, 0, 1);
             Bar(magicBox, charged, new Color(1, 0.4f, 0.75f), 0, default);
-            ui.Write(this, ui.Bold, magicBox.Position + new Vector2(-98, 18), "CHARGE", 19, new Color(1, 0.6f, 0.85f), HorizontalAlignment.Left, -1, 4);
+            ui.Write(this, ui.Bold, magicBox.Position + new Vector2(-78, 18), "CHARGE", 19, new Color(1, 0.6f, 0.85f), HorizontalAlignment.Left, -1, 4);
         }
         else
         {
@@ -46,7 +46,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         }
 
         Surge(self, tick, new Vector2(right - 318, bottom - 98));
-        Portrait(new Vector2(right + 62, bottom - 50), style, self);
+        Portrait(new Vector2(right + 62, bottom - 50), look, self);
         ui.Write(this, ui.Text, new Vector2(right - magicWidth - 240, bottom - 10), $"Tonic x{self.Tonics}    Ether x{self.Ethers}", 20, ui.Dim, HorizontalAlignment.Left, -1, 4);
     }
 
@@ -124,23 +124,24 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         ui.Write(this, ui.Title, at + new Vector2(-88, 15), "SURGE", 17, ui.Gold, HorizontalAlignment.Left, -1, 4);
     }
 
-    private void Portrait(Vector2 middle, HeroStyle style, PlayerState self)
+    private void Portrait(Vector2 middle, Appearance look, PlayerState self)
     {
         IUiKit ui = Hud.Ui;
         float size = 56;
         Vector2[] diamond = [middle + new Vector2(0, -size), middle + new Vector2(size, 0), middle + new Vector2(0, size), middle + new Vector2(-size, 0)];
-        Color face = self.Form == FormId.Ember ? new Color(1, 0.45f, 0.15f) : self.Form == FormId.Tide ? new Color(0.25f, 0.8f, 1) : style.Coat;
+        Color face = self.Form == FormId.Ember ? new Color(1, 0.45f, 0.15f) : self.Form == FormId.Tide ? new Color(0.25f, 0.8f, 1) : Hud.Wardrobe.Tint(look);
         DrawColoredPolygon([.. diamond.Select(corner => corner + new Vector2(4, 5))], ui.Ink with { A = 0.5f });
         DrawColoredPolygon(diamond, face.Darkened(self.IsAlive ? 0.1f : 0.6f));
         DrawPolyline([.. diamond, diamond[0]], ui.Gold, 3.5f, true);
         float turn = Clock * 0.6f;
+        Color trim = Hud.Wardrobe.Color(look, LookPart.OutfitSecond);
 
         for (int point = 0; point < 4; point++)
         {
             float angle = turn + (MathF.PI * 0.5f * point);
             Vector2 tip = middle + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * size * 0.62f);
             Vector2 side = new Vector2(MathF.Cos(angle + (MathF.PI * 0.5f)), MathF.Sin(angle + (MathF.PI * 0.5f))) * size * 0.14f;
-            DrawColoredPolygon([middle + side, tip, middle - side], style.Trim);
+            DrawColoredPolygon([middle + side, tip, middle - side], trim);
         }
 
         DrawCircle(middle, size * 0.15f, Colors.White);

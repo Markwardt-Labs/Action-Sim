@@ -16,11 +16,11 @@ internal sealed partial class ScorePanel(HudContext hud) : HudPanel(hud)
         for (int index = 0; index < lines.Count; index++)
         {
             ScoreLine line = lines[index];
-            HeroStyle style = Hud.Styles[line.Style];
+            Color tint = Hud.Wardrobe.Tint(line.Look);
             bool isSelf = line.Id == Hud.World.SelfId;
             Rect2 box = new(30, 30 + (index * (rowHeight + 6)), width, rowHeight);
             ui.Slab(this, box, ui.Ink with { A = isSelf ? 0.86f : 0.66f }, 0.16f);
-            ui.Slab(this, new Rect2(box.Position, new Vector2(12, rowHeight)), line.State.IsAlive ? style.Coat : style.Coat.Darkened(0.6f), 0.16f);
+            ui.Slab(this, new Rect2(box.Position, new Vector2(12, rowHeight)), line.State.IsAlive ? tint : tint.Darkened(0.6f), 0.16f);
 
             if (isSelf)
             {

@@ -3,4 +3,21 @@ namespace Markwardt.ActionSim;
 /// <summary>How a move is shown.</summary>
 /// <param name="Steps">The animations it plays, in order.</param>
 /// <param name="Twirls">The turns of the whole body laid over them.</param>
-internal sealed record MoveArt(ClipStep[] Steps, Twirl[] Twirls);
+/// <param name="Flight">What the legs and the lean of the body do while it is in the air, or null for what they do in any action there.</param>
+internal sealed record MoveArt(ClipStep[] Steps, Twirl[] Twirls, Flight? Flight = null)
+{
+    /// <summary>Looks up which step plays at a tick of the move.</summary>
+    /// <param name="tick">The tick, which may lie between two whole ticks.</param>
+    /// <returns>The place of the step among the steps.</returns>
+    public int StepAt(float tick)
+    {
+        int index = 0;
+
+        while (index + 1 < Steps.Length && Steps[index + 1].Tick <= tick)
+        {
+            index++;
+        }
+
+        return index;
+    }
+}

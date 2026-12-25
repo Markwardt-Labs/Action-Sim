@@ -10,7 +10,8 @@ internal sealed class Backstage
     public Backstage()
     {
         Keys.Install();
-        Views = new WorldViews(Content, Kit, new ClipLibrary(), new MoveArtBook(), new FoeArtBook(), new HeroLook(), Styles);
+        ClipLibrary clips = new();
+        Views = new WorldViews(Content, Kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, Wardrobe), Kit), Wardrobe);
     }
 
     /// <summary>The game content.</summary>
@@ -19,8 +20,8 @@ internal sealed class Backstage
     /// <summary>The shapes and materials.</summary>
     public ModelKit Kit { get; } = new();
 
-    /// <summary>The colors players wear.</summary>
-    public HeroStyles Styles { get; } = new();
+    /// <summary>What players pick their looks from.</summary>
+    public Wardrobe Wardrobe { get; } = new();
 
     /// <summary>Makes the bodies.</summary>
     public WorldViews Views { get; }
@@ -44,5 +45,5 @@ internal sealed class Backstage
     /// <param name="matchmaker">What the screens host, join and look for matches with.</param>
     /// <returns>The maker of screens.</returns>
     public Screens Screens(IMatchmaker matchmaker)
-        => new(Content, Kit, Views, Keys, Settings, Ui, Styles, Bank, Tunes, matchmaker);
+        => new(Content, Kit, Views, Keys, Settings, Ui, Wardrobe, Bank, Tunes, matchmaker);
 }

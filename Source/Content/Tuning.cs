@@ -109,7 +109,7 @@ internal static class Tuning
     public static readonly int CounterTicks = 30;
 
     /// <summary>The ticks a button pressed too early is remembered.</summary>
-    public static readonly int BufferTicks = 14;
+    public static readonly int BufferTicks = 20;
 
     /// <summary>The ticks after a move in which the next attack goes on with the combo.</summary>
     public static readonly int ComboTicks = 16;
@@ -154,7 +154,7 @@ internal static class Tuning
     public static readonly int CrowdSize = 3;
 
     /// <summary>The surge a landed blow gives.</summary>
-    public static readonly int SurgePerHit = 5;
+    public static readonly int SurgePerHit = 9;
 
     /// <summary>The surge a surge orb gives.</summary>
     public static readonly int SurgePerOrb = 12;

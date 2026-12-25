@@ -21,14 +21,19 @@ internal interface IClipLibrary
 /// <summary>
 /// Reads the animation files under <c>Assets/Animations</c> and samples what is asked for. The files are imported onto the humanoid
 /// profile, so their tracks are named after its bones and both files share one skeleton. Where a body goes is up to the simulation,
-/// so the path of the root is left out and only what the hips do above it is kept.
+/// so the path of the root is left out and only what the hips do above it is kept. The import straightens the skeleton at rest, so
+/// the rest is not the pose the animations were made around: each file brings that pose along as a clip of its own, and every
+/// animation is kept as what it turns each bone away from it, applied to the rest. A body built around the skeleton at rest then
+/// stands the way it was built whenever an animation is at ease.
 /// </summary>
 internal sealed class ClipLibrary : IClipLibrary
 {
     private readonly string root = "res://Assets/Animations/";
+    private readonly string ease = "A_TPose";
     private readonly float rate = 30;
     private readonly Dictionary<(string Name, bool IsMirrored), BodyClip> clips = [];
     private readonly Dictionary<string, AnimationLibrary> files = [];
+    private readonly Dictionary<string, Quaternion[]> eases = [];
     private BodyRig? rig;
 
     /// <inheritdoc />
@@ -66,7 +71,8 @@ internal sealed class ClipLibrary : IClipLibrary
         }
 
         Animation animation = Open(parts[0]).Animations.GetAnimation(parts[1]);
-        int[] tracks = [.. Enum.GetNames<BodyBone>().Select(bone => animation.FindTrack($"%GeneralSkeleton:{bone}", Animation.TrackType.Rotation3D))];
+        Quaternion[] atEase = Ease(body, parts[0], rest);
+        int[] tracks = Tracks(animation);
         int place = animation.FindTrack("%GeneralSkeleton:Hips", Animation.TrackType.Position3D);
         float length = (float)animation.Length;
         int samples = Math.Max(2, (int)MathF.Ceiling(length * rate) + 1);
@@ -84,6 +90,7 @@ internal sealed class ClipLibrary : IClipLibrary
             }
 
             hips[sample] = place < 0 ? body.Rests[0].Origin : animation.PositionTrackInterpolate(place, time) * body.MotionScale;
+            Straighten(body, pose, atEase);
 
             if (isMirrored)
             {
@@ -95,6 +102,49 @@ internal sealed class ClipLibrary : IClipLibrary
         }
 
         return new BodyClip(name, length, rate, rotations, hips);
+    }
+
+    private int[] Tracks(Animation animation)
+        => [.. Enum.GetNames<BodyBone>().Select(bone => animation.FindTrack($"%GeneralSkeleton:{bone}", Animation.TrackType.Rotation3D))];
+
+    // Where each bone points, seen from the ground, in the pose a file's animations were made around.
+    private Quaternion[] Ease(BodyRig body, string file, Quaternion[] rest)
+    {
+        if (!eases.TryGetValue(file, out Quaternion[]? atEase))
+        {
+            AnimationLibrary animations = Open(file).Animations;
+            Animation? animation = animations.HasAnimation(ease) ? animations.GetAnimation(ease) : null;
+            int[] tracks = animation is null ? [] : Tracks(animation);
+            atEase = new Quaternion[BodyRig.Count];
+
+            for (int bone = 0; bone < BodyRig.Count; bone++)
+            {
+                Quaternion own = animation is null || tracks[bone] < 0 ? rest[bone] : animation.RotationTrackInterpolate(tracks[bone], 0).Normalized();
+                atEase[bone] = (body.Parents[bone] < 0 ? own : atEase[body.Parents[bone]] * own).Normalized();
+            }
+
+            eases.Add(file, atEase);
+        }
+
+        return atEase;
+    }
+
+    // Each bone is turned as far from its rest as the animation turns it from the pose it was made around.
+    private void Straighten(BodyRig body, Quaternion[] pose, Quaternion[] atEase)
+    {
+        Quaternion[] turned = new Quaternion[BodyRig.Count];
+        Quaternion[] straight = new Quaternion[BodyRig.Count];
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            turned[bone] = (body.Parents[bone] < 0 ? pose[bone] : turned[body.Parents[bone]] * pose[bone]).Normalized();
+            straight[bone] = (turned[bone] * atEase[bone].Inverse() * body.GlobalRests[bone].Basis.GetRotationQuaternion()).Normalized();
+        }
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            pose[bone] = (body.Parents[bone] < 0 ? straight[bone] : straight[body.Parents[bone]].Inverse() * straight[bone]).Normalized();
+        }
     }
 
     // Each bone takes what its twin on the other side does, reflected: its turn away from rest is read against the ground, flipped left to right and applied to the twin's rest.

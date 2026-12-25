@@ -5,26 +5,15 @@ internal sealed partial class DummyView : EnemyView
 {
     /// <summary>Builds the post.</summary>
     /// <param name="definition">What kind of monster it is.</param>
-    /// <param name="kit">The shapes and materials.</param>
-    public DummyView(EnemyDefinition definition, IModelKit kit)
+    /// <param name="model">Its body, made by <see cref="Toymaker" />.</param>
+    public DummyView(EnemyDefinition definition, PaintedModel model)
         : base(definition)
     {
-        figure = new Figure(kit);
+        figure = new Figure(model);
         AddChild(figure);
-        Material wood = kit.Toon(new Color(0.62f, 0.42f, 0.3f));
-        Material straw = kit.Toon(new Color(0.98f, 0.84f, 0.46f));
-        Material rope = kit.Toon(new Color(0.9f, 0.3f, 0.36f));
-        Material paint = kit.Toon(new Color(0.96f, 0.96f, 1));
-        figure.Add(null, kit.Lathe(new Vector2(0.42f, 0), new Vector2(0.44f, 0.08f), new Vector2(0.2f, 0.16f)), wood, Transform3D.Identity);
         post = figure.Joint(null, new Vector3(0, 0.1f, 0));
-        figure.Add(post, kit.Limb(1.15f, 0.11f, 0.1f), wood, Transform3D.Identity);
-        figure.Add(post, kit.Limb(1, 0.07f, 0.07f), wood, new Transform3D(new Basis(Vector3.Back, MathF.PI * 0.5f), new Vector3(0.5f, 0.95f, 0)));
-        figure.Ball(post, new Vector3(0, 0.72f, 0), new Vector3(0.3f, 0.36f, 0.26f), straw);
-        figure.Add(post, kit.Lathe(new Vector2(0, 0), new Vector2(0.2f, 0), new Vector2(0.2f, 0.03f), new Vector2(0, 0.03f)), paint, new Transform3D(new Basis(Vector3.Right, MathF.PI * 0.5f), new Vector3(0, 0.74f, 0.24f)));
-        figure.Add(post, kit.Lathe(new Vector2(0, 0), new Vector2(0.1f, 0), new Vector2(0.1f, 0.03f), new Vector2(0, 0.03f)), rope, new Transform3D(new Basis(Vector3.Right, MathF.PI * 0.5f), new Vector3(0, 0.74f, 0.262f)));
-        figure.Ball(post, new Vector3(0, 1.38f, 0), new Vector3(0.24f, 0.24f, 0.24f), straw);
-        figure.Add(post, kit.Lathe(new Vector2(0.42f, 0), new Vector2(0.2f, 0.1f), new Vector2(0.06f, 0.26f), new Vector2(0, 0.3f)), straw, new Transform3D(Basis.Identity, new Vector3(0, 1.5f, 0)));
-        figure.Add(post, kit.Lathe(new Vector2(0.135f, -0.03f), new Vector2(0.15f, 0), new Vector2(0.135f, 0.03f)), rope, new Transform3D(Basis.Identity, new Vector3(0, 1.16f, 0)));
+        figure.Add(null, 0);
+        figure.Add(post, 1);
     }
 
     private readonly Figure figure;

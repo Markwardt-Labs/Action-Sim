@@ -2,13 +2,17 @@
 
 ## Hosting
 
-Choose **Host Match** on the title screen, enter your name, pick your colors, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join Match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Host Match** on the title screen, enter your name, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join Match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
 A match holds four players. It ends for everyone when the host leaves.
 
 ## Joining
 
 Choose **Join Match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why.
+
+## Your hero
+
+**Hero** on the title screen is where you make the hero you play: a man's or a woman's body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and an outfit. Each part of the outfit, and of a hat or helmet, has a line of its own for its color. Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. **Surprise me** makes all of them by chance and **Start over** returns to the hero you began with. What you choose is kept between sessions, and the others in a match see you as you made yourself.
 
 ## Matches
 
@@ -75,7 +79,7 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 | `--server` | Only hosts, without a player |
 | `--port=<number>` | The port to host on |
 | `--name=<text>` | The name of the player, or of the match of a dedicated server |
-| `--style=<number>` | The colors of the player, from 0 |
+| `--look=<code>` | What the player's hero looks like, as the settings file keeps it, instead of the hero made on the title screen |
 | `--seed=<number>` | What the random draws of the match start from, instead of a number picked by chance |
 
 ## Dedicated server

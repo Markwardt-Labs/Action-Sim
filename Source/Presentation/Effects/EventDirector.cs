@@ -31,7 +31,7 @@ internal sealed class EventDirector
     private readonly CameraRig camera;
     private readonly FeedPanel feed;
     private readonly GameClient client;
-    private readonly Dictionary<int, (PlayerAction Action, int Param, int Start, int Jump)> doing = [];
+    private readonly Dictionary<int, (PlayerAction Action, int Param, int Start, int Jump, int Beats)> doing = [];
     private readonly Color foe = new(1, 0.35f, 0.6f);
     private readonly Color steel = new(0.75f, 0.9f, 1);
     private MatchPhase phase;
@@ -48,7 +48,7 @@ internal sealed class EventDirector
         switch (happening.Kind)
         {
             case GameEventKind.Hit:
-                bool isHeavy = (flags & (HitFlags.Finisher | HitFlags.Launch | HitFlags.Slam | HitFlags.Tumble)) != 0 || happening.Value >= 18;
+                bool isHeavy = IsHeavy(flags, happening.Value);
                 Color tint = world.Player(happening.Source) is { } striker ? striker.Edge : foe;
                 effects.Flash(place, Colors.White.Lerp(tint, 0.4f), isHeavy ? 1.2f : 0.75f, 0.13f);
                 effects.Burst(place, tint, isHeavy ? 18 : 9, isHeavy ? 10 : 6.5f, 0.32f, 0.09f, SparkShape.Star, 6);
@@ -59,7 +59,7 @@ internal sealed class EventDirector
 
                 if (isHeavy)
                 {
-                    effects.Light(place, tint, 3, 7, 0.2f);
+                    effects.Light(place, tint, 1.5f, 6, 0.2f);
                 }
 
                 camera.Shake(happening.Target == self ? (isHeavy ? 0.6f : 0.35f) : happening.Source == self ? (isHeavy ? 0.32f : 0.1f) : 0);
@@ -176,19 +176,27 @@ internal sealed class EventDirector
     {
         foreach (ScoreLine line in world.Scores)
         {
-            PlayerState state = line.Id == world.SelfId && world.Self is { } self ? self : line.State;
-            (PlayerAction Action, int Param, int Start, int Jump) now = (state.Action, state.Param, state.ActionStart, state.JumpTick);
+            (PlayerState state, double tick) = line.Id == world.SelfId && world.Self is { } self ? (self, client.PredictedTick) : (line.State, world.Tick);
+            SoundKind[] heard = [.. Beats(state).Where(beat => tick >= state.ActionStart + beat.Tick).Select(beat => beat.Sound)];
+            (PlayerAction Action, int Param, int Start, int Jump, int Beats) now = (state.Action, state.Param, state.ActionStart, state.JumpTick, heard.Length);
             Vector3 place = world.CenterOf(line.Id) ?? state.Center;
 
-            if (doing.TryGetValue(line.Id, out (PlayerAction Action, int Param, int Start, int Jump) before) && before != now)
+            if (doing.TryGetValue(line.Id, out (PlayerAction Action, int Param, int Start, int Jump, int Beats) before))
             {
-                if ((now.Action, now.Param, now.Start) != (before.Action, before.Param, before.Start))
+                bool isNew = (now.Action, now.Param, now.Start) != (before.Action, before.Param, before.Start);
+
+                if (isNew && now.Action is PlayerAction.Dodge or PlayerAction.Slide)
                 {
-                    Begin(state, place);
+                    sounds.Play(SoundKind.Whoosh, place, -6);
                 }
-                else if (now.Jump != before.Jump)
+                else if (!isNew && now.Jump != before.Jump)
                 {
                     sounds.Play(SoundKind.Jump, place, -8);
+                }
+
+                if (heard.Length > (isNew ? 0 : before.Beats))
+                {
+                    sounds.Play(heard[^1], place, heard[^1] == SoundKind.Shot ? -4 : -5);
                 }
             }
 
@@ -210,22 +218,14 @@ internal sealed class EventDirector
         }
     }
 
-    private void Begin(PlayerState state, Vector3 place)
-    {
-        switch (state.Action)
-        {
-            case PlayerAction.Move:
-                MoveId move = (MoveId)state.Param;
-                bool isShot = move is MoveId.Shot1 or MoveId.Shot2 or MoveId.Shot3 or MoveId.TideFinish;
-                bool isHeavy = move is MoveId.BreakFinish or MoveId.NovaFinish or MoveId.AirFinish or MoveId.BlazeFinish or MoveId.MeteorFinish or MoveId.Launch or MoveId.Counter;
-                sounds.Play(isShot ? SoundKind.Shot : isHeavy ? SoundKind.HeavySwing : SoundKind.Swing, place, isShot ? -4 : -5);
-                break;
+    // When a move is heard: a blade a little before it cuts, so that it is loudest while it comes by, and a shot as it leaves the hand.
+    private IEnumerable<(int Tick, SoundKind Sound)> Beats(PlayerState state)
+        => state.Action == PlayerAction.Move && content.Moves.Find((MoveId)state.Param) is { } move
+            ? [.. move.Hits.Select(hit => IsHeavy(hit.Flags, hit.Power) ? (hit.Start - 6, SoundKind.HeavySwing) : (hit.Start - 2, SoundKind.Swing)), .. move.Shots.Select(shot => (shot.Tick, SoundKind.Shot))]
+            : [];
 
-            case PlayerAction.Dodge or PlayerAction.Slide:
-                sounds.Play(SoundKind.Whoosh, place, -6);
-                break;
-        }
-    }
+    private bool IsHeavy(HitFlags flags, float power)
+        => (flags & (HitFlags.Finisher | HitFlags.Launch | HitFlags.Slam | HitFlags.Tumble)) != 0 || power >= 30;
 
     private void Cast(GameEvent happening)
     {

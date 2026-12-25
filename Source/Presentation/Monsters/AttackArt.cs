@@ -5,6 +5,7 @@ namespace Markwardt.ActionSim;
 /// <param name="Strike">The animations of the strike.</param>
 /// <param name="Recover">The animations of the recovery.</param>
 /// <param name="Twirls">The turns of the whole body laid over the strike.</param>
-/// <param name="IsRunning">Whether the legs run during the strike while the rest of the body strikes.</param>
+/// <param name="Charge">How the arm with the weapon is held in a strike that runs at the target, or null when the animation moves the legs as well.</param>
 /// <param name="Rise">How far the body floats up while it warns and strikes.</param>
-internal sealed record AttackArt(ClipStep[] Windup, ClipStep[] Strike, ClipStep[] Recover, Twirl[] Twirls, bool IsRunning = false, float Rise = 0);
+/// <param name="Gather">How the arm with the weapon is held in the warning, or null when the animation leads it.</param>
+internal sealed record AttackArt(ClipStep[] Windup, ClipStep[] Strike, ClipStep[] Recover, Twirl[] Twirls, ArmPose? Charge = null, float Rise = 0, ArmPose? Gather = null);

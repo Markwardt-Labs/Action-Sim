@@ -5,32 +5,23 @@ internal sealed partial class WispView : EnemyView
 {
     /// <summary>Builds the wisp.</summary>
     /// <param name="definition">What kind of monster it is.</param>
-    /// <param name="kit">The shapes and materials.</param>
-    public WispView(EnemyDefinition definition, IModelKit kit)
+    /// <param name="model">Its body, made by <see cref="Toymaker" />.</param>
+    public WispView(EnemyDefinition definition, PaintedModel model)
         : base(definition)
     {
-        figure = new Figure(kit);
+        figure = new Figure(model);
         AddChild(figure);
-        Material shell = kit.Toon(new Color(0.78f, 0.94f, 1), 0.6f, 0.45f);
-        Material cap = kit.Toon(new Color(0.24f, 0.2f, 0.56f));
-        Material eye = kit.Toon(new Color(1, 0.3f, 0.6f), 0, 2.4f, false);
-        Material ribbon = kit.Toon(new Color(1, 0.5f, 0.72f), 0, 0.4f);
-        Material metal = kit.Toon(new Color(0.98f, 0.76f, 0.32f), 0.9f);
         body = figure.Joint(null, new Vector3(0, 0.5f, 0));
-        figure.Add(body, kit.Lathe(new Vector2(0, -0.3f), new Vector2(0.3f, -0.3f), new Vector2(0.37f, -0.22f), new Vector2(0.33f, 0), new Vector2(0.25f, 0.25f), new Vector2(0.12f, 0.4f), new Vector2(0, 0.43f)), shell, Transform3D.Identity);
-        figure.Add(body, kit.Lathe(new Vector2(0.15f, 0), new Vector2(0.1f, 0.1f), new Vector2(0.03f, 0.2f), new Vector2(0, 0.34f)), cap, new Transform3D(Basis.Identity, new Vector3(0, 0.36f, 0)));
-        figure.Ball(body, new Vector3(0, 0.02f, 0.31f), new Vector3(0.1f, 0.13f, 0.04f), cap);
-        figure.Ball(body, new Vector3(0, 0.02f, 0.34f), new Vector3(0.045f, 0.07f, 0.03f), eye);
         ring = figure.Joint(body, Vector3.Zero);
-        figure.Add(ring, new TorusMesh { InnerRadius = 0.5f, OuterRadius = 0.56f, Rings = 24, RingSegments = 8 }, metal, Transform3D.Identity);
-        figure.Ball(ring, new Vector3(0.53f, 0, 0), Vector3.One * 0.07f, eye);
+        figure.Add(body, 0);
+        figure.Add(ring, 1);
 
         for (int index = 0; index < 3; index++)
         {
             float angle = MathF.Tau * index / 3;
-            Node3D hinge = figure.Joint(body, new Vector3(MathF.Cos(angle) * 0.2f, -0.3f, MathF.Sin(angle) * 0.2f));
+            Node3D hinge = figure.Joint(body, new Vector3(MathF.Cos(angle) * 0.2f, -0.2f, MathF.Sin(angle) * 0.2f));
             hinge.Rotation = new Vector3(0, -angle + (MathF.PI * 0.5f), 0);
-            figure.Add(hinge, kit.Plate(0.012f, new Vector2(-0.045f, 0), new Vector2(0.045f, 0), new Vector2(0.06f, -0.34f), new Vector2(0, -0.48f), new Vector2(-0.06f, -0.34f)), ribbon, Transform3D.Identity);
+            figure.Add(hinge, 2);
             tails.Add(new Streamer(hinge, 0.1f, 0.12f, 2 + index));
         }
     }

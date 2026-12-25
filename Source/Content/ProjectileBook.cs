@@ -21,7 +21,7 @@ internal sealed class ProjectileBook
             Speed = 30,
             TurnRate = 7,
             Lifetime = 50,
-            Hit = new() { Start = 0, End = 0, Radius = 0.7f, Power = 9, Push = 1.5f, Lift = 2.2f, Stun = 24, Flags = HitFlags.Magic }
+            Hit = new() { Start = 0, End = 0, Radius = 0.7f, Power = 15, Push = 1.5f, Lift = 2.2f, Stun = 24, Flags = HitFlags.Magic }
         },
         new()
         {
@@ -30,7 +30,7 @@ internal sealed class ProjectileBook
             TurnRate = 5,
             Lifetime = 60,
             Pierce = 1,
-            Hit = new() { Start = 0, End = 0, Radius = 1.2f, Power = 15, Push = 8, Lift = 5, Stun = 40, Flags = HitFlags.Magic | HitFlags.Finisher | HitFlags.Launch }
+            Hit = new() { Start = 0, End = 0, Radius = 1.2f, Power = 22, Push = 8, Lift = 5, Stun = 40, Flags = HitFlags.Magic | HitFlags.Finisher | HitFlags.Launch }
         },
         new()
         {

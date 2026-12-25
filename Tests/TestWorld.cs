@@ -37,7 +37,7 @@ internal sealed class TestWorld
     /// <param name="name">The player's name.</param>
     /// <returns>The player.</returns>
     public Player Join(string name = "Tester")
-        => World.Add(name, 0) ?? throw new InvalidOperationException("The match is full.");
+        => World.Add(name, Appearance.Plain) ?? throw new InvalidOperationException("The match is full.");
 
     /// <summary>Lets time pass.</summary>
     /// <param name="ticks">The number of ticks.</param>
@@ -49,6 +49,12 @@ internal sealed class TestWorld
             Events.AddRange(World.TakeEvents());
         }
     }
+
+    /// <summary>Lets time pass until a player's move has come to one of its ticks, so that a test keeps up with a move whose timing is changed.</summary>
+    /// <param name="player">The player, who performs a move.</param>
+    /// <param name="moment">The tick of the move to wait for.</param>
+    public void RunTo(Player player, Func<MoveDefinition, int> moment)
+        => Run(player.State.ActionStart + moment(Content.Moves[(MoveId)player.State.Param]) - World.Tick);
 
     /// <summary>Lets time pass while a player holds an input.</summary>
     /// <param name="player">The player.</param>

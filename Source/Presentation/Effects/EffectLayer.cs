@@ -86,14 +86,25 @@ internal sealed partial class EffectLayer : Node3D
         }
     }
 
-    /// <summary>Shows one large sprite that swells and fades, for the moment a blow lands.</summary>
+    /// <summary>Shows one large sprite that swells and fades, for the moment a blow lands. A flash that still shines close by gives way, since several on one spot would hide who fights there.</summary>
     /// <param name="position">Where.</param>
     /// <param name="color">Its color.</param>
     /// <param name="size">Its radius.</param>
     /// <param name="life">How many seconds it lasts.</param>
     /// <param name="shape">What it looks like.</param>
     public void Flash(Vector3 position, Color color, float size, float life, SparkShape shape = SparkShape.Star)
-        => Emit(position, Vector3.Zero, color, life, size * 0.6f, shape, 0, 0, size * 0.8f / MathF.Max(life, 0.01f));
+    {
+        // Of all sparks only a flash grows.
+        for (int index = count - 1; index >= 0; index--)
+        {
+            if (sparks[index].Grow > 0 && sparks[index].Position.DistanceTo(position) < 1)
+            {
+                sparks[index] = sparks[--count];
+            }
+        }
+
+        Emit(position, Vector3.Zero, color, life, size * 0.6f, shape, 0, 0, size * 0.8f / MathF.Max(life, 0.01f));
+    }
 
     /// <summary>Lets a ring spread.</summary>
     /// <param name="position">Its middle.</param>
@@ -140,7 +151,7 @@ internal sealed partial class EffectLayer : Node3D
         pillar.Node.SetInstanceShaderParameter("jag", jag);
     }
 
-    /// <summary>Lights the surroundings up for a moment.</summary>
+    /// <summary>Lights the surroundings up for a moment. A light that still shines close by gives way, since several at one place would burn it white.</summary>
     /// <param name="position">Where.</param>
     /// <param name="color">The color of the light.</param>
     /// <param name="energy">How bright it is.</param>
@@ -148,7 +159,14 @@ internal sealed partial class EffectLayer : Node3D
     /// <param name="life">How many seconds it lasts.</param>
     public void Light(Vector3 position, Color color, float energy, float range, float life)
     {
-        int index = nextLight++ % lights.Length;
+        int index = 0;
+
+        while (index < lights.Length && !(lights[index].Visible && lights[index].Position.DistanceTo(position) < 2.5f))
+        {
+            index++;
+        }
+
+        index = index < lights.Length ? index : nextLight++ % lights.Length;
         lights[index].Position = position;
         lights[index].LightColor = color;
         lights[index].OmniRange = range;

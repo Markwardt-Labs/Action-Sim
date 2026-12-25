@@ -24,7 +24,7 @@ Start one game with `godot --path . -- --host` and another with `godot --path . 
 
 ## Tests
 
-The tests are compiled into the game and run inside Godot: `godot --path . --headless --run-tests --quit-on-finish`, or `--run-tests=<Suite>` for one suite. Those in `Tests/Unit/` open no socket. `TestWorld` steps a world by hand; `TestGame` runs a host and its clients over a `SimulatedNetwork` that can delay, lose, repeat and reorder; and the screens are built for real from `Backstage`, played through `SceneDriver` (keys, mouse and gamepad as the engine delivers them) and read back through `RecordingUi`, with `SimulatedMatchmaker` in place of the real one. Those in `Tests/Integration/` use real sockets on the loopback, with `LocalMatchmaker` keeping the search for matches on this machine.
+The tests are compiled into the game and run inside Godot: `godot --path . --headless --run-tests --quit-on-finish`, or `--run-tests=<Suite>` for one suite. Those in `Tests/Unit/` open no socket. `TestWorld` steps a world by hand; `TestGame` runs a host and its clients over a `SimulatedNetwork` that can delay, lose, repeat and reorder; and the screens are built for real from `Backstage`, played through `SceneDriver` (keys, mouse and gamepad as the engine delivers them) and read back through `RecordingUi`, with `SimulatedMatchmaker` in place of the real one. `MeshProbe` and `PaintProbe` measure what the bodies are made of: whether one can look into a mesh, what passes through what, and which color each corner of it shows. Those in `Tests/Integration/` use real sockets on the loopback, with `LocalMatchmaker` keeping the search for matches on this machine.
 
 Coverage counts everything but the generated code and two types that no test may run: `SettingsStore`, which is the player's own settings file, and `AutoPilot`, which needs a renderer.
 
@@ -32,14 +32,16 @@ Coverage counts everything but the generated code and two types that no test may
 
 `AutoPilot` plays the game by itself and writes pictures, which shows on a virtual display what a change looks like: `xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --auto=<scenario> --out=<folder>`. Without `--out` the pictures go to `user://shots`.
 
-- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty.
-- `gallery` - the hero in every style and form, standing and in the middle of a few actions, from the front, from behind and close up.
-- `monsters` - every kind of monster at rest and in the middle of an attack.
+- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty, and a hero dressed on its page.
+- `gallery` - heroes of chance in the middle of a few actions and forms, one of them struck and with its eyes shut, then rows that stand still to be compared, each from the front and from behind: both bodies, every outfit, every way to wear the hair and every face, the last two also with the heads close up.
+- `portrait` - one look (`--look`) on a man and a woman: with the arms out the way bodies are built, at ease from all sides, their heads from close by, and the blade.
+- `moves` - a strip of film of every move of the hero and of everything else it does, from the side and from the front, then the hilt of the blade by itself from all sides.
+- `monsters` - every kind of monster at rest and in the middle of an attack, then strips of film of how those with a skeleton walk, attack and are struck.
 - `match` - hosts a match that bots play: one of them is shown, and up to three more (`--bots=<number>`) join over the loopback as players of their own. Pictures the lobby, the fight at intervals, every round once and the results, and ends by reporting the phase and round reached, the ping, and how often and how far the host corrected the shown player. `--seconds=<number>` sets how long it plays (40 unless given; all six rounds take about six and a half minutes with three bots).
 - `magic` - one bot goes through both forms and all six spells at the training post of the lobby, with a picture of each.
 - `join` - joins the match at `--join=<address>` with a bot and pictures what it sees, which checks a host in another process, such as a dedicated server.
 
-`--port`, `--seed`, `--name` and `--style` apply to the scenarios as they do to a match. The frame rate on a virtual display is limited by copying the picture, not by the game.
+`--port`, `--seed`, `--name` and `--look` apply to the scenarios as they do to a match. The frame rate on a virtual display is limited by copying the picture, not by the game.
 
 ## Publishing
 
@@ -55,7 +57,7 @@ The export presets are in `export_presets.cfg`.
 ## Workflows
 
 - `.github/workflows/codeql.yml` - CodeQL security analysis of the C# on every push/PR to `main` and weekly.
-- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format ActionSim.csproj --verify-no-changes`, never applies fixes), and runs the test suite inside Godot under coverlet; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. LFS files are kept in the Actions cache and only what it lacks is downloaded, since downloads count against the repository owner's monthly LFS quota. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
+- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format ActionSim.csproj --verify-no-changes`, never applies fixes), and runs the test suite inside Godot under coverlet, which only notes whether a line was run (`--single-hit`), since the threads that paint the bodies would queue up for its counters otherwise; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. LFS files are kept in the Actions cache and only what it lacks is downloaded, since downloads count against the repository owner's monthly LFS quota. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
 
 ## Local exports
 

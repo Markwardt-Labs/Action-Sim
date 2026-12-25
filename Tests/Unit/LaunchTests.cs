@@ -8,13 +8,13 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OptionsAreRead()
     {
-        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--style=2", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--join=10.0.0.5:4001", "-x"]);
+        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--look=01020304", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--join=10.0.0.5:4001", "-x"]);
         options.IsServer.ShouldBeTrue();
         options.IsHost.ShouldBeFalse();
         options.Port.ShouldBe(4000);
         options.Name.ShouldBe("Ann");
         options.Seed.ShouldBe(9);
-        options.Style.ShouldBe(2);
+        options.Look.ShouldBe(Appearance.Plain.With(LookPart.Body, 1).With(LookPart.Face, 2).With(LookPart.Eyes, 3).With(LookPart.Skin, 4));
         options.Auto.ShouldBe("match");
         options.Bots.ShouldBe(3);
         options.Seconds.ShouldBe(20);
@@ -31,11 +31,14 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
         options.IsServer.ShouldBeFalse();
         options.Port.ShouldBeNull();
         options.Seed.ShouldBeNull();
+        options.Look.ShouldBeNull();
         options.Join.ShouldBeNull();
         options.Auto.ShouldBeNull();
         options.Name.ShouldBe("a=b");
         options.Out.ShouldBe("user://shots");
         new LaunchOptions([]).IsHost.ShouldBeFalse();
+        new LaunchOptions(["--look=who knows"]).Look.ShouldBe(Appearance.Plain);
+        new LaunchOptions(["--look"]).Look.ShouldBe(Appearance.Plain);
     }
 
     /// <summary>An option given twice counts as given last.</summary>
@@ -67,16 +70,16 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     public void ATicketNamesThePlayer()
     {
         Matchmaker matchmaker = new(TestWorld.Content);
-        MatchTicket ticket = matchmaker.Join("127.0.0.1:4000", "  Ada\tLovelace of the Long Name  ", 3, out string problem).ShouldNotBeNull();
+        MatchTicket ticket = matchmaker.Join("127.0.0.1:4000", "  Ada\tLovelace of the Long Name  ", Appearance.Plain.With(LookPart.Hair, 3), out string problem).ShouldNotBeNull();
         problem.ShouldBeEmpty();
         ticket.Host.Port.ShouldBe(4000);
         ticket.Name.Length.ShouldBeLessThanOrEqualTo(NetConfig.MaxName);
         ticket.Name.ShouldStartWith("Ada");
         ticket.Name.ShouldNotContain("\t");
-        ticket.Style.ShouldBe(3);
+        ticket.Look[LookPart.Hair].ShouldBe(3);
         ticket.Runner.ShouldBeNull();
-        matchmaker.Join("127.0.0.1", " \n ", 0, out _)?.Name.ShouldBe("Warden");
-        matchmaker.Join("no such:place:at all", "Ada", 0, out problem).ShouldBeNull();
+        matchmaker.Join("127.0.0.1", " \n ", Appearance.Plain, out _)?.Name.ShouldBe("Warden");
+        matchmaker.Join("no such:place:at all", "Ada", Appearance.Plain, out problem).ShouldBeNull();
         problem.ShouldContain("no such:place:at all");
     }
 }

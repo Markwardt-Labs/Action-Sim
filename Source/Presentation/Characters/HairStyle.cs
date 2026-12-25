@@ -1,0 +1,7 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>A way to wear the hair that a player can pick, with or without a hat or a helmet on it.</summary>
+/// <param name="Name">What it is called.</param>
+/// <param name="Parts">The parts of what is worn on the head that a player gives colors to; none for hair alone.</param>
+/// <param name="Cut">Builds the hair, and what is worn on it, onto a head.</param>
+internal sealed record HairStyle(string Name, IReadOnlyList<GarmentPart> Parts, Action<Hairdresser> Cut);

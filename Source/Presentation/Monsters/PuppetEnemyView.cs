@@ -31,14 +31,15 @@ internal sealed partial class PuppetEnemyView : EnemyView
         Vector3 flat = Heading.Flat(Velocity);
         animator.Update(state, time, span, flat.Length(), delta);
         puppet.Apply(animator.Pose);
-        puppet.Swing(animator.Yaw, 0, 0, animator.Lift);
-        float forward = flat.Dot(Heading.Forward(Rotation.Y));
+        puppet.Swing(new Quaternion(Vector3.Up, animator.Yaw), animator.Lift);
 
-        foreach (Streamer streamer in gear.Streamers)
+        if (HasJumped)
         {
-            streamer.Update(forward, Velocity.Y, Clock, delta);
+            puppet.Settle();
+            trail.Clear();
         }
 
+        puppet.Sway(delta);
         gear.Halo?.Rotation = new Vector3(0, Clock * 0.9f, 0);
 
         if (gear.Blade is { } blade)
