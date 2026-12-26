@@ -6,8 +6,9 @@ namespace Markwardt.ActionSim;
 /// </summary>
 /// <param name="views">Makes the bodies.</param>
 /// <param name="content">The game content.</param>
+/// <param name="wardrobe">What the clothes that the story hands out are picked from.</param>
 /// <param name="effects">Where sparks go.</param>
-internal sealed partial class WorldView(IWorldViews views, IGameContent content, EffectLayer effects) : Node3D, IBattleSight
+internal sealed partial class WorldView(IWorldViews views, IGameContent content, IWardrobe wardrobe, EffectLayer effects) : Node3D, IBattleSight
 {
     private readonly FrameReader reader = new();
     private readonly Dictionary<int, PlayerView> players = [];
@@ -15,16 +16,30 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private readonly Dictionary<int, ProjectileView> projectiles = [];
     private readonly Dictionary<int, ZoneView> zones = [];
     private readonly Dictionary<int, OrbView> orbs = [];
+    private readonly Dictionary<int, FolkView> people = [];
+    private readonly Dictionary<int, PropView> things = [];
+    private readonly Dictionary<int, FolkState> folk = [];
+    private readonly Dictionary<(Appearance Look, Dress Dress), Appearance> dressed = [];
+    private readonly Dictionary<int, PropState> props = [];
+    private readonly Dictionary<int, (int Id, Vector3 Position, float Yaw)> riders = [];
     private readonly Dictionary<int, Vector3> centers = [];
     private readonly List<TargetInfo> targets = [];
     private readonly List<ScoreLine> scores = [];
     private readonly float farthestStep = 6;
+    private readonly float chestToEyes = 0.32f;
+    private readonly float settledReach = 45;
 
     /// <summary>An orb reached whoever gathered it. The place is where.</summary>
     public event Action<Vector3>? Gathered;
 
     /// <summary>A monster let a projectile fly. The place is where it set out.</summary>
     public event Action<Vector3>? Fired;
+
+    /// <summary>The client's own player was put somewhere else at once.</summary>
+    public event Action? Displaced;
+
+    /// <summary>A monster is heard doing something. The place is where its middle is.</summary>
+    public event Action<Vector3, FoeCue>? Heard;
 
     /// <summary>The state of the match.</summary>
     public MatchState Match { get; private set; } = new();
@@ -47,6 +62,21 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     /// <summary>The players, best score first.</summary>
     public IReadOnlyList<ScoreLine> Scores => scores;
 
+    /// <summary>How far the story is at the moment that is shown, or null in a match.</summary>
+    public StoryState? Story { get; private set; }
+
+    /// <summary>The people of the story in the place that is shown, by entity.</summary>
+    public IReadOnlyDictionary<int, FolkState> Folk => folk;
+
+    /// <summary>The things of the story in the place that is shown, by entity, each where it is shown.</summary>
+    public IReadOnlyDictionary<int, PropState> Props => props;
+
+    /// <summary>Whether everyone near the own player is dressed, so that nobody appears out of nothing.</summary>
+    public bool IsSettled => players.Values.All(view => view.IsDressed) && people.All(entry => entry.Value.IsDressed || folk[entry.Key].Position.DistanceTo(SelfPosition) > settledReach);
+
+    /// <summary>Who of the people of the story is speaking, or null.</summary>
+    public Townsfolk? Speaker { get; set; }
+
     /// <summary>Gets the body of a player.</summary>
     /// <param name="id">The entity.</param>
     /// <returns>The body, or null when there is none.</returns>
@@ -58,6 +88,12 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     /// <returns>The body, or null when there is none.</returns>
     public EnemyView? Enemy(int id)
         => enemies.GetValueOrDefault(id);
+
+    /// <summary>Gets the body of one of the people of the story.</summary>
+    /// <param name="who">Who.</param>
+    /// <returns>The body, or null when they are not there.</returns>
+    public FolkView? Person(Townsfolk who)
+        => folk.FirstOrDefault(entry => entry.Value.Who == who) is { Key: > 0 } found ? people.GetValueOrDefault(found.Key) : null;
 
     /// <summary>Gets where the middle of someone's body is shown.</summary>
     /// <param name="id">The entity.</param>
@@ -89,10 +125,15 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         Tick = tick;
         Match = to.Match;
         SelfId = client.PlayerId;
+        // What the story says is shown when its moment has come, in step with the bodies.
+        Story = to.Tick <= tick ? to.Story : from.Story ?? to.Story;
         centers.Clear();
         targets.Clear();
         scores.Clear();
+        riders.Clear();
         ShowPlayers(client, from, to, weight, tick, delta);
+        ShowFolk(from, to, weight, tick, delta);
+        ShowProps(from, to, weight, tick, delta);
         ShowEnemies(from, to, weight, tick, delta);
         ShowProjectiles(from, to, weight, delta);
         ShowZones(from, to, weight, tick, delta);
@@ -102,6 +143,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
     private void ShowPlayers(GameClient client, DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
+        bool isShown = Story is not { IsHidden: true };
+        bool isRivalry = Story is null or { IsRivalry: true };
+
         foreach ((int id, PlayerState newest) in to.Players)
         {
             RosterName roster = client.Roster.GetValueOrDefault(id, new RosterName("Player", Appearance.Plain));
@@ -116,31 +160,144 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
                 bool isJump = prediction.Previous.Position.DistanceTo(prediction.State.Position) > farthestStep;
                 Vector3 place = (isJump ? prediction.State.Position : prediction.Previous.Position.Lerp(prediction.State.Position, share)) + prediction.Error;
                 float yaw = prediction.Previous.Yaw + (Heading.Wrap(prediction.State.Yaw - prediction.Previous.Yaw) * share);
-                view.Show(shown, place, yaw, now, roster.Look, "", delta);
+                view.Show(shown, place, yaw, now, Wear(roster.Look, shown.Dress), "", delta);
+                view.Visible = isShown;
+                Fill(view.Hands, shown.Carry);
+                bool isDisplaced = Self is not null && (Self.Scene != prediction.State.Scene || SelfPosition.DistanceTo(place) > farthestStep);
                 Self = prediction.State;
                 SelfPosition = place;
                 centers[id] = view.Chest;
+                Ride(id, shown, place, yaw);
+
+                if (isDisplaced)
+                {
+                    Displaced?.Invoke();
+                }
+
                 continue;
             }
 
             (PlayerState state, Vector3 position, float facing) = Blend(from.Players.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart);
-            view.Show(state, position, facing, tick, roster.Look, roster.Name, delta);
+            view.Show(state, position, facing, tick, Wear(roster.Look, state.Dress), roster.Name, delta);
+            view.Visible = isShown;
+            Fill(view.Hands, state.Carry);
             centers[id] = view.Chest;
+            Ride(id, state, position, facing);
 
-            if (state.IsAlive)
+            if (state.IsAlive && isRivalry)
             {
-                targets.Add(new TargetInfo(id, true, view.Chest, Tuning.PlayerHeight, roster.Name, state.Health, Tuning.MaxHealth, 1, false));
+                targets.Add(new TargetInfo(id, true, view.Chest, Tuning.PlayerHeight, roster.Name, state.Health, state.MaxHealth, 1, false));
             }
         }
 
         Drop(players, to.Players, null);
     }
 
+    private void ShowFolk(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
+    {
+        folk.Clear();
+
+        foreach ((int id, FolkState newest) in to.Folk.Where(entry => entry.Value.Scene == Story?.Scene))
+        {
+            FolkView view = Find(people, id, () => views.Folk(newest));
+            (FolkState state, Vector3 position, float facing) = Blend(from.Folk.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.GestureStart);
+            view.IsTalking = Speaker == newest.Who;
+            view.Show(state, position, facing, state.Look != 0 && centers.TryGetValue(state.Look, out Vector3 seen) ? seen + new Vector3(0, chestToEyes, 0) : null, delta);
+            Fill(view.Hands, state.Holds);
+            folk[id] = newest;
+            centers[id] = view.Chest;
+        }
+
+        Drop(people, folk, null);
+    }
+
+    private void ShowProps(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
+    {
+        props.Clear();
+
+        if (Story is { } story)
+        {
+            foreach ((int id, PropState newest) in to.Props.Where(entry => entry.Value.Scene == story.Scene))
+            {
+                PropView view = Find(things, id, () => views.Prop(newest.Kind));
+                (PropState state, Vector3 position, float facing) = Blend(from.Props.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.Since);
+
+                // A punt lies under whoever stands in it, and that hero may be predicted ahead of what the host told.
+                if (riders.TryGetValue(id, out (int Id, Vector3 Position, float Yaw) rider))
+                {
+                    position = Heading.Flat(rider.Position);
+                    facing = rider.Yaw;
+                }
+
+                view.Position = position;
+                view.Rotation = new Vector3(0, facing, 0);
+                view.Visible = state.Shown;
+                view.Show(state, story, (float)tick, delta);
+                PropState shown = state.Clone();
+                shown.Position = position;
+                shown.Yaw = facing;
+                props[id] = shown;
+            }
+        }
+
+        Drop(things, props, null);
+    }
+
+    private void Ride(int id, PlayerState state, Vector3 position, float yaw)
+    {
+        if (state.Riding != 0)
+        {
+            riders[state.Riding] = (id, position, yaw);
+        }
+    }
+
+    // What a hero looks like in what the story had them put on. It is asked for with every picture, so it is only made once.
+    private Appearance Wear(Appearance look, Dress dress)
+    {
+        if (dress == Dress.Own)
+        {
+            return look;
+        }
+
+        if (!dressed.TryGetValue((look, dress), out Appearance? worn))
+        {
+            worn = wardrobe.Wear(look, dress);
+            dressed.Add((look, dress), worn);
+        }
+
+        return worn;
+    }
+
+    // Puts what somebody carries into their arms.
+    private void Fill(Node3D hands, PropKind kind)
+    {
+        Node? held = hands.GetChildCount() > 0 ? hands.GetChild(0) : null;
+        string name = kind.ToString();
+
+        if (held is null ? kind == PropKind.None : held.Name == name)
+        {
+            return;
+        }
+
+        if (held is not null)
+        {
+            hands.RemoveChild(held);
+            held.QueueFree();
+        }
+
+        if (kind != PropKind.None)
+        {
+            Node3D thing = views.Carried(kind);
+            thing.Name = name;
+            hands.AddChild(thing);
+        }
+    }
+
     private void ShowEnemies(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
         foreach ((int id, EnemyState newest) in to.Enemies)
         {
-            EnemyView view = Find(enemies, id, () => views.Enemy(newest.Kind));
+            EnemyView view = Find(enemies, id, () => Meet(newest.Kind));
             (EnemyState state, Vector3 position, float facing) = Blend(from.Enemies.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart);
             view.Show(state, position, facing, tick, delta);
             centers[id] = view.Center;
@@ -154,14 +311,21 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         Drop(enemies, to.Enemies, null);
     }
 
+    private EnemyView Meet(EnemyKind kind)
+    {
+        EnemyView view = views.Enemy(kind, effects);
+        view.Heard += cue => Heard?.Invoke(view.Center, cue);
+        return view;
+    }
+
     private void ShowProjectiles(DecodedFrame from, DecodedFrame to, float weight, float delta)
     {
         foreach ((int id, ProjectileState newest) in to.Projectiles)
         {
             ProjectileView view = Find(projectiles, id, () =>
             {
-                // A player's shot is heard with its move, a monster's when it appears.
-                if (newest.IsHostile)
+                // A player's shot is heard with its move, a monster's when it appears, unless whoever throws it is heard throwing.
+                if (newest.IsHostile && newest.Kind is not (ProjectileKind.TollRing or ProjectileKind.GlitterScrap))
                 {
                     Fired?.Invoke(newest.Position);
                 }

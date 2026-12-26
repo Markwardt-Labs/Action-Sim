@@ -7,5 +7,11 @@ internal enum BodyKind
     Player,
 
     /// <summary>A monster.</summary>
-    Enemy
+    Enemy,
+
+    /// <summary>A thing of the story that can be struck.</summary>
+    Prop,
+
+    /// <summary>Somebody of the story, whom nobody strikes.</summary>
+    Folk
 }

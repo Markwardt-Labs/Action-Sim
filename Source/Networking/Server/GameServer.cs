@@ -11,7 +11,7 @@ internal sealed class GameServer
     {
         this.transport = transport;
         this.options = options;
-        World = new World(content, options.Seed);
+        World = new World(content, options.Seed, options.Journey);
     }
 
     private readonly ITransport transport;
@@ -115,8 +115,9 @@ internal sealed class GameServer
                         Version = NetConfig.Version,
                         Name = NetConfig.Clean(options.Name, NetConfig.MaxTitle),
                         Players = (uint)World.Players.Count,
-                        Capacity = (uint)Tuning.MaxPlayers,
-                        Round = (uint)World.Match.Round
+                        Capacity = (uint)World.Capacity,
+                        Round = (uint)World.Match.Round,
+                        Beat = World.Story is null ? 0 : (uint)World.Story.State.Beat + 1
                     }
                 });
                 break;
@@ -150,7 +151,7 @@ internal sealed class GameServer
     {
         string name = NetConfig.Clean(request.Name, NetConfig.MaxName);
 
-        if (World.Add(name.Length == 0 ? "Wanderer" : name, Appearance.Read(request.Look.Span)) is not { } player)
+        if (World.Add(name.Length == 0 ? "Wanderer" : name, Appearance.Read(request.Look.Span), HeroRecord.Read(request.Hero.Span)) is not { } player)
         {
             return null;
         }
@@ -187,9 +188,13 @@ internal sealed class GameServer
             {
                 peer.CommandAck = command.Id;
 
-                if (command.BodyCase == ClientCommand.BodyOneofCase.Start)
+                if (command.BodyCase == ClientCommand.BodyOneofCase.Start && World.Story is null)
                 {
                     World.Director.Start(peer.Player.Id);
+                }
+                else if (command.BodyCase == ClientCommand.BodyOneofCase.Request)
+                {
+                    World.Story?.Obey(peer.Player, (RequestKind)command.Request.Kind, (int)Math.Min(command.Request.Value, int.MaxValue));
                 }
             }
         }

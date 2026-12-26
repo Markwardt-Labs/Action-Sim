@@ -38,6 +38,9 @@ internal sealed class Enemy(int id, EnemyDefinition definition)
     /// <summary>How close a boss is to breaking free of a combo, out of 100.</summary>
     public float Revenge { get; set; }
 
+    /// <summary>The tick until which one that shook itself free by its <see cref="EnemyDefinition.Poise" /> yields to nothing but a reaction.</summary>
+    public int BracedUntil { get; set; }
+
     /// <summary>When it was last struck.</summary>
     public int HurtTick { get; set; }
 
@@ -61,6 +64,9 @@ internal sealed class Enemy(int id, EnemyDefinition definition)
 
     /// <summary>Where a training post stands.</summary>
     public Vector3 Home { get; set; }
+
+    /// <summary>What it stays around while it has noticed no one.</summary>
+    public Vector3 Haunt { get; init; }
 
     /// <summary>The attack being performed, or null.</summary>
     public EnemyAttackDefinition? Attack => State.Action is EnemyAction.Windup or EnemyAction.Strike or EnemyAction.Recover && State.Attack >= 0 && State.Attack < definition.Attacks.Count

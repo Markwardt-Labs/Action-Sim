@@ -715,6 +715,29 @@ internal sealed class SculptTests(Node testScene) : TestClass(testScene)
         most.ShouldBeInRange(1, Math.Max(System.Environment.ProcessorCount / 2, 1));
     }
 
+    /// <summary>What somebody waits for is made before what was only ordered ahead of time, in the order it was asked for.</summary>
+    [Test]
+    public void WhatIsAwaitedIsMadeFirst()
+    {
+        Crew crew = new(1);
+        ConcurrentQueue<int> done = [];
+        using ManualResetEventSlim begun = new();
+        using ManualResetEventSlim gate = new();
+        Task first = Hire(() =>
+        {
+            begun.Set();
+            gate.Wait();
+        }, false);
+        begun.Wait();
+        Task[] tasks = [.. new[] { (1, true), (2, true), (3, false), (4, false), (5, true) }.Select(job => Hire(() => done.Enqueue(job.Item1), job.Item2))];
+        gate.Set();
+        SpinWait.SpinUntil(() => first.IsCompleted && tasks.All(task => task.IsCompleted), 5000).ShouldBeTrue();
+        done.ShouldBe([3, 4, 1, 2, 5]);
+
+        Task Hire(Action work, bool isAhead)
+            => Task.Factory.StartNew(work, CancellationToken.None, isAhead ? TaskCreationOptions.PreferFairness : TaskCreationOptions.None, crew);
+    }
+
     /// <summary>
     /// A painted model is not built before it is needed or prepared. Every corner of it lies on the part of the picture that was painted
     /// for it, whether the model bends as a whole or falls into rigid parts.

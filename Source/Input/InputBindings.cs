@@ -72,14 +72,43 @@ internal interface IInputBindings
     /// <summary>A line for each thing a player can do, with the keys and buttons for it, for the controls page.</summary>
     IReadOnlyList<(string What, string Keys, string Pad)> Help { get; }
 
+    /// <summary>Whether the player last used a gamepad, so that hints name its buttons.</summary>
+    bool IsPad { get; }
+
+    /// <summary>Opens and closes the pack in the story.</summary>
+    StringName Pack { get; }
+
     /// <summary>Makes the actions known to the engine. Doing so twice changes nothing.</summary>
     void Install();
+
+    /// <summary>Takes note of what the player uses.</summary>
+    /// <param name="input">Something the player did.</param>
+    void Notice(InputEvent input);
+
+    /// <summary>Names a button the way it is written on what the player uses.</summary>
+    /// <param name="token">What it does, as the hints write it.</param>
+    /// <returns>The button.</returns>
+    string Name(string token);
 }
 
 /// <inheritdoc cref="IInputBindings" />
 internal sealed class InputBindings : IInputBindings
 {
     private readonly float deadzone = 0.25f;
+    private readonly Dictionary<string, (string Key, string Pad)> names = new()
+    {
+        ["move"] = ("W A S D", "the left stick"),
+        ["look"] = ("the mouse", "the right stick"),
+        ["attack"] = ("the left mouse button", "A"),
+        ["jump"] = ("Space", "B"),
+        ["guard"] = ("Shift", "X"),
+        ["reaction"] = ("E", "Y"),
+        ["lock"] = ("Tab", "the right bumper"),
+        ["menu"] = ("the arrow keys", "the D-pad"),
+        ["pack"] = ("I", "The left bumper"),
+        ["bread"] = ("Z", "Items"),
+        ["jam"] = ("X", "Items")
+    };
 
     /// <inheritdoc />
     public StringName MoveLeft { get; } = "move_left";
@@ -139,6 +168,12 @@ internal sealed class InputBindings : IInputBindings
     public StringName Start { get; } = "start_match";
 
     /// <inheritdoc />
+    public StringName Pack { get; } = "open_pack";
+
+    /// <inheritdoc />
+    public bool IsPad { get; private set; }
+
+    /// <inheritdoc />
     public StringName Pause { get; } = "pause";
 
     /// <inheritdoc />
@@ -176,6 +211,8 @@ internal sealed class InputBindings : IInputBindings
         ("Spells: Flare, Frost, Volt, Mend, Pull, Mirror", "1 2 3 4 5 6", "Command menu"),
         ("Tonic / Ether", "Z / X", "Command menu"),
         ("Ember / Tide / revert", "F / G / V", "Command menu"),
+        ("Bread / jam, in the story", "Z / X", "Command menu"),
+        ("Pack, in the story", "I", "Left bumper"),
         ("Start the match (host)", "Enter", "Start"),
         ("Pause", "Escape", "Back"),
         ("Connection figures", "F3", "")
@@ -204,6 +241,7 @@ internal sealed class InputBindings : IInputBindings
         Bind(MenuBack, Key(Godot.Key.Q), Key(Godot.Key.Left), Pad(JoyButton.DpadLeft));
         Bind(Start, Key(Godot.Key.Enter), Key(Godot.Key.KpEnter), Pad(JoyButton.Start));
         Bind(Pause, Key(Godot.Key.Escape), Pad(JoyButton.Back));
+        Bind(Pack, Key(Godot.Key.I), Pad(JoyButton.LeftShoulder));
         Bind(Stats, Key(Godot.Key.F3));
         Key[] keys = [Godot.Key.Key1, Godot.Key.Key2, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.Key5, Godot.Key.Key6, Godot.Key.Z, Godot.Key.X, Godot.Key.F, Godot.Key.G, Godot.Key.V];
 
@@ -212,6 +250,20 @@ internal sealed class InputBindings : IInputBindings
             Bind(Shortcuts[index].Action, Key(keys[index]));
         }
     }
+
+    /// <inheritdoc />
+    public void Notice(InputEvent input)
+        => IsPad = input switch
+        {
+            InputEventJoypadButton => true,
+            InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f } => true,
+            InputEventKey or InputEventMouseButton => false,
+            _ => IsPad
+        };
+
+    /// <inheritdoc />
+    public string Name(string token)
+        => names.TryGetValue(token, out (string Key, string Pad) name) ? IsPad ? name.Pad : name.Key : token;
 
     private void Bind(StringName action, params InputEvent[] events)
     {

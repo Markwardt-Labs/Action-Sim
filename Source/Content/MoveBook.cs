@@ -11,7 +11,11 @@ internal sealed class MoveBook
             .. Blade(),
             .. Twin(),
             .. Tide(),
-            .. Reactions()
+            .. Reactions(),
+            .. Knife(),
+            .. Pole(),
+            .. Mallet(),
+            .. Skills()
         ];
         byId = new MoveDefinition?[Enum.GetValues<MoveId>().Length];
 
@@ -454,6 +458,251 @@ internal sealed class MoveBook
                     new() { Start = 11, End = 18, Reach = 1.3f, Radius = 2.2f, Power = 18, Stun = 70, Flags = HitFlags.Reaction },
                     new() { Start = 55, End = 63, Reach = 1.3f, Radius = 2.4f, Power = 54, Push = 12, Stun = 120, Flags = HitFlags.Reaction | HitFlags.Finisher }
                 ]
+            }
+        ];
+
+    // Short and quick, each cut easy to break off into a block or a step.
+    private IEnumerable<MoveDefinition> Knife()
+        =>
+        [
+            new()
+            {
+                Id = MoveId.Knife1,
+                Name = "Reed Cut",
+                Duration = 34,
+                Cancel = 17,
+                LungeStart = 2,
+                LungeEnd = 9,
+                LungeSpeed = 13,
+                Advance = 2.5f,
+                Reach = 0.85f,
+                TurnEnd = 9,
+                Hits = [new() { Start = 8, End = 13, Reach = 0.95f, Radius = 1.15f, Power = 9, Push = 1.5f, Stun = 30 }]
+            },
+            new()
+            {
+                Id = MoveId.Knife2,
+                Name = "Back Cut",
+                Duration = 34,
+                Cancel = 17,
+                LungeStart = 2,
+                LungeEnd = 9,
+                LungeSpeed = 13,
+                Advance = 2.5f,
+                Reach = 0.85f,
+                TurnEnd = 9,
+                Hits = [new() { Start = 8, End = 13, Reach = 0.95f, Radius = 1.15f, Power = 9, Push = 1.5f, Stun = 32 }]
+            },
+            new()
+            {
+                Id = MoveId.Knife3,
+                Name = "Last Cut",
+                Duration = 50,
+                Cancel = 34,
+                IsFinisher = true,
+                LungeStart = 3,
+                LungeEnd = 13,
+                LungeSpeed = 15,
+                Advance = 4,
+                Reach = 0.9f,
+                TurnEnd = 13,
+                Hits = [new() { Start = 13, End = 19, Reach = 1.1f, Radius = 1.35f, Power = 17, Push = 7, Lift = 3, Stun = 44, Flags = HitFlags.Finisher }]
+            },
+            new()
+            {
+                Id = MoveId.KnifeAir,
+                Name = "Falling Cut",
+                Duration = 34,
+                Cancel = 24,
+                IsAerial = true,
+                Hop = 1.6f,
+                LungeStart = 2,
+                LungeEnd = 9,
+                LungeSpeed = 12,
+                Advance = 2.5f,
+                TurnEnd = 9,
+                Hits = [new() { Start = 8, End = 14, Reach = 0.9f, Height = 0.8f, Radius = 1.25f, Power = 9, Push = 2, Stun = 30 }]
+            }
+        ];
+
+    // Long and even. The far end of the pole is where it strikes, and the last blow carries its holder along.
+    private IEnumerable<MoveDefinition> Pole()
+        =>
+        [
+            new()
+            {
+                Id = MoveId.Pole1,
+                Name = "Pole Thrust",
+                Duration = 44,
+                Cancel = 25,
+                LungeStart = 3,
+                LungeEnd = 12,
+                LungeSpeed = 11,
+                Advance = 2,
+                Reach = 1.9f,
+                TurnEnd = 12,
+                Hits =
+                [
+                    new() { Start = 12, End = 17, Reach = 2.5f, Radius = 0.8f, Power = 14, Push = 3, Stun = 36 },
+                    new() { Start = 12, End = 17, Reach = 1.1f, Radius = 0.8f, Power = 9, Push = 3, Stun = 30 }
+                ]
+            },
+            new()
+            {
+                Id = MoveId.Pole2,
+                Name = "Pole Sweep",
+                Duration = 48,
+                Cancel = 28,
+                LungeStart = 3,
+                LungeEnd = 12,
+                LungeSpeed = 9,
+                Advance = 1.5f,
+                Reach = 1.7f,
+                TurnEnd = 12,
+                Hits = [new() { Start = 13, End = 20, Reach = 1.3f, Radius = 1.75f, Power = 11, Push = 4, Stun = 36 }]
+            },
+            new()
+            {
+                Id = MoveId.PoleLunge,
+                Name = "Long Lunge",
+                Duration = 58,
+                Cancel = 40,
+                IsFinisher = true,
+                LungeStart = 8,
+                LungeEnd = 24,
+                LungeSpeed = 27,
+                Advance = 17,
+                Reach = 1.5f,
+                TurnEnd = 16,
+                Hits = [new() { Start = 12, End = 26, Reach = 2.1f, Radius = 1.1f, Power = 21, Push = 9, Lift = 3, Stun = 46, Flags = HitFlags.Finisher }]
+            },
+            new()
+            {
+                Id = MoveId.PoleAir,
+                Name = "Falling Thrust",
+                Duration = 40,
+                Cancel = 30,
+                IsAerial = true,
+                Hop = 1.4f,
+                LungeStart = 2,
+                LungeEnd = 12,
+                LungeSpeed = 11,
+                Advance = 2,
+                Reach = 1.6f,
+                TurnEnd = 12,
+                Hits = [new() { Start = 11, End = 18, Reach = 2, Height = 0.6f, Radius = 1.05f, Power = 13, Push = 4, Stun = 34 }]
+            }
+        ];
+
+    // Slow and wide. Held back, the swing builds up into a blow that shakes the ground.
+    private IEnumerable<MoveDefinition> Mallet()
+        =>
+        [
+            new()
+            {
+                Id = MoveId.Mallet1,
+                Name = "Mallet Swing",
+                Duration = 56,
+                Cancel = 36,
+                LungeStart = 6,
+                LungeEnd = 18,
+                LungeSpeed = 10,
+                Advance = 2.5f,
+                Reach = 1,
+                TurnEnd = 18,
+                Hits = [new() { Start = 18, End = 25, Reach = 1.2f, Radius = 1.6f, Power = 19, Push = 5, Stun = 42 }]
+            },
+            new()
+            {
+                Id = MoveId.Mallet2,
+                Name = "Backswing",
+                Duration = 64,
+                Cancel = 46,
+                IsFinisher = true,
+                LungeStart = 6,
+                LungeEnd = 20,
+                LungeSpeed = 10,
+                Advance = 2.5f,
+                Reach = 1,
+                TurnEnd = 20,
+                Hits = [new() { Start = 20, End = 28, Reach = 1.2f, Radius = 1.8f, Power = 25, Push = 9, Lift = 4, Stun = 50, Flags = HitFlags.Finisher }]
+            },
+            new()
+            {
+                Id = MoveId.MalletHalf,
+                Name = "Heavy Blow",
+                Duration = 50,
+                Cancel = 34,
+                IsFinisher = true,
+                LungeStart = 0,
+                LungeEnd = 8,
+                LungeSpeed = 12,
+                Advance = 4,
+                Reach = 1,
+                TurnEnd = 8,
+                Hits = [new() { Start = 8, End = 14, Reach = 1.3f, Height = 0.8f, Radius = 1.7f, Power = 33, Push = 8, Lift = 3, Stun = 46, Flags = HitFlags.Finisher }]
+            },
+            new()
+            {
+                Id = MoveId.MalletSmash,
+                Name = "Great Blow",
+                Duration = 62,
+                Cancel = 46,
+                IsFinisher = true,
+                LungeStart = 0,
+                LungeEnd = 9,
+                LungeSpeed = 16,
+                Advance = 6,
+                Reach = 1,
+                TurnEnd = 9,
+                Hits = [new() { Start = 9, End = 16, Reach = 1.4f, Height = 0.7f, Radius = 2.6f, Power = 60, Push = 11, Lift = 6, Stun = 60, Flags = HitFlags.Finisher | HitFlags.Launch }]
+            },
+            new()
+            {
+                Id = MoveId.MalletAir,
+                Name = "Falling Blow",
+                Duration = 46,
+                Cancel = 34,
+                IsAerial = true,
+                Hop = 1.2f,
+                LungeStart = 2,
+                LungeEnd = 14,
+                LungeSpeed = 9,
+                Advance = 2,
+                TurnEnd = 14,
+                Hits = [new() { Start = 14, End = 22, Reach = 1.1f, Height = 0.5f, Radius = 1.6f, Power = 19, Push = 5, Lift = -8, Stun = 44, Flags = HitFlags.Slam }]
+            }
+        ];
+
+    // What the things from the shelf remember. Each takes the shape of whatever tool is in the hand.
+    private IEnumerable<MoveDefinition> Skills()
+        =>
+        [
+            new()
+            {
+                Id = MoveId.Riposte,
+                Name = "Riposte",
+                Duration = 46,
+                Cancel = 30,
+                IsFinisher = true,
+                SafeTicks = 20,
+                LungeStart = 1,
+                LungeEnd = 10,
+                LungeSpeed = 20,
+                Advance = 5,
+                TurnEnd = 10,
+                Hits = [new() { Start = 8, End = 16, Reach = 1.4f, Radius = 1.8f, Power = 30, Push = 9, Lift = 4, Stun = 54, Flags = HitFlags.Finisher }]
+            },
+            new()
+            {
+                Id = MoveId.SpringUp,
+                Name = "Spring Up",
+                Duration = 44,
+                Cancel = 30,
+                IsFinisher = true,
+                SafeTicks = 26,
+                TurnEnd = 8,
+                Hits = [new() { Start = 6, End = 15, Reach = 0, Radius = 2.4f, Power = 22, Push = 8, Lift = 5, Stun = 48, Flags = HitFlags.Finisher | HitFlags.Around }]
             }
         ];
 }

@@ -66,6 +66,46 @@ internal sealed record EnemyAttackDefinition
     /// <summary>Whether it is only used once the enemy has lost half its health.</summary>
     public bool IsDesperate { get; init; }
 
+    /// <summary>The kind of enemy that spills out at <see cref="SpawnTick"/>, if any.</summary>
+    public EnemyKind? Spawns { get; init; }
+
+    /// <summary>How many spill out at once.</summary>
+    public int SpawnCount { get; init; } = 1;
+
+    /// <summary>How many of the kind may live at once. The attack is not chosen while there are as many, and never adds to them beyond it.</summary>
+    public int SpawnCap { get; init; } = 4;
+
+    /// <summary>The tick of the strike at which they spill out.</summary>
+    public int SpawnTick { get; init; }
+
+    /// <summary>The name of the attack that follows at once in place of a recovery, if any. One that is only meant to follow has a weight of zero.</summary>
+    public string? FollowedBy { get; init; }
+
+    /// <summary>How many of the ticks of a leap are spent hanging at its highest over the place it comes down on, or zero for a leap in one arc.</summary>
+    public int HangTicks { get; init; }
+
+    /// <summary>How many ticks a leap that hangs takes to come down.</summary>
+    public int FallTicks { get; init; } = 12;
+
     /// <summary>The length of the whole attack in ticks.</summary>
     public int Duration => Windup + Strike + Recover;
+
+    /// <summary>Gets where a leap is at one of its ticks.</summary>
+    /// <param name="time">The tick, counted from the start of the strike.</param>
+    /// <returns>How much of the way over the ground lies behind it, from zero to one, and how high it is.</returns>
+    public (float Along, float Height) Flight(int time)
+    {
+        float share = Math.Clamp((float)time / Math.Max(MoveTicks, 1), 0, 1);
+
+        if (HangTicks <= 0)
+        {
+            return (share, Arc * 4 * share * (1 - share));
+        }
+
+        int rise = MoveTicks - HangTicks - FallTicks;
+        float up = Math.Clamp((float)time / Math.Max(rise, 1), 0, 1);
+        float eased = up * up * (3 - (2 * up));
+        float down = Math.Clamp((float)(time - rise - HangTicks) / Math.Max(FallTicks, 1), 0, 1);
+        return (eased, Arc * eased * (1 - (down * down)));
+    }
 }

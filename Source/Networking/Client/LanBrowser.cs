@@ -55,7 +55,7 @@ internal sealed class LanBrowser(ITransport transport, int port, IReadOnlyList<I
         {
             if (ServerPacket.Parser.ParseFrom(datagram.Data.Span).Info is { } info)
             {
-                FoundGame game = new(datagram.From, NetConfig.Clean(info.Name, NetConfig.MaxTitle), (int)info.Players, (int)info.Capacity, (int)info.Round, info.Version == NetConfig.Version);
+                FoundGame game = new(datagram.From, NetConfig.Clean(info.Name, NetConfig.MaxTitle), (int)info.Players, (int)info.Capacity, (int)info.Round, info.Version == NetConfig.Version, info.Beat == 0 ? null : (StoryBeat)(info.Beat - 1));
 
                 // A host on this machine answers both the broadcast and the loopback question, and is listed once.
                 foreach (IPEndPoint same in games.Keys.Where(known => known.Port == datagram.From.Port && known.Address.Equals(IPAddress.Loopback) != datagram.From.Address.Equals(IPAddress.Loopback) && games[known].Game.Name == game.Name).ToArray())

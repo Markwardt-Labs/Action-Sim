@@ -14,6 +14,9 @@ internal sealed class CommandMenu(IGameContent content)
     /// <summary>The page that is open.</summary>
     public MenuPage Page { get; private set; }
 
+    /// <summary>Whether it is the menu of the story, where there is no magic and what heals is bread and jam.</summary>
+    public bool IsStory { get; set; }
+
     /// <summary>The chosen row.</summary>
     public int Cursor { get; private set; }
 
@@ -42,6 +45,11 @@ internal sealed class CommandMenu(IGameContent content)
 
                 break;
 
+            case MenuPage.Items when IsStory:
+                rows.Add(new CommandRow("Bread", $"x{player.Bread}", CommandCode.Bread, MenuPage.Root, IsAllowed(CommandCode.Bread)));
+                rows.Add(new CommandRow("Jam", $"x{player.Jam}", CommandCode.Jam, MenuPage.Root, IsAllowed(CommandCode.Jam)));
+                break;
+
             case MenuPage.Items:
                 rows.Add(new CommandRow("Tonic", $"x{player.Tonics}", CommandCode.Tonic, MenuPage.Root, IsAllowed(CommandCode.Tonic)));
                 rows.Add(new CommandRow("Ether", $"x{player.Ethers}", CommandCode.Ether, MenuPage.Root, IsAllowed(CommandCode.Ether)));
@@ -57,7 +65,14 @@ internal sealed class CommandMenu(IGameContent content)
                 break;
 
             default:
-                rows.Add(new CommandRow("Attack", "", CommandCode.None, MenuPage.Root, true));
+                rows.Add(new CommandRow("Attack", "", CommandCode.None, MenuPage.Root, !IsStory || player.Weapon != WeaponId.Bare));
+
+                if (IsStory)
+                {
+                    rows.Add(new CommandRow("Items", "", CommandCode.None, MenuPage.Items, player.Bread + player.Jam > 0));
+                    break;
+                }
+
                 rows.Add(new CommandRow("Magic", "", CommandCode.None, MenuPage.Magic, form.CanCast && !player.IsCharging));
                 rows.Add(new CommandRow("Items", "", CommandCode.None, MenuPage.Items, player.Tonics + player.Ethers > 0));
                 rows.Add(player.Form == FormId.Base
@@ -134,14 +149,17 @@ internal sealed class CommandMenu(IGameContent content)
     {
         FormDefinition form = content.Forms[state.Form];
 
-        if (content.Spells.Find((SpellId)(int)code) is { } spell)
+        if (!IsStory && content.Spells.Find((SpellId)(int)code) is { } spell)
         {
             return form.CanCast && !state.IsCharging && state.Magic > 0 && state.Magic >= CostOf(spell, form);
         }
 
         return code switch
         {
-            CommandCode.Tonic => state.Tonics > 0 && state.Health < Tuning.MaxHealth,
+            CommandCode.Bread => IsStory && state.Bread > 0 && state.Health < state.MaxHealth,
+            CommandCode.Jam => IsStory && state.Jam > 0 && state.Health < state.MaxHealth,
+            _ when IsStory => false,
+            CommandCode.Tonic => state.Tonics > 0 && state.Health < state.MaxHealth,
             CommandCode.Ether => state.Ethers > 0 && (state.Magic < Tuning.MaxMagic || state.IsCharging),
             CommandCode.Ember => state.Form == FormId.Base && state.Surge >= content.Forms[FormId.Ember].Cost,
             CommandCode.Tide => state.Form == FormId.Base && state.Surge >= content.Forms[FormId.Tide].Cost,

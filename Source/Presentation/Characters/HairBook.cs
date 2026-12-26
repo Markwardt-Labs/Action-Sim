@@ -29,7 +29,13 @@ internal sealed class HairBook
             new("Bow", [new("Bow", Dye.Crimson)], Bow),
             new("Knight helm", [new("Helm", Dye.Silver), new("Trim", Dye.Gold), new("Plume", Dye.Crimson)], KnightHelm),
             new("Horned helm", [new("Helm", Dye.Slate), new("Horns", Dye.Cream), new("Rim", Dye.Gold)], HornedHelm),
-            new("Winged helm", [new("Helm", Dye.White), new("Wings", Dye.Gold), new("Gem", Dye.Azure)], WingedHelm)
+            new("Winged helm", [new("Helm", Dye.White), new("Wings", Dye.Gold), new("Gem", Dye.Azure)], WingedHelm),
+            new("Oilskin hat", [new("Hat", Dye.Ochre), new("Lining", Dye.Brown)], OilskinHat),
+            new("Stationmaster's cap", [new("Cap", Dye.Navy), new("Band", Dye.Charcoal), new("Badge", Dye.Tan)], StationmastersCap),
+            new("Headscarf", [new("Cloth", Dye.Oat), new("Pattern", Dye.Rust)], Headscarf),
+            new("Flat cap", [new("Cloth", Dye.Moss), new("Button", Dye.Brown)], FlatCap),
+            new("Straw hat", [new("Straw", Dye.Oat), new("Band", Dye.Slate)], StrawHat),
+            new("Mask", [new("Mask", Dye.White), new("Hood", Dye.Charcoal), new("Mark", Dye.Cyan)], Mask) { IsOffered = false }
         ];
 
     private readonly int[] sides = [1, -1];
@@ -540,6 +546,243 @@ internal sealed class HairBook
                 feather.Seam(0, [new(0, 0.1f), new(0, 0.95f)], false, 0.7f).Seam(0.5f, [new(0, 0.1f), new(0, 0.95f)], false, 0.7f);
             }
         }
+    }
+
+    // A hat against the rain: a crown in panels, a brim that is turned up over the face and falls long over the neck, and two ties.
+    private void OilskinHat(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Paint hat = fit.Trim(0) with { Gloss = 0.28f };
+        Paint seam = hat.Lit(-0.42f);
+        Profile edge = new((0, 0.75f), (0.12f, 0.73f), (0.26f, 0.63f), (0.5f, 0.52f));
+        hair.Press(edge, 0.016f);
+        Under(hair);
+        Fringe(hair, [new(-0.12f, 0.46f, 0.74f, -0.02f), new(-0.07f, 0.55f, 0.76f, -0.01f, 0.003f), new(-0.02f, 0.5f, 0.77f), new(0.03f, 0.57f, 0.77f, 0.01f, 0.003f), new(0.078f, 0.51f, 0.76f, 0.02f), new(0.124f, 0.44f, 0.74f, 0.02f)], 0.018f);
+        Sheet crown = hair.Cover(hat, 0.032f, edge, 0.01f, 0.018f);
+
+        foreach (float turn in new[] { 0, 0.17f, 0.33f, 0.5f, 0.67f, 0.83f })
+        {
+            crown.Seam(turn, [new(0, 0), new(0, 1)], false, 0.9f).Dab(0.3f, turn + 0.085f, new Vector2(0, 0.55f), new Vector2(0.018f, 0.24f));
+        }
+
+        Sheet brim = hair.Brim(hat, fit.Trim(1), edge, 0.03f, new Profile((0, 0.042f), (0.12f, 0.046f), (0.25f, 0.06f), (0.38f, 0.105f), (0.5f, 0.13f)), new Profile((0, -0.026f), (0.1f, -0.012f), (0.22f, 0.02f), (0.36f, 0.062f), (0.5f, 0.088f)));
+        brim.Ring(0.36f, 0.55f).Ring(0.6f, 0.55f).Ring(0.82f, 0.55f).Trim(seam, 0.007f, Edges.End);
+        hair.Ball(fit.Body.Skull(0, 1, 0.05f), new Vector3(0.012f, 0.007f, 0.012f), seam);
+
+        foreach (int side in sides)
+        {
+            Vector3 root = fit.Body.Skull(side * 0.24f, 0.56f, 0.026f);
+            Vector3 end = root + new Vector3(side * 0.016f, -0.115f, 0.022f);
+            hair.Strand([root, root.Lerp(end, 0.5f) + new Vector3(side * 0.01f, 0, 0.004f), end], 0.02f, 0.3f, new Vector3(side, 0, 0), hair.Chain(root, end, 0.4f), fit.Trim(1), 0.8f);
+        }
+    }
+
+    // A round uniform cap: a straight band, a crown that spreads out above it, a polished visor under a cord and a small wheel for a badge.
+    private void StationmastersCap(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Paint cloth = fit.Trim(0).Toned(0.72f);
+        Paint band = fit.Trim(1);
+        Paint badge = fit.Trim(2) with { Gloss = 0.35f };
+        Paint polish = fit.Dark with { Gloss = 0.45f };
+        Vector3 middle = hair.Brow + new Vector3(0, 0.018f, -0.002f);
+        hair.Press(new Profile((0, 0.76f), (0.25f, 0.71f), (0.5f, 0.66f)), 0.014f);
+        Under(hair);
+        Fringe(hair, [new(-0.124f, 0.5f, 0.74f, -0.02f), new(-0.078f, 0.6f, 0.76f, -0.02f, 0.003f), new(-0.03f, 0.62f, 0.76f, -0.01f), new(0.02f, 0.59f, 0.76f, 0.01f, 0.003f), new(0.07f, 0.62f, 0.76f, 0.02f), new(0.122f, 0.5f, 0.74f, 0.02f)], 0.014f);
+        Sheet crown = hair.Turned(cloth, 0.12f, [(0.03f, 0.111f, 0.121f), (0.044f, 0.116f, 0.127f), (0.074f, 0.143f, 0.155f), (0.086f, 0.146f, 0.158f), (0.095f, 0.137f, 0.149f), (0.099f, 0.07f, 0.076f), (0.1f, 0, 0)], middle: middle);
+        crown.Ring(0.49f, 0.9f).Ring(0.53f, 0.4f).Light((_, along, _) => (-0.35f * Mathf.SmoothStep(0.3f, 0.05f, along)) + (0.2f * MathF.Exp(-MathF.Pow((along - 0.42f) / 0.08f, 2))));
+
+        foreach (float turn in new[] { 0.25f, 0.5f, 0.75f, 0 })
+        {
+            crown.Seam(turn, [new(0, 0.08f), new(0, 0.5f)], false, 0.6f);
+        }
+
+        hair.Turned(band, 0.12f, [(-0.014f, 0.112f, 0.122f), (0.034f, 0.113f, 0.123f)], 0.008f, middle: middle).Ring(0.14f, 0.6f).Ring(0.86f, 0.6f).Light((across, _, _) => 0.08f * MathF.Sin(across * MathF.Tau / 0.008f));
+        Sheet visor = hair.Turned(polish, 0.02f, [(0, 0.11f, 0.119f), (-0.012f, 0.119f, 0.15f), (-0.034f, 0.112f, 0.186f)], 0.007f, span: (-0.18f, 0.18f), middle: middle + new Vector3(0, -0.004f, 0.004f));
+        visor.Trim(polish.Lit(0.4f), 0.005f, Edges.End).Dab(0.8f, 0, new Vector2(-0.03f, 0.55f), new Vector2(0.03f, 0.3f)).Dab(0.4f, 0, new Vector2(0.05f, 0.45f), new Vector2(0.02f, 0.25f));
+        Sheet cord = hair.Turned(badge, 0.12f, [(-0.01f, 0.114f, 0.125f), (0.0f, 0.117f, 0.129f)], 0.006f, span: (-0.2f, 0.2f), middle: middle);
+        cord.Light((across, _, _) => 0.4f * MathF.Sin(across * MathF.Tau / 0.009f));
+
+        foreach (int side in sides)
+        {
+            hair.Ball(middle + new Vector3(side * 0.113f, -0.018f, 0.036f), new Vector3(0.006f, 0.009f, 0.009f), badge);
+        }
+
+        // The wheel: a rim, a hub and spokes painted onto the disk between them.
+        Vector3 wheel = middle + new Vector3(0, 0.028f, 0.129f);
+        Vector3 facing = new Vector3(0, 0.1f, 1).Normalized();
+        hair.Lens(band.Lit(-0.3f), wheel - (facing * 0.004f), facing, 0.017f).Cover(badge, (_, along, turn) => 0.0014f - ((1 - along) * 0.017f * MathF.Abs(MathF.Sin(turn * MathF.Tau * 3)) / 3));
+        hair.Rim(badge, wheel, facing, 0.0215f, 0.0145f);
+        hair.Ball(wheel + (facing * 0.007f), new Vector3(0.005f, 0.005f, 0.005f), badge);
+    }
+
+    // A cloth tied at the nape over hair that is pinned up, folded back over the brow, with a printed border.
+    private void Headscarf(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Paint cloth = fit.Trim(0);
+        Paint pattern = fit.Trim(1);
+        Profile edge = new((0, 0.79f), (0.1f, 0.77f), (0.17f, 0.66f), (0.24f, 0.46f), (0.3f, 0.3f), (0.38f, 0.2f), (0.5f, 0.18f));
+        hair.Press(edge, 0.014f);
+        hair.Scalp(0.014f);
+        Fringe(hair, [new(-0.14f, 0.42f, 0.74f, -0.03f), new(-0.096f, 0.54f, 0.78f, -0.03f, 0.003f), new(-0.048f, 0.62f, 0.79f, -0.02f), new(0.1f, 0.54f, 0.78f, 0.04f, 0.003f), new(0.052f, 0.62f, 0.79f, 0.03f), new(0.142f, 0.42f, 0.74f, 0.03f)], 0.02f);
+
+        foreach (int side in sides)
+        {
+            hair.Lock(0.026f, (side * 0.18f, 0.64f, 0.012f), (side * 0.198f, 0.44f, 0.022f), (side * 0.19f, 0.26f, 0.016f));
+        }
+
+        Physique body = fit.Body;
+        Limb cover = new(
+            (along, turn, ease) =>
+            {
+                float around = MathF.Abs(turn - MathF.Round(turn));
+                float height = Mathf.Lerp(edge[around], 1, MathF.Pow(along, 0.92f));
+                float knot = MathF.Exp(-MathF.Pow((around - 0.5f) / 0.13f, 2)) * MathF.Exp(-MathF.Pow((height - 0.42f) / 0.17f, 2));
+                return body.Skull(turn, height, 0.026f + (0.006f * MathF.Pow(along, 1.5f)) + (0.05f * knot) + ease);
+            },
+            (_, _) => Bind.To(BodyBone.Head));
+        Sheet sheet = fit.Sculpt.Wrap(new Shell(cover, 0, 0.9999f, 20, 44, cloth) { Thickness = 0.009f, Lining = cloth.Lit(-0.7f) });
+
+        for (int row = 0; row < 7; row++)
+        {
+            for (int spot = 0; spot < 18; spot++)
+            {
+                sheet.Stud(pattern, (spot + (row % 2 * 0.5f)) / 18f, new Vector2(0, 0.24f + (row * 0.1f)), 0.0042f);
+            }
+        }
+
+        sheet.Light((_, along, _) => (0.12f * MathF.Exp(-MathF.Pow((along - 0.62f) / 0.24f, 2))) - (0.3f * MathF.Exp(-MathF.Pow(along / 0.05f, 2))));
+
+        foreach (int side in sides)
+        {
+            foreach ((float from, float to, float strength) in new[] { (0.05f, 0.34f, 0.5f), (0.03f, 0.2f, -0.45f), (0.06f, 0.5f, -0.4f), (0.05f, 0.62f, 0.35f) })
+            {
+                sheet.Crease(0.5f, new Vector2(side * 0.02f, from), new Vector2(side * (0.16f - (to * 0.1f)), to), 0.012f, side * strength, side * 0.012f);
+            }
+        }
+
+        // The fold over the brow runs on behind the ears to the knot.
+        Vector3 Along(float share)
+        {
+            float turn = share - 0.5f;
+            return body.Skull(turn, edge[MathF.Abs(turn)] + 0.02f, 0.03f);
+        }
+
+        Limb roll = Limb.Path(Along, share => 0.0145f - (0.005f * MathF.Pow(MathF.Abs((2 * share) - 1), 2)), _ => Bind.To(BodyBone.Head), Vector3.Up);
+        fit.Sculpt.Wrap(new Shell(roll, 0, 1, 40, 10, pattern) { IsClosedAtStart = true, IsClosedAtEnd = true }).Light((_, along, turn) => (0.3f * MathF.Sin((along * 130) + (turn * MathF.Tau))) - (0.3f * Mathf.SmoothStep(0.2f, 0.45f, MathF.Abs(turn))));
+        Vector3 tied = hair.Clear(body.Skull(0.5f, 0.2f, 0.036f));
+        hair.Ball(tied, new Vector3(0.024f, 0.018f, 0.018f), pattern);
+
+        foreach (int side in sides)
+        {
+            Vector3[] tail = [tied, tied + new Vector3(side * 0.034f, -0.01f, -0.03f), tied + new Vector3(side * 0.05f, -0.06f, -0.05f), tied + new Vector3(side * 0.06f, side > 0 ? -0.115f : -0.09f, -0.052f)];
+            hair.Strand([.. tail.Select(at => hair.Clear(at) + new Vector3(0, 0, at == tied ? 0 : -0.008f))], 0.046f, 0.16f, Vector3.Forward, null, pattern, 0.8f);
+        }
+    }
+
+    // A low cap of tweed, wide at the sides, that is drawn down to a short brim in front.
+    private void FlatCap(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Paint cloth = fit.Trim(0);
+        Vector3 middle = hair.Brow + new Vector3(0, 0.024f, 0.002f);
+        hair.Press(new Profile((0, 0.76f), (0.25f, 0.73f), (0.5f, 0.69f)), 0.014f);
+        Under(hair);
+        Fringe(hair, [new(-0.12f, 0.5f, 0.74f, -0.02f), new(-0.072f, 0.57f, 0.76f, -0.02f, 0.003f), new(-0.024f, 0.52f, 0.76f, -0.01f), new(0.026f, 0.59f, 0.76f, 0.01f, 0.003f), new(0.076f, 0.53f, 0.76f, 0.02f), new(0.124f, 0.46f, 0.74f, 0.02f)], 0.016f);
+        Sheet cap = hair.Turned(cloth, 0.05f, [(-0.014f, 0.112f, 0.122f), (0.004f, 0.129f, 0.14f), (0.024f, 0.139f, 0.152f), (0.046f, 0.133f, 0.146f), (0.066f, 0.1f, 0.112f), (0.078f, 0.05f, 0.056f), (0.081f, 0, 0)], middle: middle);
+        cap.Light((across, along, _) => 0.16f * MathF.Sin(((MathF.Abs(Mathf.PosMod(across, 0.036f) - 0.018f) / 0.0065f) + (along * cap.Pace / 0.0065f)) * MathF.PI));
+
+        foreach (float turn in new[] { 0, 0.125f, 0.25f, 0.375f, 0.5f, 0.625f, 0.75f, 0.875f })
+        {
+            cap.Seam(turn, [new(0, 0.12f), new(0, 1)], false, 0.8f);
+        }
+
+        cap.Light((_, along, _) => (0.16f * MathF.Exp(-MathF.Pow((along - 0.5f) / 0.16f, 2))) - (0.4f * Mathf.SmoothStep(0.2f, 0, along))).Rumple(0.25f, new Vector2(0, 0.35f), new Vector2(0.05f, 0.1f), 3, 0.09f, 0.4f, 0.4f).Rumple(0.75f, new Vector2(0, 0.35f), new Vector2(0.05f, 0.1f), 3, 0.09f, -0.4f, 0.4f);
+        Sheet brim = hair.Turned(cloth.Lit(-0.1f), -0.06f, [(0.012f, 0.112f, 0.13f), (0.004f, 0.12f, 0.166f), (-0.012f, 0.11f, 0.186f)], 0.009f, span: (-0.17f, 0.17f), middle: middle + new Vector3(0, -0.012f, 0.004f));
+        brim.Ring(0.7f, 0.5f).Ring(0.85f, 0.5f).Trim(cloth.Lit(-0.35f), 0.005f, Edges.End);
+        hair.Ball(middle + (new Basis(Vector3.Right, -0.05f) * new Vector3(0, 0.082f * hair.Size, 0)), new Vector3(0.012f, 0.007f, 0.012f), fit.Trim(1));
+    }
+
+    // A hat for the garden, plaited of straw that comes loose at the rim, with a flat crown and a strip of cloth around it.
+    private void StrawHat(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Paint straw = fit.Trim(0);
+        Vector3 middle = hair.Brow + new Vector3(0, 0.026f, -0.002f);
+        hair.Press(new Profile((0, 0.76f), (0.25f, 0.73f), (0.5f, 0.68f)), 0.014f);
+        Under(hair);
+        Fringe(hair, [new(-0.118f, 0.48f, 0.74f, -0.02f), new(-0.07f, 0.56f, 0.76f, -0.01f, 0.003f), new(-0.022f, 0.51f, 0.76f), new(0.026f, 0.58f, 0.76f, 0.01f, 0.003f), new(0.074f, 0.52f, 0.76f, 0.02f), new(0.12f, 0.46f, 0.74f, 0.02f)], 0.018f);
+        (float Height, float Wide, float Deep)[] rings = [(-0.05f, 0.232f, 0.24f), (-0.034f, 0.215f, 0.222f), (-0.012f, 0.17f, 0.178f), (0.002f, 0.13f, 0.139f), (0.012f, 0.114f, 0.123f), (0.05f, 0.11f, 0.119f), (0.078f, 0.103f, 0.111f), (0.088f, 0.086f, 0.094f), (0.09f, 0.04f, 0.045f), (0.09f, 0, 0)];
+        Sheet hat = hair.Turned(straw, 0.1f, rings, 0.008f, straw.Lit(-0.55f), middle: middle, roll: 0.05f);
+
+        // Plaits run around the hat one beside the other, each with its straws aslant.
+        hat.Light((across, along, _) =>
+        {
+            float row = along * hat.Pace / 0.011f;
+            float within = row - MathF.Floor(row);
+            float slant = MathF.Floor(row) % 2 == 0 ? within : 1 - within;
+            return (0.3f * MathF.Sin(MathF.PI * within)) - 0.16f + (0.2f * MathF.Sin(((across / 0.009f) + slant) * MathF.Tau));
+        });
+        hat.Dab(-0.3f, 0.3f, new Vector2(0, 0.12f), new Vector2(0.05f, 0.07f)).Dab(-0.25f, 0.82f, new Vector2(0, 0.2f), new Vector2(0.06f, 0.06f));
+        hair.Turned(fit.Trim(1), 0.1f, [(0.01f, 0.122f, 0.131f), (0.04f, 0.117f, 0.126f)], 0.007f, middle: middle, roll: 0.05f).Crease(0, new Vector2(-0.14f, 0.3f), new Vector2(0.14f, 0.6f), 0.008f, 0.45f).Crease(0.4f, new Vector2(-0.14f, 0.6f), new Vector2(0.14f, 0.4f), 0.008f, 0.45f).Crease(0.75f, new Vector2(-0.12f, 0.4f), new Vector2(0.12f, 0.6f), 0.008f, -0.4f);
+        Basis lean = new Basis(Vector3.Back, 0.05f) * new Basis(Vector3.Right, -0.1f);
+
+        for (int loose = 0; loose < 15; loose++)
+        {
+            float angle = ((loose * 0.0667f) + (0.02f * MathF.Sin(loose * 7.3f))) * MathF.Tau;
+            Vector3 root = middle + (lean * (hair.Size * new Vector3(MathF.Sin(angle) * 0.226f, -0.0475f, MathF.Cos(angle) * 0.234f)));
+            Vector3 way = lean * new Vector3(MathF.Sin(angle + (0.5f * MathF.Sin(loose * 3.1f))), -0.25f + (0.2f * MathF.Sin(loose * 5.7f)), MathF.Cos(angle + (0.5f * MathF.Sin(loose * 3.1f))));
+            hair.Horn(straw.Lit(-0.1f), [root, root + (way * 0.012f), root + (way * (0.022f + (0.009f * MathF.Sin(loose * 2.3f))))], 0.006f, 0.6f, Vector3.Up);
+        }
+    }
+
+    // A smooth pale mask without a mouth under a deep hood: two narrow openings for the eyes, and one line that runs down past the left one.
+    private void Mask(Hairdresser hair)
+    {
+        Fitting fit = hair.Fit;
+        Physique body = fit.Body;
+        Paint pale = fit.Trim(0) with { Gloss = 0.22f };
+        Paint hood = fit.Trim(1);
+        Paint mark = fit.Trim(2) with { Glow = 0.15f };
+        Paint hollow = new(new Color(0.05f, 0.05f, 0.08f));
+        hair.Press(new Profile((0, 0.4f), (0.5f, 0.1f)), 0.012f);
+        hair.Scalp(0.01f);
+        Profile wide = new((0, 0.13f), (0.06f, 0.17f), (0.25f, 0.21f), (0.6f, 0.215f), (0.85f, 0.18f), (0.95f, 0.13f));
+
+        // It is rounder than the face beneath it, with a soft ridge where the nose is.
+        float Off(float along, float turn)
+            => 0.026f + (0.009f * MathF.Exp(-MathF.Pow(turn / 0.045f, 2)) * MathF.Exp(-MathF.Pow((along - 0.34f) / 0.2f, 2)));
+        Limb face = new((along, turn, ease) => body.Skull(turn, along, Off(along, turn) + ease), (_, _) => Bind.To(BodyBone.Head));
+        Sheet mask = fit.Sculpt.Wrap(new Shell(face, 0.006f, 0.93f, 28, 30, pale) { Span = along => (-wide[along], wide[along]), Thickness = 0.01f, Lining = hollow, Fineness = 1.7f });
+        mask.Light((_, along, turn) => (0.16f * MathF.Exp(-MathF.Pow((turn + 0.012f) / 0.016f, 2)) * MathF.Exp(-MathF.Pow((along - 0.36f) / 0.14f, 2))) - (0.2f * MathF.Exp(-MathF.Pow((turn - 0.022f) / 0.016f, 2)) * MathF.Exp(-MathF.Pow((along - 0.3f) / 0.13f, 2))) - (0.45f * Mathf.SmoothStep(0.1f, 0.2f, MathF.Abs(turn))) - (0.3f * Mathf.SmoothStep(0.62f, 0.86f, along)) - (0.25f * Mathf.SmoothStep(0.12f, 0, along)));
+        float eye = body.Face.Eye.Y / body.HeadHeight;
+
+        foreach (int side in sides)
+        {
+            // Each opening is a long narrow leaf that rises a little toward the temple.
+            float Inside(float across, float along)
+            {
+                float share = ((side * across) - 0.022f) / 0.05f;
+                float half = share is < 0 or > 1 ? -0.002f : 0.0074f * MathF.Pow(MathF.Sin(MathF.PI * MathF.Pow(share, 0.8f)), 0.7f);
+                return half - MathF.Abs(((along - eye) * mask.Pace) - (0.16f * ((side * across) - 0.045f)));
+            }
+
+            mask.Light((across, along, _) => (0.4f * MathF.Exp(-MathF.Pow((Inside(across, along) + 0.0055f) / 0.0035f, 2))) - (0.5f * MathF.Exp(-MathF.Pow((Inside(across, along) + 0.0012f) / 0.0018f, 2))), 0, (-0.1f, 0.1f), (eye - 0.12f, eye + 0.12f));
+            mask.Cover(hollow, (across, along, _) => Inside(across, along), 0.0008f, 0, (-0.1f, 0.1f), (eye - 0.1f, eye + 0.1f));
+        }
+
+        mask.Line(mark, 0, 0.0055f, [new(0.03f, 0.92f), new(0.043f, 0.66f), new(0.083f, 0.47f), new(0.07f, 0.22f), new(0.026f, 0.02f)], true, 0.35f).Stud(mark, 0, new Vector2(0.012f, 0.72f), 0.0036f).Stud(mark, 0, new Vector2(0.014f, 0.67f), 0.0026f);
+        mask.Trim(pale.Lit(-0.3f), 0.004f, Edges.All);
+        Sheet cowl = hair.Cowl(hood, hood.Lit(-0.75f), new Profile((0, 0.87f), (0.09f, 0.83f), (0.15f, 0.66f), (0.185f, 0.36f), (0.21f, 0.05f), (0.25f, -0.14f), (0.34f, -0.24f), (0.5f, -0.28f)), 0.04f, 0.045f);
+        cowl.Trim(hood.Lit(0.25f), 0.014f, Edges.Start).Trim(mark.Toned(0.75f), 0.004f, Edges.Start);
+
+        foreach ((float turn, float strength) in new[] { (0.2f, 0.4f), (0.27f, -0.4f), (0.36f, 0.4f), (0.45f, -0.35f), (0.55f, 0.35f), (0.64f, -0.4f), (0.73f, 0.4f), (0.8f, -0.4f) })
+        {
+            cowl.Crease(turn, new Vector2(0, 0), new Vector2(0.03f * MathF.Sign(turn - 0.5f), 0.55f), 0.016f, strength, 0.01f);
+        }
+
+        cowl.Seam(0.5f, [new(0, 0), new(0, 1)], false, 0.6f);
     }
 
     // Broad tufts in layers from the nape upward, each layer over the roots of the one below.

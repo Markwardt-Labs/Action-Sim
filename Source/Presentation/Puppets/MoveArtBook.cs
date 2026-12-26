@@ -8,8 +8,14 @@ internal interface IMoveArtBook
 
     /// <summary>Gets how a move is shown.</summary>
     /// <param name="move">The move.</param>
+    /// <param name="weapon">What the hero holds, for the moves that every tool has its own way with.</param>
     /// <returns>Its animations, or a plain slash for a move nobody drew.</returns>
-    MoveArt Find(MoveId move);
+    MoveArt Find(MoveId move, WeaponId weapon = WeaponId.Blade);
+
+    /// <summary>Gets how a tool that takes both hands is held apart from the moves.</summary>
+    /// <param name="weapon">The tool.</param>
+    /// <returns>Its holds, or null for whatever one hand is enough for.</returns>
+    ToolArt? Tool(WeaponId weapon);
 }
 
 /// <inheritdoc cref="IMoveArtBook" />
@@ -108,13 +114,18 @@ internal sealed class MoveArtBook : IMoveArtBook
     private readonly LegPose tucked = new(90, 118, 20, 10);
     private readonly Dictionary<MoveId, MoveArt> arts;
     private readonly MoveArt fallback;
+    private readonly ToolArtBook tools = new();
 
     /// <inheritdoc />
     public Flight Hover { get; }
 
     /// <inheritdoc />
-    public MoveArt Find(MoveId move)
-        => arts.GetValueOrDefault(move, fallback);
+    public MoveArt Find(MoveId move, WeaponId weapon = WeaponId.Blade)
+        => arts.TryGetValue(move, out MoveArt? art) ? art : tools.Find(move, weapon) ?? fallback;
+
+    /// <inheritdoc />
+    public ToolArt? Tool(WeaponId weapon)
+        => tools.Tool(weapon);
 
     private MoveArt Art(ClipStep[] steps, params Twirl[] twirls)
         => new(steps, twirls);

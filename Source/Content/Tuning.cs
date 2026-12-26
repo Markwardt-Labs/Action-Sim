@@ -170,4 +170,58 @@ internal static class Tuning
 
     /// <summary>The most players in a match.</summary>
     public static readonly int MaxPlayers = 4;
+
+    /// <summary>The health a hero of the story starts with.</summary>
+    public static readonly int StoryHealth = 60;
+
+    /// <summary>The most players in a party of the story.</summary>
+    public static readonly int PartySize = 3;
+
+    /// <summary>The factor on running and jumping while carrying something in both arms.</summary>
+    public static readonly float CarryPace = 0.74f;
+
+    /// <summary>The factor on running while a blow is held back.</summary>
+    public static readonly float ChargePace = 0.35f;
+
+    /// <summary>The ticks a blow can be held back beyond the point where it is built up in full.</summary>
+    public static readonly int ChargeHeldTicks = 150;
+
+    /// <summary>The hundredths of full health that bread gives back.</summary>
+    public static readonly int BreadShare = 40;
+
+    /// <summary>The hundredths of full health that jam gives back.</summary>
+    public static readonly int JamShare = 70;
+
+    /// <summary>The ticks of a roll in which nothing touches a hero.</summary>
+    public static readonly int RollSafeTicks = 20;
+
+    /// <summary>The factor on the speed of a roll against that of a side step.</summary>
+    public static readonly float RollPace = 1.35f;
+
+    /// <summary>The health a baker's button adds.</summary>
+    public static readonly int ButtonHealth = 15;
+
+    /// <summary>The echo energy a hero takes in when the Magpie sheds it.</summary>
+    public static readonly int MythGift = 100;
+
+    /// <summary>The ticks a knot of net twine adds to a block.</summary>
+    public static readonly int KnotTicks = 12;
+
+    /// <summary>The hundredths of the usual health that food gives with a cork float.</summary>
+    public static readonly int FloatShare = 150;
+
+    /// <summary>The factor on damage a bent nail gives.</summary>
+    public static readonly float NailPower = 1.15f;
+
+    /// <summary>The factor on the speed of a side step a heron's feather gives.</summary>
+    public static readonly float FeatherPace = 1.25f;
+
+    /// <summary>The factor on damage taken a chip of lamp glass gives.</summary>
+    public static readonly float ChipHarm = 0.85f;
+
+    /// <summary>How close somebody has to stay to raise a fallen friend.</summary>
+    public static readonly float RaiseReach = 2.2f;
+
+    /// <summary>The ticks it takes to raise a fallen friend.</summary>
+    public static readonly int RaiseTicks = 150;
 }

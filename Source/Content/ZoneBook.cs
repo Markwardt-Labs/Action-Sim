@@ -73,6 +73,27 @@ internal sealed class ZoneBook
             Duration = 24,
             FirstHit = 1,
             Hit = new() { Start = 0, End = 0, Reach = 0, Radius = 5.5f, Power = 32, Push = 8, Lift = 8, Stun = 50, Flags = HitFlags.Magic | HitFlags.Launch | HitFlags.Around }
+        },
+        new()
+        {
+            Kind = ZoneKind.TollWave,
+            Duration = 60,
+            WaveSpeed = 7.5f,
+            Hit = new() { Start = 0, End = 0, Reach = 0, Radius = 0.35f, Power = 6, Push = 5, Lift = 5, Stun = 20, Flags = HitFlags.Tumble }
+        },
+        new()
+        {
+            Kind = ZoneKind.ShineWave,
+            Duration = 54,
+            WaveSpeed = 9,
+            Hit = new() { Start = 0, End = 0, Reach = 0, Radius = 0.35f, Power = 8, Push = 6, Lift = 6, Stun = 20, Flags = HitFlags.Tumble }
+        },
+        new()
+        {
+            Kind = ZoneKind.WingBurst,
+            Duration = 24,
+            FirstHit = 5,
+            Hit = new() { Start = 0, End = 0, Reach = 0, Radius = 4.2f, Power = 5, Push = 11, Lift = 6, Stun = 22, Flags = HitFlags.Tumble | HitFlags.Unblockable | HitFlags.Around }
         }
     ];
 

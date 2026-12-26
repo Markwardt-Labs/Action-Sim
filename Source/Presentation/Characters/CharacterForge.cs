@@ -13,11 +13,11 @@ internal interface ICharacterForge
 internal sealed class CharacterForge(IClipLibrary clips, IWardrobe wardrobe) : ICharacterForge
 {
     private readonly Dictionary<Appearance, CharacterModel> models = [];
-    private readonly Queue<Appearance> made = [];
+    private readonly List<Appearance> asked = [];
     private readonly FacePainter painter = new();
     private readonly MeasureBook measures = new();
     private readonly float takesOn = 0.3f;
-    private readonly int kept = 12;
+    private readonly int kept = 24;
     private Physique? man;
     private Physique? woman;
 
@@ -29,12 +29,16 @@ internal sealed class CharacterForge(IClipLibrary clips, IWardrobe wardrobe) : I
             Physique body = look[LookPart.Body] % 2 == 1 ? woman ??= new Physique(clips.Rig, measures.Woman, true) : man ??= new Physique(clips.Rig, measures.Man);
             model = new CharacterModel(() => Build(look, body));
             models.Add(look, model);
-            made.Enqueue(look);
+        }
 
-            if (made.Count > kept)
-            {
-                models.Remove(made.Dequeue());
-            }
+        asked.Remove(look);
+        asked.Add(look);
+
+        // One that is still being built is never let go: whoever waits for it would only order it again, and a crowd would wait forever.
+        if (asked.Count > kept && asked.Find(old => old != look && models[old].IsReady) is { } forgotten)
+        {
+            asked.Remove(forgotten);
+            models.Remove(forgotten);
         }
 
         return model;

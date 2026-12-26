@@ -29,7 +29,7 @@ internal sealed class ActionWatcher(World world)
                     break;
 
                 case PlayerAction.Transform when time == Tuning.TransformTick:
-                    world.SpawnZone(ZoneKind.SurgeBurst, Heading.Flat(state.Position), player.Id, false);
+                    world.SpawnZone(ZoneKind.SurgeBurst, world.Foot(state.Position), player.Id, false);
                     world.Emit(GameEventKind.Transformed, player.Id, value: state.Param, position: state.Center);
                     break;
             }
@@ -81,15 +81,15 @@ internal sealed class ActionWatcher(World world)
 
         ZoneDefinition definition = world.Content.Zones[kind];
         Vector3 place = definition.FollowsOwner ? state.Position
-            : spell.AtTarget && target is { } struck ? Heading.Flat(struck)
-            : target is { } near && Heading.FlatDistance(state.Position, near) <= pullReach ? Heading.Flat(state.Position.Lerp(near, 0.6f))
-            : Heading.Flat(state.Position + (forward * spell.Ahead));
+            : spell.AtTarget && target is { } struck ? world.Foot(struck)
+            : target is { } near && Heading.FlatDistance(state.Position, near) <= pullReach ? world.Foot(state.Position.Lerp(near, 0.6f))
+            : world.Foot(state.Position + (forward * spell.Ahead));
         world.SpawnZone(kind, place, player.Id, false, strength);
 
         if (definition.Heal > 0)
         {
-            int amount = (int)MathF.Round(Tuning.MaxHealth * definition.Heal * strength);
-            state.Health = Math.Min(Tuning.MaxHealth, state.Health + amount);
+            int amount = (int)MathF.Round(state.MaxHealth * definition.Heal * strength);
+            state.Health = Math.Min(state.MaxHealth, state.Health + amount);
             world.Emit(GameEventKind.Healed, player.Id, player.Id, amount, position: state.Center);
         }
     }

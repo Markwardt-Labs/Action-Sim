@@ -18,19 +18,35 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
             return;
         }
 
+        // In the story there is no gauge until something hurts, and none while the camera goes its own way.
+        StoryState? story = Hud.World.Story;
+
+        if (story is not null && (!story.Signs.HasFlag(Signs.Gauges) || story.Shot != ShotId.None || self.Action == PlayerAction.Talk))
+        {
+            return;
+        }
+
         IUiKit ui = Hud.Ui;
         int tick = Hud.Client.Prediction?.Tick ?? 0;
         Appearance look = Hud.Client.Roster.TryGetValue(Hud.World.SelfId, out RosterName roster) ? roster.Look : Appearance.Plain;
         Vector2 shake = new(MathF.Sin(Clock * 90) * jolt * 7, MathF.Cos(Clock * 70) * jolt * 4);
         float right = Size.X - 150 + shake.X;
         float bottom = Size.Y - 44 + shake.Y;
-        float health = Math.Clamp(self.Health / (float)Tuning.MaxHealth, 0, 1);
+        float health = Math.Clamp(self.Health / (float)Math.Max(self.MaxHealth, 1), 0, 1);
         bool isLow = health < 0.26f && self.IsAlive;
         Color life = isLow ? new Color(1, 0.25f, 0.25f).Lerp(new Color(1, 0.7f, 0.3f), 0.5f + (0.5f * MathF.Sin(Clock * 12))) : new Color(0.36f, 0.92f, 0.42f);
         Rect2 healthBox = new(right - healthWidth, bottom - 62, healthWidth, 28);
         Bar(healthBox, health, life, trail, new Color(1, 0.95f, 0.8f));
         ui.Write(this, ui.Bold, healthBox.Position + new Vector2(-48, 23), "HP", 24, ui.Paper);
         ui.Write(this, ui.Text, healthBox.Position + new Vector2(0, 22), $"{Math.Max(self.Health, 0)}", 21, ui.Paper, HorizontalAlignment.Right, healthWidth - 12, 4);
+
+        if (story is not null)
+        {
+            Echo(self, new Vector2(right - healthWidth, bottom - 10));
+            Portrait(new Vector2(right + 62, bottom - 50), look, self);
+            return;
+        }
+
         Rect2 magicBox = new(right - magicWidth - 9, bottom - 28, magicWidth, 20);
 
         if (self.IsCharging)
@@ -58,7 +74,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
             return;
         }
 
-        float health = Math.Clamp(self.Health / (float)Tuning.MaxHealth, 0, 1);
+        float health = Math.Clamp(self.Health / (float)Math.Max(self.MaxHealth, 1), 0, 1);
 
         if (self.Health < lastHealth)
         {
@@ -68,6 +84,19 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         lastHealth = self.Health;
         trail = health >= trail ? health : MathF.Max(health, trail - (delta * 0.35f));
         jolt = MathF.Max(0, jolt - (delta * 4));
+    }
+
+    // What a hero of the story has to eat, and the echo energy once there is any.
+    private void Echo(PlayerState self, Vector2 at)
+    {
+        IUiKit ui = Hud.Ui;
+        ui.Write(this, ui.Text, at, $"Bread x{self.Bread}    Jam x{self.Jam}", 21, ui.Paper, HorizontalAlignment.Left, -1, 4);
+
+        if (self.Energy > 0)
+        {
+            Color glow = new Color(0.62f, 0.86f, 1).Lerp(Colors.White, 0.25f + (0.25f * MathF.Sin(Clock * 3)));
+            ui.Write(this, ui.Bold, at, $"Echo energy {self.Energy}", 21, glow, HorizontalAlignment.Right, healthWidth - 12, 4);
+        }
     }
 
     private void Bar(Rect2 box, float share, Color fill, float behind, Color behindColor)

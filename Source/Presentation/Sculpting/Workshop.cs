@@ -7,7 +7,7 @@ namespace Markwardt.ActionSim;
 internal static class Workshop
 {
     /// <summary>What hands out the work.</summary>
-    public static TaskScheduler Scheduler { get; } = new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, Math.Max(Environment.ProcessorCount / 2, 1)).ConcurrentScheduler;
+    public static TaskScheduler Scheduler { get; } = new Crew(Math.Max(Environment.ProcessorCount / 2, 1));
 
     /// <summary>How work that falls into many small pieces is spread over the threads.</summary>
     public static ParallelOptions Spread { get; } = new() { TaskScheduler = Scheduler };

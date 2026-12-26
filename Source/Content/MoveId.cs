@@ -109,5 +109,50 @@ internal enum MoveId
     Rebound,
 
     /// <summary>Reaction: meet the regent's dash blade to blade.</summary>
-    Clash
+    Clash,
+
+    /// <summary>First cut of the reed knife.</summary>
+    Knife1,
+
+    /// <summary>Second cut of the reed knife.</summary>
+    Knife2,
+
+    /// <summary>Last cut of the reed knife.</summary>
+    Knife3,
+
+    /// <summary>The one cut of the reed knife in the air.</summary>
+    KnifeAir,
+
+    /// <summary>Thrust of the punt pole.</summary>
+    Pole1,
+
+    /// <summary>Sweep of the punt pole.</summary>
+    Pole2,
+
+    /// <summary>The long lunge of the punt pole.</summary>
+    PoleLunge,
+
+    /// <summary>The one thrust of the punt pole in the air.</summary>
+    PoleAir,
+
+    /// <summary>Swing of the boat mallet.</summary>
+    Mallet1,
+
+    /// <summary>Backswing of the boat mallet, which ends its short combo.</summary>
+    Mallet2,
+
+    /// <summary>A blow of the boat mallet let go before it was built up in full.</summary>
+    MalletHalf,
+
+    /// <summary>A blow of the boat mallet built up in full, which shakes the ground.</summary>
+    MalletSmash,
+
+    /// <summary>The one swing of the boat mallet in the air.</summary>
+    MalletAir,
+
+    /// <summary>Skill: a cut that answers a block.</summary>
+    Riposte,
+
+    /// <summary>Skill: springing up from a fall with a blow.</summary>
+    SpringUp
 }

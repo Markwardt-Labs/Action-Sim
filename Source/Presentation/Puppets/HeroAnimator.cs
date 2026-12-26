@@ -4,7 +4,7 @@ namespace Markwardt.ActionSim;
 /// Works out how a hero holds itself from what the simulation says it does. Nothing is remembered but the last pose, which every
 /// change of action is blended from, so the same state always ends in the same picture. The animations were made on the ground and
 /// without a blade in the hand, so in the air the legs and the lean of the body come from the flight of the action, and an arm whose
-/// clip would swing a blade past the face or into the body is held in a pose of its own.
+/// clip would swing a blade past the face or into the body is held in a pose of its own. A tool for both hands leads the arms itself.
 /// </summary>
 /// <param name="clips">The animations.</param>
 /// <param name="arts">How moves are shown.</param>
@@ -17,6 +17,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private readonly BodyPose other = new();
     private readonly BodyPose air = new();
     private readonly PoseBender bender = new(clips.Rig);
+    private readonly Armful armful = new();
     private readonly Vector3 hips = new(0, clips.Rig.Joint(BodyBone.Hips).Y, 0);
     private readonly ArmPose trailing = new(new Vector3(-0.32f, -0.86f, -0.4f), new Vector3(-0.24f, -0.84f, -0.48f), new Vector3(-0.45f, -0.14f, -0.88f));
     private readonly ArmPose ahead = new(new Vector3(-0.46f, -0.86f, 0.2f), new Vector3(-0.42f, -0.36f, 0.84f), new Vector3(-0.5f, 0.32f, 0.8f), 0.3f);
@@ -38,10 +39,30 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private readonly ClipStep down = new(0, "UAL2/LayToIdle", [(0, 0), (10, 0.25f), (40, 1.45f)]);
     private readonly ClipStep fallen = new(0, "UAL1/Death01", [(0, 0.55f), (30, 1.5f), (60, 2.3f), (6000, 2.3f)]);
     private readonly Flight recoil = new(new FlightBeat(0, new LegPose(24, 50, 35, 6), new LegPose(-10, 36, 45, 6)), new FlightBeat(7, new LegPose(66, 62, 35, 8), new LegPose(26, 42, 45, 8), -18), new FlightBeat(22, new LegPose(58, 74, 35, 8), new LegPose(-4, 26, 45, 8), -6));
+    private readonly ClipStep build = new(0, "UAL2/TreeChopping", [(0, 0.9f), (10, 0.95f), (60, 0.965f)]);
+    private readonly Wield punt = new(
+        new(0, new(new(-0.2f, -0.16f, 0.32f), new(0.2f, 1, -0.14f), new(0.1f, 0, 1), 0.3f, 1, 0.05f, 0.3f)),
+        new(34, new(new(-0.2f, -0.27f, 0.29f), new(0.2f, 1, 0.12f), new(0.1f, 0, 1), 0.3f, 1, 0.05f, 0.3f)),
+        new(60, new(new(-0.19f, -0.38f, 0.22f), new(0.18f, 0.95f, 0.36f), new(0.1f, 0.1f, 1), 0.3f, 1, 0.05f, 0.3f)),
+        new(80, new(new(-0.2f, -0.2f, 0.31f), new(0.2f, 1, 0.14f), new(0.1f, 0, 1), 0.3f, 1, 0.35f, 0.3f)),
+        new(100, new(new(-0.2f, -0.16f, 0.32f), new(0.2f, 1, -0.14f), new(0.1f, 0, 1), 0.3f, 1, 0.05f, 0.3f)));
     private readonly float shortBlend = 4;
     private readonly float longBlend = 8;
     private readonly float jogPace = 3.6f;
     private readonly float sprintPace = 6.8f;
+    private readonly float strokeSeconds = 2.3f;
+    private ToolArt? tool;
+    private Grasp? hold;
+    private Grasp? grasped;
+    private Grasp? fromGrasped;
+    private WeaponId held;
+    private float right;
+    private float left;
+    private float fromBoth;
+    private float apart;
+    private float fromApart;
+    private float fromSlide;
+    private float stroke;
     private (PlayerAction Action, int Param, int Start) key;
     private float blendTime = 0.1f;
     private float blendLeft;
@@ -76,13 +97,40 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     /// <summary>Whether the blade in the left hand is cutting.</summary>
     public bool IsOffSlashing { get; private set; }
 
+    /// <summary>How far a tool is pushed through the hands.</summary>
+    public float Slide { get; private set; }
+
+    /// <summary>How much the left hand holds on to what the right one holds.</summary>
+    public float Both { get; private set; }
+
+    /// <summary>How far a swing that is held back has built up, from zero to one.</summary>
+    public float Charge { get; private set; }
+
+    /// <summary>Tells what a hero has in its hands, which is not its weapon while they are busy with something else.</summary>
+    /// <param name="state">What the hero does.</param>
+    /// <returns>The weapon.</returns>
+    public WeaponId Held(PlayerState state)
+        => state.Riding != 0 ? WeaponId.Pole : state.Carry != PropKind.None ? WeaponId.Bare : state.Weapon;
+
+    /// <summary>Tells whether a hero eats, which is what one does with an item who does not hold the blade.</summary>
+    /// <param name="state">What the hero does.</param>
+    /// <returns>Whether there is bread in the left hand.</returns>
+    public bool IsEating(PlayerState state)
+        => state.Action == PlayerAction.Item && state.Weapon != WeaponId.Blade;
+
+    /// <summary>Takes over how long the arms of the body are that is to be posed.</summary>
+    /// <param name="puppet">The body.</param>
+    public void Measure(Puppet puppet)
+        => bender.Measure(puppet);
+
     /// <summary>Works out the pose of this moment.</summary>
     /// <param name="state">What the hero does.</param>
     /// <param name="tick">The tick shown, which may lie between two whole ticks.</param>
     /// <param name="pace">How fast the hero moves over the ground, in meters per second.</param>
     /// <param name="rise">How fast the hero rises.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    public void Update(PlayerState state, double tick, float pace, float rise, float delta)
+    /// <param name="aim">Which way the hero moves, as an angle to the left of where it faces.</param>
+    public void Update(PlayerState state, double tick, float pace, float rise, float delta, float aim = 0)
     {
         float time = MathF.Max(0, (float)(tick - state.ActionStart));
         (PlayerAction Action, int Param, int Start) now = (state.Action, state.Param, state.ActionStart);
@@ -92,12 +140,22 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         yaw = pitch = roll = lift = 0;
         lean = Quaternion.Identity;
         IsSlashing = IsOffSlashing = false;
+        held = Held(state);
+        tool = arts.Tool(held);
+        hold = null;
+        right = held == WeaponId.Bare || (held == WeaponId.Blade && state.Form == FormId.Tide) ? 0 : 1;
+        left = held == WeaponId.Blade && state.Form == FormId.Ember ? 1 : 0;
+        Charge = 0;
 
         if (now != key)
         {
             from.Copy(Pose);
             fromTurn = Turn;
             fromLift = Lift;
+            fromBoth = Both;
+            fromApart = apart;
+            fromGrasped = grasped;
+            fromSlide = Slide;
             blendTime = BlendFor(state, key.Action);
             blendLeft = isStarted ? blendTime : 0;
             key = now;
@@ -110,39 +168,62 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
                 break;
 
             case PlayerAction.Guard:
-                Strike(state.Form, guard, time, target);
+                Strike(guard, time, target);
+                hold = tool?.Guard;
+                break;
+
+            case PlayerAction.Dodge when state.Weapon != WeaponId.Blade && state.Param == 0:
+                Sidestep(state, time, aim);
                 break;
 
             case PlayerAction.Dodge:
                 Play(dodge, time, target);
-                Hold(state.Form, rolling, 1, target);
+                Hold(rolling, 1, target);
+                hold = tool?.Roll;
+                break;
+
+            case PlayerAction.Charge:
+                Gather(state, time);
+                break;
+
+            case PlayerAction.Talk:
+                calm = 10;
+                Stand(state, tick, 0, rise, delta, target);
                 break;
 
             case PlayerAction.Slide:
                 clips.Clip("UAL2/NinjaJump_Idle").Sample(0.3f, target);
                 pitch = MathF.Tau * Ease(time / Tuning.SlideTicks);
+                hold = tool?.Roll;
                 break;
 
             case PlayerAction.Cast:
                 Cast(state, time);
                 Fly(arts.Hover, time);
+                hold = tool?.Ease;
+                break;
+
+            case PlayerAction.Item when IsEating(state):
+                Eat(state, tick, time, pace, rise, delta);
                 break;
 
             case PlayerAction.Item:
                 Play(item, time, target);
-                Guide(state.Form, raised, Ease(time / 12) * (1 - Ease((time - 20) / 12)), target);
-                Poise(state.Form);
+                Guide(raised, Ease(time / 12) * (1 - Ease((time - 20) / 12)), target);
+                Poise();
                 Fly(arts.Hover, time);
                 break;
 
             case PlayerAction.Transform:
                 Transform(time);
                 Fly(arts.Hover, time);
+                hold = tool?.Air;
                 break;
 
             case PlayerAction.Flinch:
                 Flinch(state, time);
                 Fly(recoil, time);
+                hold = tool is null ? null : tool.Struck.Toward(tool.Stand, Ease((time - 8) / 14)) with { Both = MathF.Max(fromBoth, Ease((time - 2) / 12)) };
                 break;
 
             case PlayerAction.Tumble:
@@ -151,16 +232,30 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
 
             case PlayerAction.Down:
                 Play(down, time, target);
-                Lay(state.Form, Ease((time - 2) / 12), 1 - Ease((time - 26) / 14));
+                Lay(Ease((time - 2) / 12), 1 - Ease((time - 26) / 14));
                 break;
 
             case PlayerAction.Fallen:
                 Fall(state, time);
                 break;
 
+            case PlayerAction.Idle when state.Riding != 0:
+                Punt(pace, delta);
+                break;
+
             default:
                 Stand(state, tick, pace, rise, delta, target);
+                Bear(state);
                 break;
+        }
+
+        // From one hold to another the tool goes its own way as well, and the arms with it. Poses that are mixed joint by joint would swing it about.
+        float floor = state.Grounded && state.Riding == 0 ? tool?.Girth ?? 0 : -9;
+        bool isLeading = tool is not null && hold is not null && fromGrasped is not null;
+
+        if (!isLeading && tool is not null && hold is { } grasp)
+        {
+            bender.Wield(target, grasp, tool.Length, floor, 1);
         }
 
         wasGrounded = state.Grounded;
@@ -171,6 +266,19 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         Pose.Blend(target, share);
         Turn = fromTurn.Slerp(lean * new Quaternion(Vector3.Up, yaw) * new Quaternion(Vector3.Right, pitch) * new Quaternion(Vector3.Back, roll), share).Normalized();
         Lift = Mathf.Lerp(fromLift, lift, share);
+        Both = tool is null ? 0 : Mathf.Lerp(fromBoth, hold?.Both ?? 0, share);
+        apart = Mathf.Lerp(fromApart, hold?.Apart ?? apart, share);
+        Slide = tool is null ? 0 : Mathf.Lerp(fromSlide, hold?.Slide ?? 0, share);
+        grasped = isLeading ? fromGrasped!.Value.Toward(hold!.Value, share) : tool is null ? null : hold;
+
+        if (isLeading)
+        {
+            bender.Wield(Pose, grasped!.Value, tool!.Length, floor, 1);
+        }
+        else
+        {
+            bender.Join(Pose, apart, Both);
+        }
     }
 
     private float BlendFor(PlayerState state, PlayerAction before)
@@ -213,7 +321,16 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
 
         if (aloft < 1)
         {
-            Tread(state.Form, Math.Clamp(pace / 1.3f, 0, 1), run, pose);
+            Tread(Math.Clamp(pace / 1.3f, 0, 1), run, pose);
+        }
+
+        if (tool is not null)
+        {
+            // It bobs with every step, and the arm that holds it gives way a little.
+            float moving = Math.Clamp(pace / 1.3f, 0, 1);
+            Vector3 bob = new(0, 0.018f * MathF.Cos(MathF.Tau * 2 * stride), 0.045f * MathF.Cos(MathF.Tau * stride));
+            Grasp carried = tool.Stand.Toward(tool.Ease, Ease((calm - 2.5f) / 0.8f)).Toward(tool.Run with { Grip = tool.Run.Grip + bob }, Ease(moving));
+            hold = carried.Toward(tool.Air, Ease(aloft));
         }
 
         if (aloft > 0)
@@ -236,17 +353,17 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
             pitch += MathF.Tau * Ease(sinceJump / 18);
         }
 
-        Hold(state.Form, dropping.Toward(lifted, Math.Clamp((rise + 4) / 8, 0, 1)).Toward(trailing, glide), 1, pose);
+        Hold(dropping.Toward(lifted, Math.Clamp((rise + 4) / 8, 0, 1)).Toward(trailing, glide), 1, pose);
 
         // The stretched feet would reach through the ground upon landing.
         pose.Hips += Vector3.Up * 0.08f;
     }
 
-    private void Tread(FormId form, float moving, float run, BodyPose pose)
+    private void Tread(float moving, float run, BodyPose pose)
     {
-        Ready(form, pose);
+        Ready(pose);
         clips.Clip("UAL1/Idle").Sample(clock, scratch, true);
-        Hold(form, lowered, 1, scratch);
+        Hold(lowered, 1, scratch);
         pose.Blend(scratch, Math.Clamp((calm - 2.5f) / 0.8f, 0, 1));
 
         if (moving > 0)
@@ -272,41 +389,127 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
 
         // The arms of a runner swing up to the face, which is no place for a blade. They swing lower with one in the hand, in time with the legs, and keep it pointed ahead.
         float swing = 0.5f + (0.5f * MathF.Cos(MathF.Tau * stride));
-        bender.Arm(pose, -1, behind.Toward(ahead, swing), form == FormId.Tide ? 0 : moving);
-        bender.Arm(pose, 1, ahead.Toward(behind, swing), form == FormId.Ember ? moving : 0);
+        bender.Arm(pose, -1, behind.Toward(ahead, swing), tool is null ? right * moving : 0);
+        bender.Arm(pose, 1, ahead.Toward(behind, swing), left * moving);
     }
 
-    private void Ready(FormId form, BodyPose pose)
+    // A quick step to where the hero is headed: the leg on that side reaches out, the other one pushes off and closes up again. The feet are set down wherever the legs end, so nothing slides through the ground.
+    private void Sidestep(PlayerState state, float time, float aim)
     {
-        clips.Clip("UAL1/Sword_Idle").Sample(clock, pose, true);
-        Guide(form, poised, 0, pose);
+        Ready(target);
+        float share = Math.Clamp(time / content.Weapons[state.Weapon].StepTicks, 0, 1);
+        (float aside, float ahead) = MathF.SinCos(aim);
+        int lead = aside >= -0.05f ? 1 : -1;
+        float wide = MathF.Abs(aside);
+        float reach = Ease(share / 0.24f) * (1 - Ease((share - 0.5f) / 0.34f));
+        float land = Ease((share - 0.42f) / 0.2f) * (1 - Ease((share - 0.72f) / 0.28f));
+        float weight = Ease(share / 0.12f) * (1 - Ease((share - 0.74f) / 0.26f));
+        LegPose leading = Flat(new(16 + (ahead * ((36 * reach) + (20 * land))) + (16 * land), 34 + (6 * reach) + (34 * land), -6 * reach, 7 + (wide * ((26 * reach) + (16 * land)))));
+        LegPose pushing = Flat(new(14 - (ahead * ((40 * reach) + (10 * land))) + (18 * land), 36 + (4 * reach) + (32 * land), 34 * reach, 7 + (wide * ((26 * reach) - (4 * land)))));
+        bender.Leg(target, lead, leading, weight);
+        bender.Leg(target, -lead, pushing, weight);
+        float hop = 0.07f * MathF.Sin(MathF.PI * Math.Clamp((share - 0.08f) / 0.44f, 0, 1));
+        target.Hips += Vector3.Up * ((hop - bender.Clearance(target)) * weight);
+        float tilt = Mathf.DegToRad((15 * Ease(share / 0.2f) * (1 - Ease((share - 0.36f) / 0.24f))) - (7 * land));
+        lean = new Quaternion(Vector3.Right, ahead * tilt) * new Quaternion(Vector3.Back, -aside * tilt);
+        hold = tool?.Step.Toward(tool.Stand, Ease((share - 0.6f) / 0.4f));
+
+        if (tool is null)
+        {
+            Hold(poised, 1, target);
+        }
+
+        Fly(arts.Hover, time);
+    }
+
+    // A foot that lies level under a leg, but for what its toes are turned besides.
+    private LegPose Flat(LegPose leg)
+        => leg with { Toes = leg.Lift - leg.Knee + leg.Toes };
+
+    // The swing is held back over the shoulder, and it trembles more the longer it waits.
+    private void Gather(PlayerState state, float time)
+    {
+        Play(build, time, target);
+        Charge = Math.Clamp(time / Math.Max(content.Weapons[state.Weapon].ChargeTicks, 1), 0, 1);
+        float strength = Charge * Charge;
+        Vector3 tremble = new Vector3(MathF.Sin(clock * 71), MathF.Sin((clock * 83) + 1), MathF.Sin((clock * 67) + 2)) * 0.007f * strength;
+        Vector3 sway = new Vector3(MathF.Sin(clock * 59), 0, MathF.Sin((clock * 77) + 1)) * 0.02f * strength;
+        hold = tool is null ? null : tool.Charge with { Grip = tool.Charge.Grip + tremble + new Vector3(0, -0.03f * strength, -0.02f * strength), Way = tool.Charge.Way + sway };
+        Fly(arts.Hover, time);
+    }
+
+    // The clip lifts the hand as if to drink. It is led to the mouth instead, where the bread is bitten into twice, and the head meets it halfway.
+    private void Eat(PlayerState state, double tick, float time, float pace, float rise, float delta)
+    {
+        calm = 10;
+        Stand(state, tick, pace, rise, delta, target);
+        Play(item, time, other);
+        target.Overlay(other, BodyPose.Upper, 0.35f * Ease(time / 10) * (1 - Ease((time - 24) / 10)));
+        float share = Ease(time / 11) * (1 - Ease((time - 23) / 11));
+        float bite = MathF.Pow(MathF.Sin(MathF.PI * Math.Clamp((time - 9) / 14, 0, 1) * 2), 2);
+        bender.Twist(target, BodyBone.Head, new Quaternion(Vector3.Right, share * (0.1f + (0.1f * bite))));
+        Transform3D mouth = bender.Along(target, BodyBone.Head, new Transform3D(Basis.Identity, new Vector3(0.008f, 0.032f, 0.118f)));
+        Vector3 way = mouth.Basis * new Vector3(-0.3f, 0.3f, -0.9f).Normalized();
+        bender.Reach(target, 1, mouth.Origin - (way * (0.09f + (0.045f * (1 - bite)))), way, mouth.Basis * Vector3.Right, false, share);
+        hold = tool?.Ease;
+    }
+
+    // Whoever stands in a punt plants the pole beside it and walks the hands down it, again and again while the boat glides on.
+    private void Punt(float pace, float delta)
+    {
+        clips.Clip("UAL1/Sword_Idle").Sample(clock, target, true);
+        float push = Math.Clamp((pace - 0.15f) / 0.6f, 0, 1);
+        stroke = push > 0 || stroke is > 0.02f and < 0.98f ? Mathf.PosMod(stroke + (delta / strokeSeconds), 1) : 0;
+        float bow = Ease(stroke / 0.5f) * (1 - Ease((stroke - 0.6f) / 0.3f));
+        lean = new Quaternion(Vector3.Right, 0.13f * bow) * new Quaternion(Vector3.Back, -0.05f * bow);
+        hold = punt.At(stroke * 100);
+    }
+
+    // What is carried lies on both forearms, whatever the legs do.
+    private void Bear(PlayerState state)
+    {
+        if (state.Carry == PropKind.None)
+        {
+            return;
+        }
+
+        BodyClip carry = clips.Clip("UAL2/Walk_Carry");
+        carry.Sample(Mathf.PosMod(stride, 1) * carry.Length, scratch, true);
+        target.Overlay(scratch, BodyPose.Upper, 1);
+        bender.Embrace(target, armful.Half(state.Carry), 1);
+    }
+
+    private void Ready(BodyPose pose)
+    {
+        clips.Clip(held == WeaponId.Bare ? "UAL1/Idle" : "UAL1/Sword_Idle").Sample(clock, pose, true);
+        Guide(poised, 0, pose);
     }
 
     // The animations know of no blade in the left hand, which casts and lifts what is used and would swing one past the face. In Ember it is led by hand from its stance to where it is wanted.
-    private void Guide(FormId form, ArmPose arm, float reach, BodyPose pose)
-        => bender.Arm(pose, 1, poised.Toward(arm, reach), form == FormId.Ember ? 1 : 0);
+    private void Guide(ArmPose arm, float reach, BodyPose pose)
+        => bender.Arm(pose, 1, poised.Toward(arm, reach), left);
 
     // The clips in which the left hand is the one to do something lead the right one past the face, which is no way for a blade. It stays in its stance instead.
-    private void Poise(FormId form)
-        => bender.Arm(target, -1, poised, form == FormId.Tide ? 0 : 1);
+    private void Poise()
+        => bender.Arm(target, -1, poised, right);
 
-    private void Hold(FormId form, ArmPose arm, float weight, BodyPose pose)
+    private void Hold(ArmPose arm, float weight, BodyPose pose)
     {
-        bender.Arm(pose, -1, arm, form == FormId.Tide ? 0 : weight);
-        bender.Arm(pose, 1, arm, form == FormId.Ember ? weight : 0);
+        bender.Arm(pose, -1, arm, right * weight);
+        bender.Arm(pose, 1, arm, left * weight);
     }
 
-    private void Lay(FormId form, float rise, float weight)
+    private void Lay(float rise, float weight)
     {
-        bender.Lay(target, -1, rise, form == FormId.Tide ? 0 : weight);
-        bender.Lay(target, 1, rise, form == FormId.Ember ? weight : 0);
+        bender.Lay(target, -1, rise, right * weight);
+        bender.Lay(target, 1, rise, left * weight);
     }
 
     private void Perform(PlayerState state, float time, float pace, float rise, float delta)
     {
         MoveId id = (MoveId)state.Param;
         MoveDefinition? move = content.Moves.Find(id);
-        MoveArt art = arts.Find(id);
+        MoveArt art = arts.Find(id, held);
         int index = art.StepAt(time);
         ClipStep step = art.Steps[index];
         BodyPose pose = step.IsUpper ? other : target;
@@ -318,11 +521,11 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
             Stand(state, state.ActionStart + time, pace, rise, delta, target);
         }
 
-        Strike(state.Form, step, time, pose);
+        Strike(step, time, pose);
 
         if (index > 0 && time - step.Tick < lead)
         {
-            Strike(state.Form, art.Steps[index - 1], time, scratch);
+            Strike(art.Steps[index - 1], time, scratch);
             scratch.Blend(pose, Ease((time - step.Tick) / lead));
             pose.Copy(scratch);
         }
@@ -330,7 +533,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         if (step.IsUpper)
         {
             // A runner leans forward from the hips. The chest makes up for it and bears itself as it does on a hero who stands, or the shot would be aimed at the ground.
-            Ready(state.Form, scratch);
+            Ready(scratch);
             Quaternion bearing = target.Rotations[(int)BodyBone.Hips].Inverse() * scratch.Rotations[(int)BodyBone.Hips];
             target.Overlay(other, BodyPose.Upper, 1);
             target.Rotations[(int)BodyBone.Spine] = (Quaternion.Identity.Slerp(bearing.Normalized(), 0.85f) * target.Rotations[(int)BodyBone.Spine]).Normalized();
@@ -340,6 +543,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
             Fly(art.Flight ?? arts.Hover, time);
         }
 
+        hold = art.Wield?.At(time) ?? tool?.Stand;
         bool isSpinning = false;
 
         foreach (Twirl twirl in art.Twirls)
@@ -364,10 +568,10 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     }
 
     // The hand that does not strike or guard in Ember has to be told to keep its blade out of the way as well.
-    private void Strike(FormId form, ClipStep step, float time, BodyPose pose)
+    private void Strike(ClipStep step, float time, BodyPose pose)
     {
         Play(step, time, pose);
-        bender.Arm(pose, step.IsMirrored ? -1 : 1, aside, form == FormId.Ember ? 1 : 0);
+        bender.Arm(pose, step.IsMirrored ? -1 : 1, aside, left);
     }
 
     // Lifts the feet off the ground an animation planted them on, as far as the hero is in the air.
@@ -389,8 +593,8 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private void Flinch(PlayerState state, float time)
     {
         clips.Clip((state.ActionStart & 1) == 0 ? "UAL1/Hit_Chest" : "UAL1/Hit_Head").Sample(time * SimTime.Delta, target);
-        Hold(state.Form, floating.Toward(aside, Ease(time / 12)), 1, target);
-        Ready(state.Form, scratch);
+        Hold(floating.Toward(aside, Ease(time / 12)), 1, target);
+        Ready(scratch);
         target.Blend(scratch, Ease((time - 8) / 14));
     }
 
@@ -399,8 +603,8 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     {
         Play(fallen, time, target);
         float limp = Ease(time / 8);
-        bender.Arm(target, -1, floating.Toward(bender.Lying(target, -1, 0), limp), state.Form == FormId.Tide ? 0 : 1);
-        bender.Arm(target, 1, floating.Toward(bender.Lying(target, 1, 0), limp), state.Form == FormId.Ember ? 1 : 0);
+        bender.Arm(target, -1, floating.Toward(bender.Lying(target, -1, 0), limp), right);
+        bender.Arm(target, 1, floating.Toward(bender.Lying(target, 1, 0), limp), left);
 
         if (aloft > 0)
         {
@@ -418,7 +622,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
 
         if (id == SpellId.Mirror)
         {
-            Strike(state.Form, mirror, time, target);
+            Strike(mirror, time, target);
             return;
         }
 
@@ -435,8 +639,8 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
             clips.Clip("UAL1/Spell_Simple_Exit").Sample((time - release - 10) / MathF.Max(duration - release - 10, 1) * 0.43f, target);
         }
 
-        Guide(state.Form, casting, Ease((time - release + 8) / 8) * (1 - Ease((time - release - 10) / MathF.Max(duration - release - 10, 1))), target);
-        Poise(state.Form);
+        Guide(casting, Ease((time - release + 8) / 8) * (1 - Ease((time - release - 10) / MathF.Max(duration - release - 10, 1))), target);
+        Poise();
 
         if (id == SpellId.Flare)
         {

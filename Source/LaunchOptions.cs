@@ -20,6 +20,15 @@ internal sealed class LaunchOptions
     /// <summary>Whether to host a match and play in it at once, skipping the menu.</summary>
     public bool IsHost => values.ContainsKey("host");
 
+    /// <summary>The journey to go on with at once, counted from one, or null.</summary>
+    public int? Story => values.ContainsKey("story") ? Number("story") ?? 1 : null;
+
+    /// <summary>The part of the story a scripted scenario begins at, or null for the first.</summary>
+    public StoryBeat? Beat => Enum.TryParse(values.GetValueOrDefault("beat"), true, out StoryBeat beat) && Enum.IsDefined(beat) ? beat : null;
+
+    /// <summary>The tool a scripted hero of the story takes, or null for the first.</summary>
+    public WeaponId? Tool => Enum.TryParse(values.GetValueOrDefault("tool"), true, out WeaponId tool) && Enum.IsDefined(tool) ? tool : null;
+
     /// <summary>The address of the match to join at once, or null.</summary>
     public string? Join => values.GetValueOrDefault("join");
 
@@ -43,6 +52,12 @@ internal sealed class LaunchOptions
 
     /// <summary>How many seconds a scripted scenario plays, or null for its usual length.</summary>
     public int? Seconds => Number("seconds");
+
+    /// <summary>The kind of monster a scripted scenario is about, or null for all of them.</summary>
+    public EnemyKind? Foe => Enum.TryParse(values.GetValueOrDefault("foe"), true, out EnemyKind kind) && Enum.IsDefined(kind) ? kind : null;
+
+    /// <summary>A part of the names of the pictures a scripted scenario is to take, for only a few of them, or null for all.</summary>
+    public string? Only => values.GetValueOrDefault("only");
 
     /// <summary>The folder scripted scenarios write pictures to.</summary>
     public string Out => values.GetValueOrDefault("out") ?? "user://shots";

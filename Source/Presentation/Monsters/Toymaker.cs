@@ -22,6 +22,12 @@ internal sealed class Toymaker
             EnemyKind.Mote => kit.Painted("Mote", Mote),
             EnemyKind.Wisp => kit.Painted("Wisp", Wisp),
             EnemyKind.Bulwark => kit.Painted("Bulwark", Bulwark, 1024),
+            EnemyKind.Darter => kit.Painted("Darter", new DarterBody().Build, 1024),
+            EnemyKind.Brood => kit.Painted("Brood", new BroodBody().Build, 2048),
+            EnemyKind.Longjaw => kit.Painted("Longjaw", new LongjawBody().Build, 2048),
+            EnemyKind.Toller => kit.Painted("Toller", new TollerBody().Build, 2048),
+            EnemyKind.Magpie => kit.Painted("Magpie", new MagpieBody().Build, 2048),
+            EnemyKind.Sack => kit.Painted("Sack", new SackBody().Build, 1024),
             _ => kit.Painted("Dummy", Dummy)
         };
 

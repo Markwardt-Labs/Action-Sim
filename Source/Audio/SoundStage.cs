@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>Plays the sounds and the music, on buses whose loudness the player sets.</summary>
+/// <summary>Plays the sounds, the music and what can be heard all the time in a place, on buses whose loudness the player sets.</summary>
 internal sealed partial class SoundStage : Node
 {
     /// <summary>Builds the players.</summary>
@@ -29,12 +29,8 @@ internal sealed partial class SoundStage : Node
             AddChild(player);
         }
 
-        for (int index = 0; index < decks.Length; index++)
-        {
-            decks[index] = new AudioStreamPlayer { Bus = musicBus, VolumeDb = silent };
-            AddChild(decks[index]);
-        }
-
+        music = new Decks<MusicTrack>(this, tunes, musicBus, 1.2f);
+        ambience = new Decks<AmbienceKind>(this, bank.Ambiences, effectsBus, 3);
         Apply();
     }
 
@@ -43,13 +39,10 @@ internal sealed partial class SoundStage : Node
     private readonly ISettingsStore settings;
     private readonly List<AudioStreamPlayer3D> placed = [];
     private readonly List<AudioStreamPlayer> flat = [];
-    private readonly AudioStreamPlayer[] decks = new AudioStreamPlayer[2];
+    private readonly Decks<MusicTrack> music;
+    private readonly Decks<AmbienceKind> ambience;
     private readonly StringName musicBus = "Music";
     private readonly StringName effectsBus = "Effects";
-    private readonly float silent = -60;
-    private readonly float fadeSeconds = 1.2f;
-    private MusicTrack playing;
-    private int deck;
     private int nextPlaced;
     private int nextFlat;
     private bool isHushed;
@@ -78,7 +71,8 @@ internal sealed partial class SoundStage : Node
     /// <summary>Plays a sound that comes from nowhere in particular, such as those of menus.</summary>
     /// <param name="kind">The sound.</param>
     /// <param name="volume">Its loudness in decibels.</param>
-    public void Play(SoundKind kind, float volume = 0)
+    /// <param name="pitch">A factor on its pitch.</param>
+    public void Play(SoundKind kind, float volume = 0, float pitch = 1)
     {
         if (isHushed)
         {
@@ -89,28 +83,39 @@ internal sealed partial class SoundStage : Node
         nextFlat = (nextFlat + 1) % flat.Count;
         player.Stream = bank.Get(kind);
         player.VolumeDb = volume;
+        player.PitchScale = pitch;
         player.Play();
     }
 
-    /// <summary>Changes the music, fading from one piece to the other.</summary>
+    /// <summary>Changes the music, fading from one piece to the other. A piece that is not made yet begins a moment later instead of holding the game up.</summary>
     /// <param name="track">The piece to play.</param>
     public void Music(MusicTrack track)
     {
-        if (isHushed || track == playing)
+        if (!isHushed)
         {
-            return;
-        }
-
-        playing = track;
-        deck = 1 - deck;
-        decks[deck].Stream = tunes.Get(track);
-
-        if (decks[deck].Stream is not null)
-        {
-            decks[deck].VolumeDb = silent;
-            decks[deck].Play();
+            music.Turn(track);
         }
     }
+
+    /// <summary>Changes what can be heard all the time, fading slowly from one place to the other.</summary>
+    /// <param name="kind">What to hear.</param>
+    public void Ambience(AmbienceKind kind)
+    {
+        if (!isHushed)
+        {
+            ambience.Turn(kind);
+        }
+    }
+
+    /// <summary>Has a piece of music made beside the game, so that it can begin at once when its moment comes.</summary>
+    /// <param name="track">The piece.</param>
+    public void Prepare(MusicTrack track)
+        => tunes.Prepare(track);
+
+    /// <summary>Has what can be heard in a place made beside the game, so that it can begin at once when somebody gets there.</summary>
+    /// <param name="kind">What can be heard there.</param>
+    public void Prepare(AmbienceKind kind)
+        => bank.Ambiences.Prepare(kind);
 
     /// <summary>Takes over the loudness the player has set.</summary>
     public void Apply()
@@ -123,18 +128,8 @@ internal sealed partial class SoundStage : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        float step = (float)delta * -silent / fadeSeconds;
-
-        for (int index = 0; index < decks.Length; index++)
-        {
-            bool isOn = index == deck && playing != MusicTrack.None;
-            decks[index].VolumeDb = Mathf.MoveToward(decks[index].VolumeDb, isOn ? 0 : silent, step);
-
-            if (!isOn && decks[index].Playing && decks[index].VolumeDb <= silent + 0.5f)
-            {
-                decks[index].Stop();
-            }
-        }
+        music.Pass((float)delta);
+        ambience.Pass((float)delta);
     }
 
     /// <summary>
@@ -145,7 +140,8 @@ internal sealed partial class SoundStage : Node
     public void Hush()
     {
         isHushed = true;
-        playing = MusicTrack.None;
+        music.Hush();
+        ambience.Hush();
 
         foreach (Node child in GetChildren())
         {

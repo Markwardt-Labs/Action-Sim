@@ -40,6 +40,12 @@ A move, and every step within it, is blended in over all the ticks there are unt
 
 Monsters with a humanoid body use the same clips through `FoeArt`: a stance, a way to carry the weapon and, for each attack, steps for its windup, strike and recovery, counted from the start of each part since their lengths are the simulation's. The other monsters (`MoteView`, `WispView`, `BulwarkView`, `DummyView`) have no skeleton: they are a `Figure` of a few rigid parts on joints that their view moves with sines and eases of the same ticks.
 
+## Townsfolk and creatures
+
+`FolkAnimator` moves the people of the story from one number, the `FolkGesture` they are busy with, and the tick it began: a clip of the library for most, bent by hand for the ones no clip knows (kneading, sweeping, poling, playing), with whatever the gesture needs in the hands. Whoever is spoken to turns the head toward the hero, and whoever speaks nods and gestures along.
+
+The creatures of the story have a body of bones that no clip knows. Each `BeastView` poses its own from sines and eases of the ticks of what it does, stands on its feet by reckoning the legs back from where they are put down, and lets what hangs on it swing (`Lash`). A new one brings a body and a view and needs nothing else.
+
 ## Checked, not watched
 
 `ShowTests` goes through the content: every move must have an art whose clips exist and whose beats rise in tick and stay inside the clip, every aerial move must have a flight, and every attack of a humanoid monster must have its three parts. A new move without an art therefore fails the tests rather than standing still in a match. `PoseTests` then measures the bodies through everything they do: how near a weapon comes to the head and the trunk, whether it comes up before the face, whether a runner carries it ahead, whether the blade is out in front during each blow, whether a shot is aimed as well at a run, whether feet are planted in the air, and whether any limb or weapon jumps from one tick to the next, also when the hero takes off or lands in the middle of something.

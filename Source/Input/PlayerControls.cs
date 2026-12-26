@@ -15,6 +15,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     private InputButtons latched;
     private CommandCode queued;
     private bool isAttackKept;
+    private bool isPressKept;
 
     /// <summary>The cursor of the command menu moved or a page opened or closed.</summary>
     public event Action? Moved;
@@ -25,8 +26,32 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     /// <summary>A command was asked for that cannot be given right now.</summary>
     public event Action? Denied;
 
+    /// <summary>Happens when the player goes up or down among the answers of a talk.</summary>
+    public event Action<int>? Turned;
+
+    /// <summary>Happens when the player gives the answer that is chosen.</summary>
+    public event Action? Answered;
+
+    /// <summary>Happens when the player does not want to wait for the rest of a line.</summary>
+    public event Action? Hurried;
+
     /// <summary>Whether the player's hands are on the game rather than on a menu over it.</summary>
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Whether somebody waits for the player's answer, so that the buttons choose one.</summary>
+    public bool IsAsked { get; set; }
+
+    /// <summary>Whether a line is still being written out, so that the next press only finishes it.</summary>
+    public bool IsReading { get; set; }
+
+    /// <summary>Whether the story is told rather than a match fought, where the keys for tonic and ether stand for bread and jam.</summary>
+    public bool IsStory
+    {
+        get => menu.IsStory;
+        set => menu.IsStory = value;
+    }
+
+    private bool IsListening => world.Self is { Action: PlayerAction.Talk };
 
     /// <summary>The entity locked on to, or zero.</summary>
     public int Target { get; private set; }
@@ -45,7 +70,14 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         latched = InputButtons.None;
         isAttackKept &= Input.IsActionPressed(keys.Attack);
 
-        if (Input.IsActionPressed(keys.Attack) && !isAttackKept && menu.IsAttackChosen)
+        if (IsListening && (IsAsked || IsReading))
+        {
+            queued = CommandCode.None;
+            latched = InputButtons.None;
+            return PlayerInput.From(InputButtons.None, Vector3.Zero, Target);
+        }
+
+        if (Input.IsActionPressed(keys.Attack) && !isAttackKept && (menu.IsAttackChosen || IsListening))
         {
             buttons |= InputButtons.Attack;
         }
@@ -53,6 +85,15 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         buttons |= Input.IsActionPressed(keys.Jump) ? InputButtons.Jump : InputButtons.None;
         buttons |= Input.IsActionPressed(keys.Guard) ? InputButtons.Guard : InputButtons.None;
         buttons |= Input.IsActionPressed(keys.Reaction) ? InputButtons.Reaction : InputButtons.None;
+
+        // The press that finished a line or gave an answer is spent, for as long as it lasts.
+        isPressKept &= Input.IsActionPressed(keys.Attack) || Input.IsActionPressed(keys.Jump) || Input.IsActionPressed(keys.Reaction);
+
+        if (isPressKept)
+        {
+            buttons &= ~(InputButtons.Attack | InputButtons.Jump | InputButtons.Reaction);
+        }
+
         Vector2 stick = Input.GetVector(keys.MoveLeft, keys.MoveRight, keys.MoveForward, keys.MoveBack);
         Vector3 wish = (Heading.Right(camera.Yaw) * stick.X) - (Heading.Forward(camera.Yaw) * stick.Y);
         CommandCode command = queued;
@@ -79,9 +120,14 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
             return;
         }
 
+        if (IsListening && Listen(@event))
+        {
+            return;
+        }
+
         if (@event.IsActionPressed(keys.Attack))
         {
-            if (menu.IsAttackChosen)
+            if (menu.IsAttackChosen || IsListening)
             {
                 latched |= InputButtons.Attack;
             }
@@ -136,10 +182,44 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
             {
                 if (@event.IsActionPressed(action))
                 {
-                    Give(code);
+                    Give(IsStory ? code switch { CommandCode.Tonic => CommandCode.Bread, CommandCode.Ether => CommandCode.Jam, _ => code } : code);
                 }
             }
         }
+    }
+
+    // What the buttons mean while somebody speaks. Returns whether that was all they mean.
+    private bool Listen(InputEvent input)
+    {
+        bool isGoing = input.IsActionPressed(keys.Attack) || input.IsActionPressed(keys.Reaction) || input.IsActionPressed(keys.Jump);
+
+        if (IsReading && isGoing)
+        {
+            isPressKept = true;
+            Hurried?.Invoke();
+            return true;
+        }
+
+        if (!IsAsked)
+        {
+            return false;
+        }
+
+        if (isGoing || input.IsActionPressed(keys.MenuConfirm))
+        {
+            isPressKept = true;
+            Answered?.Invoke();
+        }
+        else if (input.IsActionPressed(keys.MenuUp) || input.IsActionPressed(keys.MoveForward))
+        {
+            Turned?.Invoke(-1);
+        }
+        else if (input.IsActionPressed(keys.MenuDown) || input.IsActionPressed(keys.MoveBack))
+        {
+            Turned?.Invoke(1);
+        }
+
+        return true;
     }
 
     private void Confirm()

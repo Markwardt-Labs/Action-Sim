@@ -1,0 +1,50 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>A weapon: the moves it gives and how its holder blocks and steps aside.</summary>
+internal sealed record WeaponDefinition
+{
+    /// <summary>Which weapon this is.</summary>
+    public required WeaponId Id { get; init; }
+
+    /// <summary>The name shown to players.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Its class.</summary>
+    public WeaponClass Class { get; init; }
+
+    /// <summary>What it is like to fight with, in a sentence.</summary>
+    public string Text { get; init; } = "";
+
+    /// <summary>The moves the attack button gives, or null when they come from the form taken.</summary>
+    public FormDefinition? Style { get; init; }
+
+    /// <summary>How long a block takes.</summary>
+    public int GuardTicks { get; init; } = Tuning.GuardTicks;
+
+    /// <summary>The tick of a block at which it no longer holds.</summary>
+    public int GuardEnd { get; init; } = Tuning.GuardEnd;
+
+    /// <summary>How long a side step takes.</summary>
+    public int StepTicks { get; init; } = Tuning.DodgeTicks;
+
+    /// <summary>The speed a side step begins with.</summary>
+    public float StepSpeed { get; init; } = Tuning.DodgeSpeed;
+
+    /// <summary>How many ticks of a side step nothing touches its holder.</summary>
+    public int StepSafeTicks { get; init; } = Tuning.DodgeSafeTicks;
+
+    /// <summary>The move whose button can be held to build up a blow, or none.</summary>
+    public MoveId ChargeFrom { get; init; }
+
+    /// <summary>The tick of that move at which the building up begins if the button is still held.</summary>
+    public int ChargeStart { get; init; }
+
+    /// <summary>How many ticks it takes to build up in full.</summary>
+    public int ChargeTicks { get; init; }
+
+    /// <summary>The blow let go before it is built up in full.</summary>
+    public MoveId ChargeHalf { get; init; }
+
+    /// <summary>The blow let go once it is built up in full.</summary>
+    public MoveId ChargeFull { get; init; }
+}

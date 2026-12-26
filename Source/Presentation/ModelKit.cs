@@ -15,6 +15,9 @@ internal interface IModelKit
     /// <summary>A tiling picture of noise.</summary>
     Texture2D Noise { get; }
 
+    /// <summary>What the places of the story are painted with.</summary>
+    PlaceKit Places { get; }
+
     /// <summary>Gets a shader.</summary>
     /// <param name="name">Its name under <c>Shaders</c> without the ending.</param>
     /// <returns>The shader.</returns>
@@ -42,6 +45,11 @@ internal interface IModelKit
     /// <param name="face">The picture of a face that lies over the other one, or null for none.</param>
     /// <returns>The material.</returns>
     ShaderMaterial Skin(Texture2D picture, Color? flare = null, Texture2D? face = null);
+
+    /// <summary>Makes a material that shows the same picture as another one, but can be seen through as far as the body that wears it is faint.</summary>
+    /// <param name="skin">A material that shows a painted picture.</param>
+    /// <returns>The material.</returns>
+    ShaderMaterial Faint(ShaderMaterial skin);
 
     /// <summary>Makes a material of one of the effect shaders, whose look is set on each thing that uses it.</summary>
     /// <param name="shader">The name of the shader.</param>
@@ -89,6 +97,7 @@ internal sealed class ModelKit : IModelKit
     private readonly Dictionary<string, PaintedModel> models = [];
     private readonly Grain grain = new();
     private Texture2D? noise;
+    private PlaceKit? places;
 
     /// <inheritdoc />
     public Mesh Ball => Cached("ball", () => new SphereMesh { Radius = 1, Height = 2, RadialSegments = 32, Rings = 16 });
@@ -108,6 +117,9 @@ internal sealed class ModelKit : IModelKit
         GenerateMipmaps = true,
         Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.012f, FractalOctaves = 4, Seed = 7 }
     };
+
+    /// <inheritdoc />
+    public PlaceKit Places => places ??= new PlaceKit(this);
 
     /// <inheritdoc />
     public Shader Shader(string name)
@@ -170,13 +182,27 @@ internal sealed class ModelKit : IModelKit
     }
 
     /// <inheritdoc />
+    public ShaderMaterial Faint(ShaderMaterial skin)
+    {
+        // The body is first drawn into the depth alone, or its far side would show through the near one.
+        ShaderMaterial shown = new() { Shader = Shader("Forgotten"), RenderPriority = 1 };
+
+        foreach (string name in new[] { "picture", "paint", "flare", "depth" })
+        {
+            shown.SetShaderParameter(name, skin.GetShaderParameter(name));
+        }
+
+        return new ShaderMaterial { Shader = Shader("Hollow"), NextPass = shown };
+    }
+
+    /// <inheritdoc />
     public ShaderMaterial Effect(string shader)
     {
         if (!effects.TryGetValue(shader, out ShaderMaterial? material))
         {
             material = new ShaderMaterial { Shader = Shader(shader) };
 
-            if (shader is "Aura" or "Beam")
+            if (shader is "Aura" or "Beam" or "Ghost" or "Pane" or "Pool")
             {
                 material.SetShaderParameter("noise", Noise);
             }

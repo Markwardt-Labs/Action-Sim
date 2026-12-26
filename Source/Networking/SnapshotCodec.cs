@@ -15,6 +15,9 @@ internal sealed class SnapshotCodec
             EntityType.Projectile => StateCodec<ProjectileState>.FieldCount,
             EntityType.Zone => StateCodec<ZoneState>.FieldCount,
             EntityType.Orb => StateCodec<OrbState>.FieldCount,
+            EntityType.Story => StateCodec<StoryState>.FieldCount,
+            EntityType.Folk => StateCodec<FolkState>.FieldCount,
+            EntityType.Prop => StateCodec<PropState>.FieldCount,
             _ => 0
         };
 

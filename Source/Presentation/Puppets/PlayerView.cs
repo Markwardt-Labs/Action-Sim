@@ -18,6 +18,7 @@ internal sealed partial class PlayerView : Node3D
         animator = new HeroAnimator(clips, arts, content);
         puppet = new Puppet(clips.Rig, kit);
         AddChild(puppet);
+        AddChild(Hands);
         label = new Label3D
         {
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -39,22 +40,29 @@ internal sealed partial class PlayerView : Node3D
     private readonly HeroAnimator animator;
     private readonly Puppet puppet;
     private readonly Label3D label;
-    private readonly float blinkSeconds = 0.13f;
+    private readonly Eyelids lids = new();
     private PuppetGear? gear;
     private BladeTrail? trail;
     private BladeTrail? offTrail;
-    private (Appearance? Look, FormId Form) worn;
+    private (Appearance? Look, FormId Form, WeaponId Weapon, bool IsEating) worn;
     private Appearance? ordered;
     private Vector3 last;
     private Vector3 velocity;
     private float clock;
     private float hurt;
     private float shield;
-    private float blinkIn = 2;
-    private int blinks;
     private bool wasAlive = true;
     private bool isPlaced;
-    private bool hasShutEyes;
+    private bool isKindled;
+
+    /// <summary>Where what the hero carries in both arms is, for whoever hangs it there: between the hands, facing where the hero does.</summary>
+    public Node3D Hands { get; } = new() { Name = "Hands" };
+
+    /// <summary>Whether the look is ready and worn.</summary>
+    public bool IsDressed => gear is not null;
+
+    /// <summary>How far a swing that is held back has built up, from zero to one.</summary>
+    public float Charge => animator.Charge;
 
     /// <summary>Whether the hero is dressed on the spot, for pictures that must show it whole. Otherwise a look is built beside the game, and until it is ready the hero wears the last one, or is not seen at all when it is the first.</summary>
     public bool IsPrompt { get; init; }
@@ -88,12 +96,15 @@ internal sealed partial class PlayerView : Node3D
     public void Show(PlayerState state, Vector3 position, float yaw, double tick, Appearance appearance, string name, float delta)
     {
         clock += delta;
+        (Appearance Look, FormId Form, WeaponId Weapon, bool IsEating) wanted = (appearance, state.Form, animator.Held(state), animator.IsEating(state));
 
-        if (worn != (appearance, state.Form) && (IsPrompt || IsReady(appearance)))
+        if (worn != wanted && (IsPrompt || IsReady(appearance)))
         {
-            worn = (appearance, state.Form);
-            Dress(appearance, state.Form);
+            worn = wanted;
+            Dress(wanted.Look, wanted.Form, wanted.Weapon, wanted.IsEating);
         }
+
+        Vector3 step = isPlaced && delta > 0 ? Heading.Flat(position - last) : Vector3.Zero;
 
         if (!isPlaced || position.DistanceTo(last) > 5)
         {
@@ -112,16 +123,18 @@ internal sealed partial class PlayerView : Node3D
         Position = position;
         Rotation = new Vector3(0, yaw, 0);
         float pace = Heading.Flat(velocity).Length();
-        animator.Update(state, tick, pace, velocity.Y, delta);
-        puppet.Apply(animator.Pose);
+        animator.Update(state, tick, pace, velocity.Y, delta, step.Length() > 0.01f ? Heading.Wrap(Heading.Of(step) - yaw) : 0);
+        gear?.Slide(animator.Slide, state.Riding != 0);
+        puppet.Apply(animator.Pose, 1 - animator.Both);
         puppet.Swing(animator.Turn, animator.Lift);
         puppet.Sway(delta);
+        Hands.Transform = puppet.Transform * puppet.Between();
 
         if (gear is not null)
         {
             Trace(trail, gear.Blade, animator.IsSlashing, delta);
             Trace(offTrail, gear.OffBlade, animator.IsOffSlashing, delta);
-            Blink(state, delta);
+            lids.Update(puppet, gear, !state.IsAlive || state.Action is PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down, delta);
         }
 
         if (state.IsAlive && !wasAlive)
@@ -135,6 +148,7 @@ internal sealed partial class PlayerView : Node3D
         float fallen = state.IsAlive ? 1 : Mathf.Lerp(1, 0.4f, Math.Clamp((float)(tick - state.ActionStart) / 40, 0, 1));
         puppet.Fade(shield > 0 ? 0.55f + (0.35f * MathF.Sin(clock * 22)) : fallen);
         puppet.Flash(hurt > 0 ? new Color(1, 0.5f, 0.4f, hurt * 0.65f) : state.Form == FormId.Ember ? new Color(1, 0.4f, 0.1f, 0.2f) : state.Form == FormId.Tide ? new Color(0.2f, 0.7f, 1, 0.2f) : default);
+        Kindle(animator.Charge);
         label.Visible = name.Length > 0 && state.IsAlive && gear is not null;
         label.Text = name;
         label.Modulate = Tint.Lightened(0.45f);
@@ -155,30 +169,29 @@ internal sealed partial class PlayerView : Node3D
         return ordered == appearance && look.Prepare(appearance);
     }
 
-    // The eyes shut for a moment every few seconds, and stay shut while the hero is hurt or down.
-    private void Blink(PlayerState state, float delta)
+    // What builds up in a swing that is held back glows in the tool, brighter and quicker the closer it is to breaking loose.
+    private void Kindle(float charge)
     {
-        blinkIn -= delta;
-
-        if (blinkIn < -blinkSeconds)
+        if ((charge > 0 || isKindled) && gear?.Blade is { } blade)
         {
-            blinkIn = 1.8f + (3.4f * Mathf.PosMod(++blinks * 0.618034f, 1));
-        }
+            isKindled = charge > 0;
+            float beat = 0.5f + (0.5f * MathF.Sin(clock * (10 + (24 * charge))));
+            Color glow = new Color(1, 0.62f, 0.22f).Lerp(new Color(1, 0.86f, 0.5f), charge) with { A = charge <= 0 ? 0 : charge * (charge >= 1 ? 0.36f + (0.24f * beat) : 0.24f + (0.16f * beat)) };
 
-        bool shuts = blinkIn < 0 || !state.IsAlive || state.Action is PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down;
-
-        if (shuts != hasShutEyes && gear is { Face: { } open, Blink: { } shut })
-        {
-            hasShutEyes = shuts;
-            puppet.Paint("paint", shuts ? shut : open);
+            foreach (GeometryInstance3D part in blade.GetChildren().OfType<GeometryInstance3D>())
+            {
+                part.SetInstanceShaderParameter("flash", glow);
+            }
         }
     }
 
-    private void Dress(Appearance appearance, FormId form)
+    private void Dress(Appearance appearance, FormId form, WeaponId weapon, bool isEating)
     {
-        gear = look.Dress(puppet, appearance, form);
+        gear = look.Dress(puppet, appearance, form, weapon, isEating);
+        animator.Measure(puppet);
+        isKindled = false;
         Tint = wardrobe.Tint(appearance);
-        hasShutEyes = false;
+        lids.Open();
         trail?.QueueFree();
         offTrail?.QueueFree();
         trail = gear.Blade is null ? null : new BladeTrail(kit, gear.Edge);
@@ -199,7 +212,7 @@ internal sealed partial class PlayerView : Node3D
     {
         if (streak is not null && blade is not null && gear is not null)
         {
-            streak.Feed(blade.GlobalTransform * new Vector3(0, 0.25f, 0), blade.GlobalTransform * new Vector3(0, gear.BladeLength, 0), isCutting, delta);
+            streak.Feed(blade.GlobalTransform * new Vector3(0, gear.BladeFoot, 0), blade.GlobalTransform * new Vector3(0, gear.BladeLength, 0), isCutting, delta);
         }
     }
 }

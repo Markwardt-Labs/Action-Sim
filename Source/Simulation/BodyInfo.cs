@@ -9,13 +9,14 @@ namespace Markwardt.ActionSim;
 /// <param name="IsTargetable">Whether attacks may go for it.</param>
 /// <param name="IsSolid">Whether it stands in the way.</param>
 /// <param name="Drift">How it moved lately, in meters per second, for whoever has to reckon where it is by now.</param>
-internal readonly record struct BodyInfo(int Id, BodyKind Kind, Vector3 Position, float Radius, float Height, bool IsTargetable = true, bool IsSolid = true, Vector3 Drift = default)
+/// <param name="Floor">The height of the ground below it.</param>
+internal readonly record struct BodyInfo(int Id, BodyKind Kind, Vector3 Position, float Radius, float Height, bool IsTargetable = true, bool IsSolid = true, Vector3 Drift = default, float Floor = 0)
 {
     /// <summary>The middle of the body, which attacks in the air go for.</summary>
     public Vector3 Center => Position + new Vector3(0, Height * 0.5f, 0);
 
     /// <summary>Whether the body is off the ground far enough that a blow from the ground would pass below it.</summary>
-    public bool IsAloft => Position.Y > 1.1f;
+    public bool IsAloft => Position.Y - Floor > 1.1f;
 
     /// <summary>Reckons where the body is a while later if it goes on as it went. Nothing goes on through the ground.</summary>
     /// <param name="seconds">How much later.</param>
@@ -23,6 +24,6 @@ internal readonly record struct BodyInfo(int Id, BodyKind Kind, Vector3 Position
     public BodyInfo After(float seconds)
     {
         Vector3 reckoned = Position + (Drift * seconds);
-        return this with { Position = reckoned with { Y = MathF.Max(reckoned.Y, MathF.Min(Position.Y, 0)) } };
+        return this with { Position = reckoned with { Y = MathF.Max(reckoned.Y, MathF.Min(Position.Y, Floor)) } };
     }
 }

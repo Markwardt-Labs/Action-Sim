@@ -1,0 +1,436 @@
+#if DEBUG
+namespace Markwardt.ActionSim;
+
+/// <summary>The chapter on the host alone, without a picture or a network: heroes that play by themselves finish it, and it holds up when a player does something else than what was asked.</summary>
+/// <param name="testScene">The scene the tests run in.</param>
+internal sealed class StoryTests(Node testScene) : TestClass(testScene)
+{
+    private readonly WeaponId[] tools = [WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet];
+    private readonly SkillId[] skills = [SkillId.Roll, SkillId.Riposte, SkillId.SpringUp];
+    private readonly Shortcut shortcut = new();
+    private readonly int patience = SimTime.Ticks(60 * 8);
+    private readonly HitDefinition deathblow = new() { Start = 0, End = 1, Power = 100000, Flags = HitFlags.Finisher };
+
+    /// <summary>A hero alone gets through the two ordinary days, in which nothing can hurt anyone.</summary>
+    [Test]
+    public void AHeroAloneLivesThroughTheOrdinaryDays()
+    {
+        World world = Play([WeaponId.Knife], StoryBeat.BreadRound, StoryBeat.Fair, town => town.Players.ShouldAllBe(player => player.State.IsAlive && player.State.Energy == 0));
+        Kit finds = Kit.BakersButton | Kit.CorkFloat | Kit.TwineKnot | Kit.Apron | Kit.Oilskin;
+        (world.Players[0].State.Kit & finds).ShouldBe(finds);
+    }
+
+    /// <summary>Two friends take up a tool each when the sky breaks, fight their way over the Long Walk and lose to the outsiders, as they are meant to.</summary>
+    [Test]
+    public void TwoFriendsFightThroughTheBreach()
+    {
+        World world = Play([WeaponId.Pole, WeaponId.Mallet], StoryBeat.Fair, StoryBeat.Halt, town => town.Story!.Folk.Where(folk => town.Ground.IsDeep(folk.State.Position)).Select(folk => folk.State.Who).ShouldNotContain(Townsfolk.Posy, "whoever is led over the walk stays dry"));
+        world.Players.Select(player => player.Own).ShouldBe([WeaponId.Pole, WeaponId.Mallet]);
+        world.Story!.State.Signs.HasFlag(Signs.Gauges).ShouldBeTrue();
+    }
+
+    /// <summary>Three friends run the errands of the changed town, beat the Magpie, leave on the train and learn a skill each.</summary>
+    [Test]
+    public void ThreeFriendsFinishTheChapter()
+    {
+        World world = Play(tools, StoryBeat.Halt, StoryBeat.End);
+        world.Story!.Errands.ShouldBe(Errands.All);
+        world.Players.Select(player => player.State.Skill).ShouldBe(skills);
+        world.Players.ShouldAllBe(player => player.State.Energy >= Tuning.MythGift && player.State.Dress == Dress.TravelingCoat);
+        Kit things = Kit.Top | Kit.OarBlade | Kit.Doll | Kit.TravelingCoat;
+        world.Players.ShouldAllBe(player => (player.State.Kit & things) == things);
+    }
+
+    /// <summary>A hero alone beats the Magpie with every tool.</summary>
+    [Test]
+    public void EveryToolBeatsTheMagpie()
+    {
+        foreach (WeaponId tool in tools)
+        {
+            Play([tool], StoryBeat.Magpie, StoryBeat.Departure).Story!.State.Beat.ShouldBe(StoryBeat.Departure, tool.ToString());
+        }
+    }
+
+    /// <summary>Every part of the story can be begun by itself, which is where a saved journey goes on: the party stands on firm ground, sees the picture and has what it needs.</summary>
+    [Test]
+    public void EveryPartCanBeBegunByItself()
+    {
+        foreach (StoryBeat beat in Enum.GetValues<StoryBeat>())
+        {
+            TestWorld test = Begin(beat, WeaponId.Knife, 3);
+            World world = test.World;
+            test.Run(SimTime.Ticks(4));
+            string name = beat.ToString();
+            world.Story!.State.Beat.ShouldBe(beat, name);
+            world.Scene.ShouldNotBe(SceneId.Plaza, name);
+
+            foreach (Player player in world.Players)
+            {
+                player.State.Scene.ShouldBe(world.Scene, name);
+                player.State.IsAlive.ShouldBeTrue(name);
+                player.WetSince.ShouldBe(0, name);
+                world.Ground.IsDeep(player.State.Position).ShouldBeFalse(name);
+                (player.State.Weapon != WeaponId.Bare).ShouldBe(beat > StoryBeat.Breach, name);
+            }
+        }
+    }
+
+    /// <summary>Whoever joins in the middle comes in beside the others, with the tool in hand that the moment asks for.</summary>
+    [Test]
+    public void WhoeverJoinsLateIsBesideTheOthers()
+    {
+        foreach (StoryBeat beat in new[] { StoryBeat.Parcels, StoryBeat.Tipping, StoryBeat.Crossing, StoryBeat.DryMere, StoryBeat.Magpie, StoryBeat.Memories })
+        {
+            TestWorld test = Begin(beat, WeaponId.Knife);
+            test.Run(SimTime.Ticks(12));
+            Player late = test.World.Add("Late", Appearance.Plain, new HeroRecord())!;
+            late.State.Position.DistanceTo(test.World.Players[0].State.Position).ShouldBeLessThan(5, beat.ToString());
+            late.State.Scene.ShouldBe(test.World.Scene);
+            test.Run(30);
+            late.WetSince.ShouldBe(0, beat.ToString());
+            late.State.Weapon.ShouldBe(beat > StoryBeat.Breach ? WeaponId.Knife : WeaponId.Bare, beat.ToString());
+        }
+    }
+
+    /// <summary>A party that has fallen finds itself where the fight began, whole again.</summary>
+    [Test]
+    public void AFallenPartyBeginsTheFightAgain()
+    {
+        TestWorld test = Begin(StoryBeat.Magpie, WeaponId.Knife, 2);
+        World world = test.World;
+        Enemy? Boss()
+            => world.Enemies.FirstOrDefault(enemy => enemy.State.Kind == EnemyKind.Magpie);
+
+        Run(test, WeaponId.Knife, () => world.Story!.State.Boss != 0 && Boss() is { State.Action: not EnemyAction.Spawn });
+        Boss().ShouldNotBeNull().State.Health = 300;
+        Fell(test, world.Players[0]);
+        test.Run(30);
+        world.Players[0].State.IsAlive.ShouldBeFalse();
+        world.Story!.State.Beat.ShouldBe(StoryBeat.Magpie);
+        Fell(test, world.Players[1]);
+        test.Run(SimTime.Ticks(5));
+        world.Players.ShouldAllBe(player => player.State.IsAlive && player.State.Health == player.State.MaxHealth);
+        Boss().ShouldNotBeNull().State.Health.ShouldBeGreaterThan(1000);
+        world.Story.State.Boss.ShouldBe(Boss()!.Id);
+    }
+
+    /// <summary>A fallen hero is raised by a friend who stays beside them, not by one who only runs past, and comes round alone once nothing is left to fight.</summary>
+    [Test]
+    public void AFriendRaisesTheFallen()
+    {
+        TestWorld test = Begin(StoryBeat.Halt, WeaponId.Knife, 2);
+        World world = test.World;
+        Run(test, WeaponId.Knife, () => world.Players.All(player => player.State.Action == PlayerAction.Idle) && world.Story!.State.Objective == ObjectiveId.ThreeErrands);
+        (Player ada, Player bob) = (world.Players[0], world.Players[1]);
+        Enemy watcher = world.SpawnEnemy(EnemyKind.Dummy, ada.State.Position + new Vector3(0, 0, 30));
+        test.Place(bob, ada.State.Position + new Vector3(1.2f, 0, 0));
+        Fell(test, ada);
+        test.Run(Tuning.RaiseTicks / 2);
+        ada.State.Param.ShouldBeGreaterThan(10);
+        Vector3 beside = bob.State.Position;
+        test.Place(bob, beside + new Vector3(6, 0, 0));
+        world.SpawnEnemy(EnemyKind.Mote, ada.State.Position + new Vector3(0, 0, 60));
+        test.Run(Tuning.RaiseTicks / 2);
+        ada.State.IsAlive.ShouldBeFalse();
+        ada.State.Param.ShouldBe(0);
+        test.Place(bob, beside);
+        test.Run(Tuning.RaiseTicks + 5);
+        ada.State.IsAlive.ShouldBeTrue();
+        ada.State.Health.ShouldBeInRange((ada.State.MaxHealth / 2) - 1, (ada.State.MaxHealth / 2) + 1);
+
+        foreach (Enemy enemy in world.Enemies.ToArray())
+        {
+            world.Remove(enemy);
+        }
+
+        test.Run(60);
+        test.Place(bob, beside + new Vector3(9, 0, 0));
+        Fell(test, ada);
+        test.Run(Tuning.RaiseTicks + 20);
+        ada.State.IsAlive.ShouldBeFalse();
+        test.Run(Tuning.RaiseTicks * 3);
+        ada.State.IsAlive.ShouldBeTrue();
+        watcher.Definition.IsFoe.ShouldBeFalse();
+    }
+
+    /// <summary>A fight that is fenced in fetches whoever was still farther back, instead of holding them at the edge of nothing.</summary>
+    [Test]
+    public void AFightFetchesWhoeverIsBehind()
+    {
+        TestWorld test = Begin(StoryBeat.LongRise, WeaponId.Knife, 2);
+        World world = test.World;
+        test.Run(60);
+        Player ahead = world.Players[0];
+        Player behind = world.Players[1];
+        Fence fence = world.Story!.Stage.Plan.Fences[0];
+        test.Place(ahead, world.Ground.Settle(new Vector3(fence.Middle.X, 40, fence.Middle.Y)));
+        behind.State.Position.DistanceTo(ahead.State.Position).ShouldBeGreaterThan(8);
+        world.Story.Stage.Enclose(fence.Name);
+        behind.State.Position.DistanceTo(ahead.State.Position).ShouldBeLessThan(1);
+        test.Run(120);
+        behind.WetSince.ShouldBe(0);
+        world.Ground.IsDeep(behind.State.Position).ShouldBeFalse();
+        world.Players.ShouldAllBe(player => player.State.Fence == world.Fence);
+    }
+
+    /// <summary>Whoever falls into the water is back on the boards a moment later and has lost nothing by it.</summary>
+    [Test]
+    public void WhoeverFallsInClimbsOut()
+    {
+        TestWorld test = Begin(StoryBeat.Parcels, WeaponId.Knife);
+        test.Run(120);
+        Player player = test.World.Players[0];
+        Vector3 dry = player.Dry;
+        test.Place(player, new Vector3(20, 0, 90));
+        test.Run(40);
+        test.Events.ShouldContain(happening => happening.Kind == GameEventKind.Splashed && happening.Target == player.Id);
+        test.Run(90);
+        player.State.Position.DistanceTo(dry).ShouldBeLessThan(1.5f);
+        player.State.Health.ShouldBe(player.State.MaxHealth);
+    }
+
+    /// <summary>Tools, charms and clothes change only to what a hero has, and tools and charms only while nothing is fought.</summary>
+    [Test]
+    public void OnlyWhatAHeroHasIsWorn()
+    {
+        TestWorld test = Begin(StoryBeat.Halt, WeaponId.Knife);
+        World world = test.World;
+        StoryDirector story = world.Story!;
+        Player player = world.Players[0];
+        Run(test, WeaponId.Knife, () => story.State.Objective == ObjectiveId.ThreeErrands && player.State.Action == PlayerAction.Idle);
+        story.Obey(player, RequestKind.Hold, (int)WeaponId.Pole);
+        player.State.Weapon.ShouldBe(WeaponId.Pole);
+        story.Obey(player, RequestKind.Hold, (int)WeaponId.Blade);
+        story.Obey(player, RequestKind.Hold, 99);
+        story.Obey(player, RequestKind.Hold, -4);
+        player.State.Weapon.ShouldBe(WeaponId.Pole);
+
+        player.State.FirstCharm.ShouldBe(CharmId.BakersButton);
+        int hearty = player.State.MaxHealth;
+        story.Obey(player, RequestKind.Wear, (int)CharmId.BakersButton);
+        player.State.Wears(CharmId.BakersButton).ShouldBeFalse();
+        player.State.MaxHealth.ShouldBeLessThan(hearty);
+        player.State.Health.ShouldBeLessThanOrEqualTo(player.State.MaxHealth);
+        story.Obey(player, RequestKind.Wear, (int)CharmId.GlassChip);
+        player.State.Wears(CharmId.GlassChip).ShouldBeFalse();
+        story.Obey(player, RequestKind.Dress, (int)Dress.TravelingCoat);
+        player.State.Dress.ShouldNotBe(Dress.TravelingCoat);
+        story.Obey(player, RequestKind.Dress, (int)Dress.Oilskin);
+        player.State.Dress.ShouldBe(Dress.Oilskin);
+
+        world.SpawnEnemy(EnemyKind.Mote, player.State.Position + new Vector3(0, 0, 9));
+        story.CanChangeGear.ShouldBeFalse();
+        story.Obey(player, RequestKind.Hold, (int)WeaponId.Mallet);
+        story.Obey(player, RequestKind.Wear, (int)CharmId.BakersButton);
+        player.State.Weapon.ShouldBe(WeaponId.Pole);
+        player.State.Wears(CharmId.BakersButton).ShouldBeFalse();
+    }
+
+    /// <summary>Whoever slips out of the world where nothing lies below is brought back as well.</summary>
+    [Test]
+    public void NobodyFallsForever()
+    {
+        TestWorld test = Begin(StoryBeat.Memories, WeaponId.Knife);
+        test.Run(60);
+        Player player = test.World.Players[0];
+        test.World.Ground.Sink.ShouldBeNull();
+        Vector3 inside = player.State.Position;
+        test.Place(player, inside with { Y = -30 });
+        test.Run(120);
+        player.State.Position.DistanceTo(inside).ShouldBeLessThan(1);
+    }
+
+    /// <summary>However hard they are struck, monsters do not fall off the walkway for good, or a fight could not be ended.</summary>
+    [Test]
+    public void MonstersStayOnTheWalkway()
+    {
+        TestWorld test = Begin(StoryBeat.Magpie, WeaponId.Knife);
+        World world = test.World;
+        Run(test, WeaponId.Knife, () => world.Story!.State.Boss != 0);
+        Player player = world.Players[0];
+        Enemy magpie = world.Enemies[0];
+        Random random = new(4);
+        int sunk = 0;
+
+        for (int blow = 0; blow < 240; blow++)
+        {
+            float angle = random.NextSingle() * MathF.Tau;
+            HitDefinition hit = deathblow with { Power = 0, Push = 14, Lift = blow % 3 == 0 ? 7 : 0 };
+            magpie.State.Health = magpie.State.MaxHealth;
+            player.State.SafeUntil = world.Tick + 100;
+            world.Combat.StrikeEnemy(magpie, hit, 0, player, magpie.State.Position + new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)), magpie.Center);
+            test.Run(12);
+            sunk += world.Ground.IsDeep(magpie.State.Position) ? 1 : 0;
+        }
+
+        sunk.ShouldBe(0);
+    }
+
+    /// <summary>A monster that has ended up where nobody can get at it, as far down in the water as it may be, comes back into the fight.</summary>
+    [Test]
+    public void ALostMonsterComesBack()
+    {
+        TestWorld test = Begin(StoryBeat.Magpie, WeaponId.Knife);
+        World world = test.World;
+        Run(test, WeaponId.Knife, () => world.Story!.State.Boss != 0);
+        Enemy magpie = world.Enemies.Single(enemy => enemy.Definition.Kind == EnemyKind.Magpie);
+        Fence fence = world.Story!.Stage.Plan.Fences[world.Fence - 1];
+        Vector3 below = new(fence.Middle.X, -2.5f, fence.Middle.Y + 8);
+        world.Ground.IsDeep(below).ShouldBeTrue();
+        magpie.State.Position = below;
+        world.Players[0].State.SafeUntil = int.MaxValue;
+        test.RunUntil(() => !world.Ground.IsDeep(magpie.State.Position), SimTime.Ticks(8)).ShouldBeTrue($"{magpie.State.Position}");
+        magpie.State.Position.Y.ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>The Magpie comes down onto the walk while the camera watches, and the fight begins with it already standing there.</summary>
+    [Test]
+    public void TheMagpieArrivesInItsShot()
+    {
+        TestWorld test = Begin(StoryBeat.Magpie, WeaponId.Knife);
+        World world = test.World;
+        StoryState story = world.Story!.State;
+        Run(test, WeaponId.Knife, () => story.Shot == ShotId.MagpieComes);
+        world.Enemies.ShouldBeEmpty();
+        test.Run(TestWorld.Content.Shots[ShotId.MagpieComes].Length - 40);
+        story.Shot.ShouldBe(ShotId.MagpieComes);
+        Enemy magpie = world.Enemies.Single();
+        magpie.State.Action.ShouldBe(EnemyAction.Spawn);
+        test.RunUntil(() => story.Boss != 0, SimTime.Ticks(10)).ShouldBeTrue();
+        story.Boss.ShouldBe(magpie.Id);
+        world.Fence.ShouldBeGreaterThan(0);
+        world.Enemies.Count.ShouldBe(1);
+    }
+
+    /// <summary>A shot nobody speaks in is cut short by whoever keeps a button pressed, and not by one who only taps it.</summary>
+    [Test]
+    public void AShotIsCutShort()
+    {
+        TestWorld test = Begin(StoryBeat.Magpie, WeaponId.Knife, 2);
+        StoryState story = test.World.Story!.State;
+        Run(test, WeaponId.Knife, () => story.Shot == ShotId.MagpieComes);
+        test.Hold(test.World.Players[1], 12, InputButtons.Attack);
+        test.Run(60);
+        story.Shot.ShouldBe(ShotId.MagpieComes);
+        test.Hold(test.World.Players[1], 60, InputButtons.Attack);
+        story.Shot.ShouldBe(ShotId.None);
+        test.RunUntil(() => story.Boss != 0, SimTime.Ticks(8)).ShouldBeTrue();
+        test.World.Enemies.Single().Definition.Kind.ShouldBe(EnemyKind.Magpie);
+    }
+
+    /// <summary>Everything that is to be cut or struck loose shows how far it has come, and is gone from the hands of the story once it is through.</summary>
+    [Test]
+    public void ReedsFallWhereTheyAreCut()
+    {
+        TestWorld test = Begin(StoryBeat.Reeds, WeaponId.Knife);
+        World world = test.World;
+        Run(test, WeaponId.Knife, () => world.Story!.State.Count > 0);
+        world.Story!.Props.Count(prop => prop.State.Kind == PropKind.Reeds && prop.State.Stage > 0).ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>What a monster leaves in the story heals, and nothing is left of what only the matches know: magic, surge and what the fallen drop.</summary>
+    [Test]
+    public void MonstersLeaveOnlyWhatHeals()
+    {
+        TestWorld test = Begin(StoryBeat.Halt, WeaponId.Knife, 2);
+        World world = test.World;
+        Run(test, WeaponId.Knife, () => world.Story!.State.Objective == ObjectiveId.ThreeErrands);
+        Player hero = world.Players[0];
+        hero.State.Health = 20;
+        Fell(test, world.Players[1]);
+        world.Orbs.ShouldBeEmpty();
+        Enemy mote = test.Spawn(EnemyKind.Mote, hero.State.Position + new Vector3(0, 0, 2));
+        world.Combat.StrikeEnemy(mote, deathblow, deathblow.Power, hero, hero.State.Position, mote.Center);
+        world.Orbs.ShouldNotBeEmpty();
+        world.Orbs.ShouldAllBe(orb => orb.State.Kind == OrbKind.Health);
+        hero.State.SafeUntil = int.MaxValue;
+        test.RunUntil(() => hero.State.Health > 20, SimTime.Ticks(5)).ShouldBeTrue();
+    }
+
+    // Begins the story somewhere with some heroes who have what they would have by then.
+    private TestWorld Begin(StoryBeat beat, WeaponId tool, int party = 1)
+    {
+        TestWorld test = new(true, 7, shortcut.To(beat, tool));
+
+        for (int index = 0; index < party; index++)
+        {
+            test.World.Add($"Hero {index}", Appearance.Plain, shortcut.To(beat, tool).Hero).ShouldNotBeNull();
+        }
+
+        return test;
+    }
+
+    // Lets the heroes play until something is so.
+    private void Run(TestWorld test, WeaponId tool, Func<bool> isEnough)
+    {
+        List<(Player Player, StoryPilot Pilot)> heroes = [.. test.World.Players.Select((player, index) => (player, Pilot(test.World, player, tool, skills[index])))];
+        int until = test.World.Tick + patience;
+
+        while (!isEnough())
+        {
+            Step(test, heroes);
+            test.World.Tick.ShouldBeLessThan(until, "It never came to that.");
+        }
+
+        foreach ((Player player, _) in heroes)
+        {
+            player.Input = default;
+        }
+    }
+
+    private World Play(IReadOnlyList<WeaponId> party, StoryBeat from, StoryBeat until, Action<World>? check = null)
+    {
+        TestWorld test = new(true, 7, shortcut.To(from, party[0]));
+        World world = test.World;
+        List<(Player Player, StoryPilot Pilot)> heroes = [];
+
+        for (int index = 0; index < party.Count; index++)
+        {
+            Player player = world.Add($"Hero {index}", Appearance.Plain, shortcut.To(from, party[index]).Hero).ShouldNotBeNull();
+            heroes.Add((player, Pilot(world, player, party[index], skills[index])));
+        }
+
+        StoryState story = world.Story.ShouldNotBeNull().State;
+        StoryBeat beat = from;
+        int since = 0;
+
+        while (story.Beat < until)
+        {
+            (beat, since) = story.Beat == beat ? (beat, since) : (story.Beat, world.Tick);
+            Step(test, heroes);
+
+            check?.Invoke(world);
+
+            (world.Tick - since).ShouldBeLessThan(patience, $"Stuck in {story.Beat} for {story.Objective}: {string.Join(", ", heroes.Select(hero => $"{hero.Pilot.Aim} at {hero.Player.State.Position}"))}, against {string.Join(", ", world.Enemies.Select(enemy => $"{enemy.Definition.Kind} {enemy.State.Action} at {enemy.State.Position}"))}");
+        }
+
+        return world;
+    }
+
+    private StoryPilot Pilot(World world, Player player, WeaponId tool, SkillId skill)
+        => new(TestWorld.Content, (kind, value) => world.Story!.Obey(player, kind, value)) { Tool = tool, Skill = skill };
+
+    private void Step(TestWorld test, List<(Player Player, StoryPilot Pilot)> heroes)
+    {
+        foreach ((Player player, StoryPilot pilot) in heroes)
+        {
+            player.Input = pilot.Decide(See(test.World, player));
+        }
+
+        test.Run();
+        test.Events.Clear();
+    }
+
+    private void Fell(TestWorld test, Player player)
+    {
+        player.State.SafeUntil = 0;
+        Enemy striker = test.World.SpawnEnemy(EnemyKind.Mote, player.State.Position + new Vector3(0, 0, 1));
+        test.World.Combat.StrikePlayer(player, deathblow, deathblow.Power, striker.Id, striker.State.Position, player.State.Center);
+        test.World.Remove(striker);
+        player.State.IsAlive.ShouldBeFalse();
+    }
+
+    private StorySight See(World world, Player player)
+        => new(player.State, world.Story!.State, world.Story.Folk.ToDictionary(folk => folk.Id, folk => folk.State), world.Story.Props.ToDictionary(prop => prop.Id, prop => prop.State), world.Enemies.ToDictionary(enemy => enemy.Id, enemy => enemy.State), [.. world.Players.Where(friend => friend != player).Select(friend => friend.State)], world.Tick);
+}
+#endif

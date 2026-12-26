@@ -37,5 +37,11 @@ internal enum PlayerAction
     Down,
 
     /// <summary>Out of health, waiting to be helped up.</summary>
-    Fallen
+    Fallen,
+
+    /// <summary>Holding a blow back so that it builds up. The parameter is the move it was begun with.</summary>
+    Charge,
+
+    /// <summary>Listening to somebody or busy with something, and not free to move until the host lets go.</summary>
+    Talk
 }

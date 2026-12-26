@@ -22,10 +22,12 @@ internal sealed partial class ZoneView : Node3D
             ZoneKind.MirrorDome or ZoneKind.MirrorBurst => new Color(0.6f, 0.85f, 1),
             ZoneKind.SurgeBurst => new Color(1, 0.85f, 0.4f),
             ZoneKind.Crash => new Color(1, 0.75f, 0.45f),
+            ZoneKind.ShineWave => new Color(0.72f, 0.9f, 1),
+            ZoneKind.WingBurst => new Color(0.55f, 0.72f, 1),
             _ => new Color(1, 0.3f, 0.6f)
         };
 
-        if (definition.Kind is ZoneKind.FlareRing or ZoneKind.VoltStorm or ZoneKind.MendBloom or ZoneKind.PullVortex or ZoneKind.Shockwave)
+        if (definition.Kind is ZoneKind.FlareRing or ZoneKind.VoltStorm or ZoneKind.MendBloom or ZoneKind.PullVortex or ZoneKind.Shockwave or ZoneKind.TollWave or ZoneKind.ShineWave)
         {
             disc = Shape(kit.Disc, "Ring");
             disc.Position = new Vector3(0, 0.06f, 0);
@@ -34,6 +36,13 @@ internal sealed partial class ZoneView : Node3D
         if (definition.Kind is ZoneKind.MirrorDome or ZoneKind.PullVortex)
         {
             shell = Shape(kit.Ball, "Aura");
+        }
+
+        if (definition.Kind is ZoneKind.TollWave or ZoneKind.ShineWave)
+        {
+            wall = Shape(kit.Tube(1, 1), "Beam");
+            wall.SetInstanceShaderParameter("tint", Tint);
+            wall.SetInstanceShaderParameter("jag", 0f);
         }
 
         if (definition.Kind == ZoneKind.FlareRing)
@@ -53,9 +62,11 @@ internal sealed partial class ZoneView : Node3D
     private readonly EffectLayer effects;
     private readonly MeshInstance3D? disc;
     private readonly MeshInstance3D? shell;
+    private readonly MeshInstance3D? wall;
     private readonly MeshInstance3D?[] flames = new MeshInstance3D?[3];
     private readonly Color ember = new(1, 0.8f, 0.4f);
     private readonly Color blaze = new(1, 0.25f, 0.08f);
+    private readonly Color scrap = new(1, 0.82f, 0.4f);
     private readonly float reach;
     private float owed;
     private float clock;
@@ -78,7 +89,7 @@ internal sealed partial class ZoneView : Node3D
         float life = MathF.Max(1, state.EndTick - state.StartTick);
         float share = Math.Clamp(time / life, 0, 1);
         float swell = MathF.Sin(MathF.PI * MathF.Sqrt(share));
-        Vector3 ground = new(position.X, 0.05f, position.Z);
+        Vector3 ground = position with { Y = 0.05f + (definition.Kind is ZoneKind.TollWave or ZoneKind.ShineWave or ZoneKind.WingBurst ? position.Y : 0) };
         owed += delta;
 
         if (!isBegun)
@@ -136,6 +147,16 @@ internal sealed partial class ZoneView : Node3D
                 Ring(radius + 0.5f, 1 - (1.1f / (radius + 0.5f)), 1.5f * (1 - (share * share)), 0, 0);
                 Rim(ground, radius, 120);
                 break;
+
+            case ZoneKind.TollWave or ZoneKind.ShineWave:
+                // A low wall of light, so that everybody sees that it has to be jumped and how high.
+                float wide = MathF.Max(definition.WaveSpeed * time * SimTime.Delta, 0.3f);
+                float left = 1 - (share * share);
+                Ring(wide + 0.35f, 1 - (0.8f / (wide + 0.35f)), 1.6f * left, 0, 0);
+                wall?.Scale = new Vector3(wide, 0.55f * MathF.Sqrt(left), wide);
+                wall?.SetInstanceShaderParameter("strength", 2.2f * left);
+                Rim(ground, wide, 50 + (wide * 22));
+                break;
         }
     }
 
@@ -188,6 +209,27 @@ internal sealed partial class ZoneView : Node3D
 
             case ZoneKind.Shockwave:
                 effects.Burst(ground, Tint, 18, 7, 0.5f, 0.2f, SparkShape.Glow, 10, 1);
+                break;
+
+            case ZoneKind.TollWave:
+                effects.Burst(ground, Tint, 22, 6, 0.6f, 0.2f, SparkShape.Glow, 9, 1);
+                effects.Shell(middle, Tint, 0.4f, 2.2f, 0.35f);
+                effects.Light(middle, Tint, 3, 9, 0.4f);
+                break;
+
+            case ZoneKind.ShineWave:
+                effects.Pillar(ground, Tint, 1.1f, 8, 0.5f, 0.4f);
+                effects.Burst(ground, Tint, 40, 9, 0.8f, 0.16f, SparkShape.Star, 8, 1);
+                effects.Burst(ground, scrap, 14, 7, 0.9f, 0.13f, SparkShape.Star, 10, 1.2f);
+                effects.Light(middle, Tint, 4, 12, 0.5f);
+                break;
+
+            case ZoneKind.WingBurst:
+                effects.Ring(ground, Tint, 0.6f, reach, 0.45f, 0.6f);
+                effects.Ring(middle, Colors.White, 0.5f, reach * 0.8f, 0.32f, 0.85f);
+                effects.Shell(middle, Tint, 0.5f, reach, 0.4f);
+                effects.Burst(middle, Tint, 34, 12, 0.6f, 0.16f, SparkShape.Star);
+                effects.Light(middle, Tint, 4, 12, 0.4f);
                 break;
         }
     }

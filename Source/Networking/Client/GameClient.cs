@@ -1,7 +1,7 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>A player's end of a match: it sends inputs to the host, predicts its own player and keeps what the host tells of everything else.</summary>
-internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look) : IDisposable
+internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look, HeroRecord? hero = null) : IDisposable
 {
     private readonly SnapshotCodec snapshots = new();
     private readonly InputCodec inputs = new();
@@ -126,6 +126,12 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
     public void Start()
         => commands.Add(new ClientCommand { Id = ++nextCommand, Start = new StartMatch() });
 
+    /// <summary>Asks the host for something in the story.</summary>
+    /// <param name="kind">What.</param>
+    /// <param name="value">A number whose meaning depends on that.</param>
+    public void Ask(RequestKind kind, int value)
+        => commands.Add(new ClientCommand { Id = ++nextCommand, Request = new StoryRequest { Kind = (uint)kind, Value = (uint)value } });
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -150,7 +156,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
         else if (time - joinTime >= knockSeconds)
         {
             joinTime = time;
-            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Look = ByteString.CopyFrom(look.Bytes.Span) } });
+            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Look = ByteString.CopyFrom(look.Bytes.Span), Hero = ByteString.CopyFrom((hero ?? new HeroRecord()).Bytes.Span) } });
         }
     }
 

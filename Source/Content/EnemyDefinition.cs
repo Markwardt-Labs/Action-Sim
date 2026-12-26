@@ -62,4 +62,25 @@ internal sealed record EnemyDefinition
 
     /// <summary>Whether it counts toward clearing a round.</summary>
     public bool IsFoe { get; init; } = true;
+
+    /// <summary>Whether it attacks although nothing is at stake, for one that is no foe.</summary>
+    public bool IsPlayful { get; init; }
+
+    /// <summary>Whether it stays where it entered, whatever strikes it.</summary>
+    public bool IsRooted { get; init; }
+
+    /// <summary>How many blows in a row one that is heavy or a boss takes while it is helpless before it shakes itself free and stands its ground for a while. Zero leaves a boss its usual number, after which it can be staggered again at once, and a heavy one any number.</summary>
+    public int Poise { get; init; }
+
+    /// <summary>The burst a boss breaks free of a combo with.</summary>
+    public ZoneKind Revenge { get; init; } = ZoneKind.RevengeBurst;
+
+    /// <summary>The ticks it takes to be gone once it is defeated, or zero for the usual ones.</summary>
+    public int FallTicks { get; init; }
+
+    /// <summary>Whether no blow takes the last of its health, however many land.</summary>
+    public bool IsUnbeatable { get; init; }
+
+    /// <summary>The share of the blows to its front that it turns aside unhurt while it is not attacking, from none at zero to all at one. Magic and reactions are never turned aside.</summary>
+    public float Parry { get; init; }
 }

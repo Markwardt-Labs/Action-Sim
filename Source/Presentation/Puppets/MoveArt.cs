@@ -6,6 +6,9 @@ namespace Markwardt.ActionSim;
 /// <param name="Flight">What the legs and the lean of the body do while it is in the air, or null for what they do in any action there.</param>
 internal sealed record MoveArt(ClipStep[] Steps, Twirl[] Twirls, Flight? Flight = null)
 {
+    /// <summary>The way of a tool that leads both arms, or null for a weapon the animations lead.</summary>
+    public Wield? Wield { get; init; }
+
     /// <summary>Looks up which step plays at a tick of the move.</summary>
     /// <param name="tick">The tick, which may lie between two whole ticks.</param>
     /// <returns>The place of the step among the steps.</returns>

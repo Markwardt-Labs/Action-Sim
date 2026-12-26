@@ -17,6 +17,12 @@ internal sealed class PlayerMotor(IGameContent content)
     private readonly float highestClimb = 14;
     private readonly float strikeDepth = 1;
     private readonly float castHop = 1.8f;
+    private readonly float climbStep = 0.5f;
+    private readonly float puntRadius = 0.95f;
+    private readonly float puntDraft = 0.35f;
+    private readonly float puntSpeed = 5.2f;
+    private readonly float puntDeck = 0.3f;
+    private readonly float sinkSpeed = 1.6f;
 
     /// <summary>Advances a player by one tick.</summary>
     /// <param name="state">The player, which is changed in place.</param>
@@ -37,12 +43,19 @@ internal sealed class PlayerMotor(IGameContent content)
             Remember(state, pressed, input.Command, tick);
         }
 
-        FormDefinition form = content.Forms[state.Form];
+        if (state.Riding != 0)
+        {
+            Punt(state, input);
+            StateCodec<PlayerState>.Round(state);
+            return;
+        }
+
+        FormDefinition form = StyleOf(state);
 
         switch (state.Action)
         {
             case PlayerAction.Idle:
-                Walk(state, input, form, 1);
+                Walk(state, input, form, state.Carry == PropKind.None ? 1 : Tuning.CarryPace);
 
                 if (!Act(state, input, tick, bodies, form))
                 {
@@ -96,7 +109,12 @@ internal sealed class PlayerMotor(IGameContent content)
             case PlayerAction.Down:
                 Slow(state, 0.8f);
 
-                if (tick >= state.ActionEnd)
+                if (state.Buffered == BufferedKind.Attack && Has(state, Talents.SpringUp) && state.Param == 0)
+                {
+                    state.ComboStep = 0;
+                    Begin(state, content.Moves[MoveId.SpringUp], tick, 0);
+                }
+                else if (tick >= state.ActionEnd)
                 {
                     Free(state);
                 }
@@ -105,6 +123,15 @@ internal sealed class PlayerMotor(IGameContent content)
 
             case PlayerAction.Fallen:
                 Slow(state, 0.8f);
+                break;
+
+            case PlayerAction.Charge:
+                Hold(state, input, tick, bodies, form);
+                break;
+
+            case PlayerAction.Talk:
+                Slow(state, 0.7f);
+                state.Buffered = BufferedKind.None;
                 break;
         }
 
@@ -156,6 +183,15 @@ internal sealed class PlayerMotor(IGameContent content)
 
         return best;
     }
+
+    /// <summary>Gets what the attack button of a player gives: the moves of the weapon held or, with the blade, those of the form taken.</summary>
+    /// <param name="state">The player.</param>
+    /// <returns>The style.</returns>
+    public FormDefinition StyleOf(PlayerState state)
+        => content.Weapons[state.Weapon].Style ?? content.Forms[state.Form];
+
+    private bool Has(PlayerState state, Talents talent)
+        => (state.Talents & talent) != 0;
 
     private void Expire(PlayerState state, int tick)
     {
@@ -229,11 +265,11 @@ internal sealed class PlayerMotor(IGameContent content)
             if (state.Grounded)
             {
                 state.Buffered = BufferedKind.None;
-                state.Velocity = state.Velocity with { Y = Tuning.JumpSpeed * form.JumpScale };
+                state.Velocity = state.Velocity with { Y = Tuning.JumpSpeed * form.JumpScale * (state.Carry == PropKind.None ? 1 : Tuning.CarryPace) };
                 state.Grounded = false;
                 state.JumpTick = tick;
             }
-            else if (state.AirJumps < 1)
+            else if (state.AirJumps < 1 && Has(state, Talents.AirJump))
             {
                 state.Buffered = BufferedKind.None;
                 state.AirJumps++;
@@ -251,7 +287,7 @@ internal sealed class PlayerMotor(IGameContent content)
             state.Velocity = state.Velocity with { Y = Tuning.JumpCutSpeed };
         }
 
-        state.Gliding = !state.Grounded && held && state.DoubleJumped && state.Velocity.Y < 0;
+        state.Gliding = !state.Grounded && held && state.DoubleJumped && state.Velocity.Y < 0 && Has(state, Talents.Glide);
     }
 
     // Starts whatever waits, if it can be done now. A press that cannot be honored is dropped, so that it does not go off later.
@@ -303,7 +339,17 @@ internal sealed class PlayerMotor(IGameContent content)
     {
         switch (command)
         {
-            case CommandCode.Tonic when state.Tonics > 0 && state.Health < Tuning.MaxHealth:
+            case CommandCode.Bread when state.Bread > 0 && state.Health < state.MaxHealth:
+                state.Bread--;
+                Enter(state, PlayerAction.Item, (int)command, tick, Tuning.ItemTicks);
+                return true;
+
+            case CommandCode.Jam when state.Jam > 0 && state.Health < state.MaxHealth:
+                state.Jam--;
+                Enter(state, PlayerAction.Item, (int)command, tick, Tuning.ItemTicks);
+                return true;
+
+            case CommandCode.Tonic when state.Tonics > 0 && state.Health < state.MaxHealth:
                 state.Tonics--;
                 Enter(state, PlayerAction.Item, (int)command, tick, Tuning.ItemTicks);
                 return true;
@@ -313,7 +359,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 Enter(state, PlayerAction.Item, (int)command, tick, Tuning.ItemTicks);
                 return true;
 
-            case CommandCode.Ember or CommandCode.Tide:
+            case CommandCode.Ember or CommandCode.Tide when Has(state, Talents.Forms):
                 FormDefinition next = content.Forms[command == CommandCode.Ember ? FormId.Ember : FormId.Tide];
 
                 if (state.Form != FormId.Base || state.Surge < next.Cost)
@@ -332,7 +378,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 return false;
 
             default:
-                return content.Spells.Find((SpellId)command) is { } spell && Conjure(state, input, spell, tick, bodies, form);
+                return Has(state, Talents.Magic) && content.Spells.Find((SpellId)command) is { } spell && Conjure(state, input, spell, tick, bodies, form);
         }
     }
 
@@ -362,11 +408,16 @@ internal sealed class PlayerMotor(IGameContent content)
     {
         state.Buffered = BufferedKind.None;
 
-        if (state.Grounded && state.GuardedTick > 0 && tick - state.GuardedTick <= Tuning.CounterTicks)
+        if (state.Carry != PropKind.None)
+        {
+            return false;
+        }
+
+        if (state.Grounded && Has(state, Talents.Counter | Talents.Riposte) && state.GuardedTick > 0 && tick - state.GuardedTick <= Tuning.CounterTicks)
         {
             state.GuardedTick = 0;
             state.ComboStep = 0;
-            Begin(state, content.Moves[MoveId.Counter], tick, 0);
+            Begin(state, content.Moves[Has(state, Talents.Riposte) ? MoveId.Riposte : MoveId.Counter], tick, Has(state, Talents.Riposte) ? PickTarget(state, input, bodies)?.Id ?? 0 : 0);
             return true;
         }
 
@@ -375,6 +426,18 @@ internal sealed class PlayerMotor(IGameContent content)
         IReadOnlyList<MoveId> chain = aloft ? form.AirChain : form.GroundChain;
         int step = state.ComboStep;
         MoveId id;
+
+        // With a tool there is one blow to a jump, and bare hands have none at all.
+        if (chain.Count == 0 || (aloft && form.AirFinisher == MoveId.None && state.AirSlides > 0))
+        {
+            return false;
+        }
+
+        if (aloft && form.AirFinisher == MoveId.None)
+        {
+            step = 0;
+            state.AirSlides++;
+        }
 
         if (step >= chain.Count)
         {
@@ -410,23 +473,31 @@ internal sealed class PlayerMotor(IGameContent content)
         Vector3 wish = input.Wish;
         bool pushes = wish.Length() > tilt;
 
+        if (state.Carry != PropKind.None)
+        {
+            return false;
+        }
+
+        WeaponDefinition weapon = content.Weapons[state.Weapon];
+
         if (state.Grounded && pushes)
         {
+            bool rolls = weapon.Id == WeaponId.Blade || Has(state, Talents.Roll);
             state.MoveYaw = Heading.Of(wish);
-            state.Yaw = state.MoveYaw;
-            state.SafeUntil = Math.Max(state.SafeUntil, tick + Tuning.DodgeSafeTicks);
-            Enter(state, PlayerAction.Dodge, 0, tick, Tuning.DodgeTicks);
+            state.Yaw = rolls ? state.MoveYaw : state.Yaw;
+            state.SafeUntil = Math.Max(state.SafeUntil, tick + (rolls ? Math.Max(weapon.StepSafeTicks, Tuning.RollSafeTicks) : weapon.StepSafeTicks));
+            Enter(state, PlayerAction.Dodge, rolls ? 1 : 0, tick, weapon.StepTicks);
             return true;
         }
 
         if (state.Grounded)
         {
             state.GuardedTick = 0;
-            Enter(state, PlayerAction.Guard, 0, tick, Tuning.GuardTicks);
+            Enter(state, PlayerAction.Guard, 0, tick, GuardTicks(state, weapon));
             return true;
         }
 
-        if (pushes && state.AirSlides < 1)
+        if (pushes && state.AirSlides < 1 && Has(state, Talents.AirSlide))
         {
             state.AirSlides++;
             state.MoveYaw = Heading.Of(wish);
@@ -438,6 +509,9 @@ internal sealed class PlayerMotor(IGameContent content)
 
         return false;
     }
+
+    private int GuardTicks(PlayerState state, WeaponDefinition weapon)
+        => weapon.GuardTicks + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
 
     private void Begin(PlayerState state, MoveDefinition move, int tick, int target)
     {
@@ -477,6 +551,14 @@ internal sealed class PlayerMotor(IGameContent content)
         }
 
         int time = tick - state.ActionStart;
+        WeaponDefinition weapon = content.Weapons[state.Weapon];
+
+        if (move.Id == weapon.ChargeFrom && time == weapon.ChargeStart && state.Grounded && input.Buttons.HasFlag(InputButtons.Attack))
+        {
+            Enter(state, PlayerAction.Charge, (int)move.Id, tick, weapon.ChargeTicks + Tuning.ChargeHeldTicks);
+            return (false, false);
+        }
+
         BodyInfo? target = Find(bodies, state.Target);
         bool hangs = move.IsAerial && time < move.Duration - hangRelease;
 
@@ -599,7 +681,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 state.Buffered = BufferedKind.None;
                 return Defend(state, input, tick);
 
-            case BufferedKind.Jump when state.Grounded || state.AirJumps < 1:
+            case BufferedKind.Jump when state.Grounded || (state.AirJumps < 1 && Has(state, Talents.AirJump)):
                 Free(state);
                 Jump(state, input, tick, form);
                 return true;
@@ -612,6 +694,8 @@ internal sealed class PlayerMotor(IGameContent content)
     private void Guard(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
     {
         int time = tick - state.ActionStart;
+        int whole = GuardTicks(state, content.Weapons[state.Weapon]);
+        int held = whole - content.Weapons[state.Weapon].GuardTicks + content.Weapons[state.Weapon].GuardEnd;
         Slow(state, 0.6f);
 
         if (state.Buffered == BufferedKind.Reaction && state.Reaction != ReactionKind.None)
@@ -622,11 +706,11 @@ internal sealed class PlayerMotor(IGameContent content)
         {
             Attack(state, input, tick, bodies, form);
         }
-        else if (time >= Tuning.GuardEnd && Act(state, input, tick, bodies, form))
+        else if (time >= held && Act(state, input, tick, bodies, form))
         {
             return;
         }
-        else if (time >= Tuning.GuardTicks)
+        else if (time >= whole)
         {
             Free(state);
         }
@@ -635,20 +719,73 @@ internal sealed class PlayerMotor(IGameContent content)
     private void Roll(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
     {
         int time = tick - state.ActionStart;
-        float speed = Mathf.Lerp(Tuning.DodgeSpeed, Tuning.DodgeSpeed * 0.3f, (float)time / Tuning.DodgeTicks);
+        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        bool rolls = state.Param == 1;
+        float start = weapon.StepSpeed * (state.Wears(CharmId.HeronFeather) ? Tuning.FeatherPace : 1) * (rolls && weapon.Id != WeaponId.Blade ? Tuning.RollPace : 1);
+        float speed = Mathf.Lerp(start, start * 0.3f, (float)time / weapon.StepTicks);
         Vector3 flat = Heading.Forward(state.MoveYaw) * speed;
         state.Velocity = new Vector3(flat.X, state.Velocity.Y, flat.Z);
-        state.Yaw = state.MoveYaw;
+        state.Yaw = rolls ? state.MoveYaw : state.Yaw;
 
-        if (time >= Tuning.DodgeTicks - 5 && Act(state, input, tick, bodies, form))
+        if (time >= weapon.StepTicks - 5 && Act(state, input, tick, bodies, form))
         {
             return;
         }
 
-        if (time >= Tuning.DodgeTicks)
+        if (time >= weapon.StepTicks)
         {
             Free(state);
         }
+    }
+
+    // A blow that is held back builds up. Let go, it falls, and the longer it was held the harder.
+    private void Hold(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
+    {
+        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        int time = tick - state.ActionStart;
+        Walk(state, input, form, Tuning.ChargePace);
+
+        if (state.Buffered == BufferedKind.Guard)
+        {
+            state.Buffered = BufferedKind.None;
+            Defend(state, input, tick);
+            return;
+        }
+
+        state.Buffered = BufferedKind.None;
+
+        if (input.Buttons.HasFlag(InputButtons.Attack) && time < weapon.ChargeTicks + Tuning.ChargeHeldTicks)
+        {
+            return;
+        }
+
+        Begin(state, content.Moves[time >= weapon.ChargeTicks ? weapon.ChargeFull : weapon.ChargeHalf], tick, PickTarget(state, input, bodies)?.Id ?? 0);
+        state.ComboStep = 0;
+    }
+
+    // Whoever stands in a punt poles it along: slow to start, slow to turn and slow to stop.
+    private void Punt(PlayerState state, PlayerInput input)
+    {
+        state.Action = PlayerAction.Idle;
+        state.Param = 0;
+        state.Buffered = BufferedKind.None;
+        state.Grounded = true;
+        Vector3 wish = input.Wish;
+        Vector3 flat = Heading.Flat(state.Velocity);
+        float push = wish.Length();
+
+        if (push > 0.1f)
+        {
+            state.Yaw = Heading.Turn(state.Yaw, Heading.Of(wish), 1.9f * delta);
+        }
+
+        float along = MathF.Max(wish.Dot(Heading.Forward(state.Yaw)), 0);
+        flat = flat.MoveToward(Heading.Forward(state.Yaw) * puntSpeed * along, (push > 0.1f ? 4.5f : 2) * delta);
+        Ground ground = content.Places.Ground(state.Scene);
+        Vector3 place = ground.Float(state.Position, state.Position + (flat * delta), puntRadius, puntDraft);
+        Vector3 moved = Heading.Flat(place - state.Position) / delta;
+        state.Velocity = moved.Length() < flat.Length() ? moved : flat;
+        state.Position = place with { Y = puntDeck };
     }
 
     private bool Slide(PlayerState state, int tick)
@@ -710,9 +847,17 @@ internal sealed class PlayerMotor(IGameContent content)
 
         if (time == Tuning.ItemTick)
         {
-            if ((CommandCode)state.Param == CommandCode.Tonic)
+            int health = (CommandCode)state.Param switch
             {
-                state.Health = Math.Min(Tuning.MaxHealth, state.Health + Tuning.TonicHealth);
+                CommandCode.Tonic => Tuning.TonicHealth,
+                CommandCode.Bread => state.MaxHealth * Tuning.BreadShare / 100,
+                CommandCode.Jam => state.MaxHealth * Tuning.JamShare / 100,
+                _ => 0
+            };
+
+            if (health > 0)
+            {
+                state.Health = Math.Min(state.MaxHealth, state.Health + (health * (state.Wears(CharmId.CorkFloat) ? Tuning.FloatShare : 100) / 100));
             }
             else
             {
@@ -737,7 +882,7 @@ internal sealed class PlayerMotor(IGameContent content)
             FormDefinition next = content.Forms[(FormId)state.Param];
             state.Form = next.Id;
             state.FormEnd = tick + next.Duration;
-            state.Health = Tuning.MaxHealth;
+            state.Health = state.MaxHealth;
             state.Magic = Tuning.MaxMagic;
             state.MagicChargeEnd = 0;
             state.ComboStep = 0;
@@ -758,7 +903,7 @@ internal sealed class PlayerMotor(IGameContent content)
         Vector3 flat = Heading.Flat(state.Velocity) * 0.985f;
         state.Velocity = new Vector3(flat.X, state.Velocity.Y, flat.Z);
 
-        if (time >= Tuning.RecoverTicks && !state.Grounded && state.Buffered == BufferedKind.Jump)
+        if (time >= Tuning.RecoverTicks && !state.Grounded && state.Buffered == BufferedKind.Jump && Has(state, Talents.Recover))
         {
             state.Buffered = BufferedKind.None;
             state.Velocity = new Vector3(flat.X * 0.3f, 6, flat.Z * 0.3f);
@@ -768,7 +913,7 @@ internal sealed class PlayerMotor(IGameContent content)
             state.AirJumps = 1;
             Free(state);
         }
-        else if (time >= Tuning.RecoverTicks && !state.Grounded && state.Buffered == BufferedKind.Attack)
+        else if (time >= Tuning.RecoverTicks && !state.Grounded && state.Buffered == BufferedKind.Attack && Has(state, Talents.Retaliate))
         {
             state.ComboStep = 0;
             Begin(state, content.Moves[MoveId.Retaliate], tick, state.HurtBy);
@@ -801,11 +946,26 @@ internal sealed class PlayerMotor(IGameContent content)
             velocity.Y = MathF.Max(velocity.Y, -Tuning.GlideFallSpeed);
         }
 
+        Ground ground = content.Places.Ground(state.Scene);
         Vector3 position = state.Position + (velocity * delta);
 
-        if (position.Y <= 0)
+        // Whoever walks stops at the edge of deep water. Whoever jumps, or is thrown, goes over it.
+        bool isCareful = state.Grounded && state.Action is not (PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down);
+        position = ground.Move(state.Position, position, Tuning.PlayerRadius, Tuning.PlayerHeight, state.Grounded ? climbStep : climbStep * 0.5f, isCareful, state.Fence);
+
+        if (velocity.Y > 0 && ground.Ceiling(state.Position, Tuning.PlayerHeight) is float ceiling && position.Y > ceiling)
         {
-            position.Y = 0;
+            position.Y = MathF.Max(ceiling, state.Position.Y);
+            velocity.Y = 0;
+        }
+
+        // Going down a slope or a step, the feet stay on the ground instead of leaving it for a moment.
+        float floor = ground.Floor(position with { Y = MathF.Max(position.Y, state.Position.Y) }, state.Grounded ? climbStep : climbStep * 0.5f);
+        bool isFollowing = state.Grounded && velocity.Y <= 0 && !hangs && position.Y - floor < climbStep;
+
+        if (position.Y <= floor || isFollowing)
+        {
+            position.Y = floor;
             velocity.Y = MathF.Max(velocity.Y, 0);
             state.Grounded = velocity.Y <= 0;
 
@@ -821,6 +981,14 @@ internal sealed class PlayerMotor(IGameContent content)
         {
             state.Grounded = false;
         }
+
+        // In the water a body goes under slowly, until the host helps it out.
+        if (ground.Sink is { } sink && position.Y < sink)
+        {
+            velocity = new Vector3(velocity.X * 0.8f, MathF.Max(velocity.Y, -sinkSpeed), velocity.Z * 0.8f);
+        }
+
+        Vector3 unpushed = position;
 
         if (!passes)
         {
@@ -845,16 +1013,7 @@ internal sealed class PlayerMotor(IGameContent content)
             }
         }
 
-        Vector3 ground = Heading.Flat(position);
-        float edge = Tuning.ArenaRadius - Tuning.PlayerRadius;
-
-        if (ground.LengthSquared() > edge * edge)
-        {
-            ground = ground.Normalized() * edge;
-            position = new Vector3(ground.X, position.Y, ground.Z);
-        }
-
-        state.Position = position;
+        state.Position = position == unpushed ? position : ground.Move(unpushed, position, Tuning.PlayerRadius, Tuning.PlayerHeight, climbStep, isCareful, state.Fence);
         state.Velocity = velocity;
     }
 

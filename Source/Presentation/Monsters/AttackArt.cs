@@ -8,4 +8,8 @@ namespace Markwardt.ActionSim;
 /// <param name="Charge">How the arm with the weapon is held in a strike that runs at the target, or null when the animation moves the legs as well.</param>
 /// <param name="Rise">How far the body floats up while it warns and strikes.</param>
 /// <param name="Gather">How the arm with the weapon is held in the warning, or null when the animation leads it.</param>
-internal sealed record AttackArt(ClipStep[] Windup, ClipStep[] Strike, ClipStep[] Recover, Twirl[] Twirls, ArmPose? Charge = null, float Rise = 0, ArmPose? Gather = null);
+internal sealed record AttackArt(ClipStep[] Windup, ClipStep[] Strike, ClipStep[] Recover, Twirl[] Twirls, ArmPose? Charge = null, float Rise = 0, ArmPose? Gather = null)
+{
+    /// <summary>The path of a weapon that takes both hands, with ticks counted from the start of the whole attack, or null for any other.</summary>
+    public Wield? Wield { get; init; }
+}

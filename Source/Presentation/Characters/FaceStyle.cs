@@ -53,4 +53,16 @@ internal sealed record FaceStyle
 
     /// <summary>How rosy the cheeks are, from zero to one.</summary>
     public float Blush { get; init; } = 0.3f;
+
+    /// <summary>How deeply the years have lined it, from zero to one.</summary>
+    public float Lines { get; init; }
+
+    /// <summary>How long ago a man with this face has shaved, from zero to one.</summary>
+    public float Stubble { get; init; }
+
+    /// <summary>How heavy a moustache a man with this face wears, from zero for none to one.</summary>
+    public float Moustache { get; init; }
+
+    /// <summary>How freckled the cheeks and the nose are, from zero to one.</summary>
+    public float Freckles { get; init; }
 }

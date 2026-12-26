@@ -16,5 +16,11 @@ internal enum ProjectileKind
     WispBolt,
 
     /// <summary>One of the regent's dark stars.</summary>
-    RegentStar
+    RegentStar,
+
+    /// <summary>A ring of sound hurled by a toller.</summary>
+    TollRing,
+
+    /// <summary>A shining scrap out of the Magpie's hoard.</summary>
+    GlitterScrap
 }

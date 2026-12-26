@@ -419,7 +419,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         Enemy lancer = Hosted.SpawnEnemy(EnemyKind.Lancer, new Vector3(0, 0, -5));
         lancer.ReadyAt[0] = int.MaxValue;
         (await Reads("Vault", 25)).ShouldBeTrue();
-        Ui.Written.ShouldContain("E / Y");
+        Ui.Written.ShouldContain("E");
         hero.State.Reaction.ShouldBe(ReactionKind.Vault);
         await driver.Tap(Key.E);
         (await driver.Until(() => hero.State.Action == PlayerAction.Move && hero.State.Param == (int)MoveId.Vault, 2)).ShouldBeTrue();

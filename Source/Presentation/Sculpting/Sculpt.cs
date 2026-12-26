@@ -17,6 +17,8 @@ internal sealed class Sculpt(Canvas canvas)
     private readonly float topLight = 0.08f;
     private Vector3[] normals = [];
 
+    private int Free => BodyRig.Count + chains.Sum(chain => chain.Joints.Count - 1);
+
     /// <summary>The canvas the body is painted on.</summary>
     public Canvas Canvas => canvas;
 
@@ -65,7 +67,7 @@ internal sealed class Sculpt(Canvas canvas)
     /// <returns>Gets the bones a place follows at a share of the length of the tail.</returns>
     public Func<float, Bind> Tail(BodyBone root, IReadOnlyList<Vector3> joints, float stiffness = 0.6f, float drag = 0.25f, float weight = 0.25f)
     {
-        int first = BodyRig.Count + chains.Sum(chain => chain.Joints.Count - 1);
+        int first = Free;
         int segments = joints.Count - 1;
         chains.Add(new SpringChain(root, joints, stiffness, drag, weight));
         return along =>
@@ -82,6 +84,18 @@ internal sealed class Sculpt(Canvas canvas)
 
             return within > 0.65f && segment < segments - 1 ? here.Mix(Bind.To(first + segment + 1), (within - 0.65f) / 0.7f) : here;
         };
+    }
+
+    /// <summary>Adds a bone of cloth that lies on an upper leg and hangs down in front of it when the leg goes back.</summary>
+    /// <param name="over">The upper leg.</param>
+    /// <param name="hip">Where its joint is at rest.</param>
+    /// <param name="knee">Where the joint of the knee is at rest.</param>
+    /// <returns>What a place on that cloth follows.</returns>
+    public Bind Lap(BodyBone over, Vector3 hip, Vector3 knee)
+    {
+        Bind lap = Bind.To(Free);
+        chains.Add(new SpringChain(BodyBone.Hips, [hip, knee], 1, 0.5f, 0, over));
+        return lap;
     }
 
     /// <summary>Gets a sheet of nothing but one paint, for what needs no picture: linings, soles, the backs of things.</summary>

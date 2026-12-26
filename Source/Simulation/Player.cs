@@ -23,4 +23,19 @@ internal sealed class Player(int id, string name, Appearance look)
 
     /// <summary>Whom the current action has struck.</summary>
     public HitLedger Hits { get; } = new();
+
+    /// <summary>The buttons pressed anew on this tick, for whatever is not decided by the motor.</summary>
+    public InputButtons Pressed { get; set; }
+
+    /// <summary>Whether the player can see the place the story is in, which is built on every machine, or null while the player has not said so.</summary>
+    public bool? CanSee { get; set; }
+
+    /// <summary>Where the player last stood on firm ground.</summary>
+    public Vector3 Dry { get; set; }
+
+    /// <summary>When the player went under, or zero.</summary>
+    public int WetSince { get; set; }
+
+    /// <summary>The tool the player goes back to once a chore no longer asks for another, or null.</summary>
+    public WeaponId? Own { get; set; }
 }

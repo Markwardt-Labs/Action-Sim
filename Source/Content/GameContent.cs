@@ -26,6 +26,21 @@ internal interface IGameContent
 
     /// <summary>The rounds of a match.</summary>
     RoundBook Rounds { get; }
+
+    /// <summary>The weapons.</summary>
+    WeaponBook Weapons { get; }
+
+    /// <summary>The places of the story and the ground of each.</summary>
+    PlaceBook Places { get; }
+
+    /// <summary>What is said in the story.</summary>
+    TalkBook Talks { get; }
+
+    /// <summary>The kinds of props.</summary>
+    PropBook Props { get; }
+
+    /// <summary>The courses the camera takes by itself.</summary>
+    ShotBook Shots { get; }
 }
 
 /// <summary>The content of the game as it ships.</summary>
@@ -54,4 +69,19 @@ internal sealed class GameContent : IGameContent
 
     /// <inheritdoc />
     public RoundBook Rounds { get; } = new();
+
+    /// <inheritdoc />
+    public WeaponBook Weapons { get; } = new();
+
+    /// <inheritdoc />
+    public PlaceBook Places { get; } = new();
+
+    /// <inheritdoc />
+    public TalkBook Talks { get; } = new();
+
+    /// <inheritdoc />
+    public PropBook Props { get; } = new();
+
+    /// <inheritdoc />
+    public ShotBook Shots { get; } = new();
 }

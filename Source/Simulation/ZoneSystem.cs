@@ -68,7 +68,7 @@ internal sealed class ZoneSystem(World world)
             }
             else if (world.Tick >= zone.BurstAt)
             {
-                world.SpawnZone(ZoneKind.MirrorBurst, Heading.Flat(state.Position), state.Owner, false, MathF.Min(1 + (zone.Absorbed * burstPerDamage), burstLimit));
+                world.SpawnZone(ZoneKind.MirrorBurst, world.Foot(state.Position), state.Owner, false, MathF.Min(1 + (zone.Absorbed * burstPerDamage), burstLimit));
                 state.EndTick = world.Tick;
                 return;
             }
@@ -127,7 +127,7 @@ internal sealed class ZoneSystem(World world)
         {
             PlayerState victim = player.State;
 
-            if (victim.IsAlive && player.Id != state.Owner && Reaches(zone, hit, victim.Position, Tuning.PlayerRadius, victim.Center.Y - height, Tuning.PlayerHeight))
+            if (victim.IsAlive && player.Id != state.Owner && (state.IsHostile || world.AreRivals(world.FindPlayer(state.Owner), player)) && Reaches(zone, hit, victim.Position, Tuning.PlayerRadius, victim.Center.Y - height, Tuning.PlayerHeight))
             {
                 world.Combat.StrikePlayer(player, hit, power, state.Owner, state.Position, victim.Center);
             }
@@ -152,7 +152,7 @@ internal sealed class ZoneSystem(World world)
             if (!victim.IsAlive
                 || !state.IsHostile
                 || zone.Struck.Contains(player.Id)
-                || victim.Position.Y > waveHeight
+                || victim.Position.Y - state.Position.Y > waveHeight
                 || MathF.Abs(Heading.FlatDistance(state.Position, victim.Position) - radius) > hit.Radius + Tuning.PlayerRadius)
             {
                 continue;

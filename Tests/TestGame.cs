@@ -3,11 +3,12 @@ namespace Markwardt.ActionSim;
 /// <summary>A host and its players on a simulated network, all advanced together.</summary>
 internal sealed class TestGame
 {
-    /// <summary>Opens a match.</summary>
-    public TestGame()
+    /// <summary>Opens a match, or a story.</summary>
+    /// <param name="journey">How far the story has come, or null for a match.</param>
+    public TestGame(JourneyRecord? journey = null)
     {
         transport = Network.Open();
-        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3 });
+        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3, Journey = journey });
     }
 
     private readonly List<GameClient> clients = [];
@@ -35,10 +36,11 @@ internal sealed class TestGame
     /// <summary>Lets a player ask to join whose input comes from something that plays by itself.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="pilot">What plays.</param>
+    /// <param name="hero">What the hero brings into a story, or null.</param>
     /// <returns>The player's client.</returns>
-    public GameClient Join(string name, IInputSource pilot)
+    public GameClient Join(string name, IInputSource pilot, HeroRecord? hero = null)
     {
-        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, Appearance.Plain.With(LookPart.Outfit, clients.Count));
+        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, Appearance.Plain.With(LookPart.Outfit, clients.Count), hero);
         clients.Add(client);
         return client;
     }
@@ -47,9 +49,10 @@ internal sealed class TestGame
     /// <param name="name">The player's name.</param>
     /// <param name="input">What the player's input is taken from.</param>
     /// <param name="look">What the player's hero looks like, or null for the plainest one.</param>
+    /// <param name="hero">What the player's hero brings to a story, or null for a new one.</param>
     /// <returns>The player's client.</returns>
-    public GameClient Connect(string name, IInputSource input, Appearance? look = null)
-        => new(Network.Open(), Host, TestWorld.Content, input, name, look ?? Appearance.Plain);
+    public GameClient Connect(string name, IInputSource input, Appearance? look = null, HeroRecord? hero = null)
+        => new(Network.Open(), Host, TestWorld.Content, input, name, look ?? Appearance.Plain, hero);
 
     /// <summary>Finds the player a client controls, as the host has it.</summary>
     /// <param name="client">The client.</param>

@@ -17,6 +17,10 @@ internal sealed class EnemyBrain(World world)
     private readonly int healTicks = 90;
     private readonly int chaseTicks = SimTime.Ticks(3);
     private readonly float wanderPace = 0.45f;
+    private readonly float climb = 0.5f;
+    private readonly float haunt = 6;
+    private readonly float spillSpread = 1.3f;
+    private readonly float spillReach = 0.7f;
     private int busy;
     private int limit;
 
@@ -36,7 +40,15 @@ internal sealed class EnemyBrain(World world)
                 continue;
             }
 
+            Vector3 root = enemy.State.Position;
             Step(enemy);
+
+            if (enemy.Definition.IsRooted)
+            {
+                enemy.State.Position = root;
+                enemy.Velocity = Vector3.Zero;
+            }
+
             Contain(enemy);
             StateCodec<EnemyState>.Round(enemy.State);
         }
@@ -169,15 +181,19 @@ internal sealed class EnemyBrain(World world)
                 state.Health = state.MaxHealth;
             }
 
-            Slow(enemy, 0.8f);
-            Move(enemy, true);
-            return;
+            if (!definition.IsPlayful)
+            {
+                Slow(enemy, 0.8f);
+                Move(enemy, true);
+                return;
+            }
         }
 
         Vector3 path = target is null ? Vector3.Zero : Heading.Flat(target.State.Position - state.Position);
         float distance = path.Length();
 
-        if (target is not null && distance <= definition.Sight)
+        // Behind a fence nobody is overlooked, or the last ones would never find each other.
+        if (target is not null && (distance <= definition.Sight || (world.Fence > 0 && definition.IsFoe)))
         {
             enemy.AlertUntil = Math.Max(enemy.AlertUntil, world.Tick + chaseTicks);
         }
@@ -250,8 +266,8 @@ internal sealed class EnemyBrain(World world)
         if (world.Tick >= enemy.WanderAt || Heading.FlatDistance(state.Position, enemy.Home) < 0.8f)
         {
             float angle = world.Random.NextSingle() * MathF.Tau;
-            float radius = MathF.Sqrt(world.Random.NextSingle()) * (Tuning.ArenaRadius - 3);
-            enemy.Home = new Vector3(MathF.Sin(angle) * radius, 0, MathF.Cos(angle) * radius);
+            float radius = MathF.Sqrt(world.Random.NextSingle()) * (world.Ground.Radius > 0 ? world.Ground.Radius - 3 : haunt);
+            enemy.Home = (world.Ground.Radius > 0 ? Vector3.Zero : enemy.Haunt) + new Vector3(MathF.Sin(angle) * radius, 0, MathF.Cos(angle) * radius);
             enemy.WanderAt = world.Tick + world.Random.Next(120, 420);
         }
 
@@ -300,8 +316,12 @@ internal sealed class EnemyBrain(World world)
     private bool Fits(Enemy enemy, int index, float gap)
     {
         EnemyAttackDefinition attack = enemy.Definition.Attacks[index];
-        return world.Tick >= enemy.ReadyAt[index] && (!attack.IsDesperate || enemy.IsDesperate) && gap >= attack.MinRange && gap <= attack.MaxRange;
+        return attack.Weight > 0 && world.Tick >= enemy.ReadyAt[index] && (!attack.IsDesperate || enemy.IsDesperate) && gap >= attack.MinRange && gap <= attack.MaxRange && (attack.Spawns is not { } kind || Room(kind, attack) > 0);
     }
+
+    // How many more of a kind an attack may let out.
+    private int Room(EnemyKind kind, EnemyAttackDefinition attack)
+        => attack.SpawnCap - world.Enemies.Count(other => other.Definition.Kind == kind && other.State.Action != EnemyAction.Dying);
 
     private void Begin(Enemy enemy, int index)
     {
@@ -354,13 +374,13 @@ internal sealed class EnemyBrain(World world)
             Vector3 toward = Heading.Toward(state.Position, aim, Heading.Forward(state.Yaw));
             Vector3 landing = Heading.Flat(aim) - (toward * (enemy.Definition.Radius + 0.6f));
             Vector3 path = landing - Heading.Flat(state.Position);
-            enemy.LeapTo = Heading.Flat(state.Position) + path.LimitLength(attack.MaxRange + 2);
+            enemy.LeapTo = Reachable(enemy, path.LimitLength(attack.MaxRange + 2));
         }
         else if (attack.Style == EnemyAttackStyle.Blink)
         {
             float angle = world.Random.NextSingle() * MathF.Tau;
             Vector3 away = Heading.Flat(aim) + (new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)) * (8 + (world.Random.NextSingle() * 3)));
-            enemy.LeapTo = away.LimitLength(Tuning.ArenaRadius - 2);
+            enemy.LeapTo = world.Ground.Radius > 0 ? away.LimitLength(world.Ground.Radius - 2) : Reachable(enemy, away - Heading.Flat(state.Position));
             enemy.SafeUntil = state.ActionEnd;
         }
 
@@ -403,10 +423,11 @@ internal sealed class EnemyBrain(World world)
             case EnemyAttackStyle.Leap:
                 if (time <= attack.MoveTicks)
                 {
-                    float along = (float)time / attack.MoveTicks;
+                    (float along, float height) = attack.Flight(time);
                     Vector3 place = enemy.LeapFrom.Lerp(enemy.LeapTo, along);
-                    enemy.Velocity = (enemy.LeapTo - enemy.LeapFrom) / (attack.MoveTicks * delta);
-                    state.Position = new Vector3(place.X, enemy.Definition.Hover + (attack.Arc * 4 * along * (1 - along)), place.Z);
+                    enemy.Velocity = Heading.Flat(enemy.LeapTo - enemy.LeapFrom) / (attack.MoveTicks * delta);
+                    float level = Mathf.Lerp(enemy.LeapFrom.Y - enemy.Definition.Hover, enemy.LeapTo.Y, along);
+                    state.Position = new Vector3(place.X, level + enemy.Definition.Hover + height, place.Z);
                 }
                 else
                 {
@@ -426,7 +447,7 @@ internal sealed class EnemyBrain(World world)
 
                 if (time == attack.Strike / 2)
                 {
-                    state.Position = new Vector3(enemy.LeapTo.X, state.Position.Y, enemy.LeapTo.Z);
+                    state.Position = new Vector3(enemy.LeapTo.X, state.Position.Y - Below(enemy) + enemy.LeapTo.Y, enemy.LeapTo.Z);
                 }
 
                 break;
@@ -460,16 +481,36 @@ internal sealed class EnemyBrain(World world)
 
         if (attack.Zone is { } zone && time == attack.ZoneTick)
         {
-            Vector3 ground = Heading.Flat(state.Position);
+            Vector3 ground = world.Foot(state.Position);
             world.SpawnZone(zone, ground, enemy.Id, true);
             world.Emit(GameEventKind.Quake, enemy.Id, position: ground);
         }
 
-        if (world.Tick >= state.ActionEnd)
+        if (attack.Spawns is { } kind && time == attack.SpawnTick)
+        {
+            Spill(enemy, kind, Math.Min(attack.SpawnCount, Room(kind, attack)));
+        }
+
+        if (world.Tick >= state.ActionEnd && attack.FollowedBy is { } next)
+        {
+            Begin(enemy, enemy.Definition.Attacks.TakeWhile(other => other.Name != next).Count());
+        }
+        else if (world.Tick >= state.ActionEnd)
         {
             state.Action = EnemyAction.Recover;
             state.ActionStart = world.Tick;
             state.ActionEnd = world.Tick + attack.Recover;
+        }
+    }
+
+    // Lets smaller ones out side by side in front of a large one.
+    private void Spill(Enemy enemy, EnemyKind kind, int count)
+    {
+        for (int index = 0; index < count; index++)
+        {
+            float turn = (index - ((count - 1) * 0.5f)) * spillSpread;
+            Vector3 way = Heading.Forward(enemy.State.Yaw + turn);
+            world.SpawnEnemy(kind, enemy.State.Position + (way * (enemy.Definition.Radius + spillReach)));
         }
     }
 
@@ -480,12 +521,13 @@ internal sealed class EnemyBrain(World world)
         velocity.Y -= gravity * delta;
         Vector3 flat = Heading.Flat(velocity) * 0.985f;
         velocity = new Vector3(flat.X, velocity.Y, flat.Z);
-        Vector3 position = state.Position + (velocity * delta);
+        Vector3 position = Carry(enemy, velocity, !enemy.Definition.IsPlayful);
         bool floats = enemy.Definition.Hover > 0;
+        float floor = world.Ground.Floor(position with { Y = MathF.Max(position.Y, state.Position.Y) }, climb);
 
-        if (position.Y <= 0)
+        if (position.Y <= floor)
         {
-            position.Y = 0;
+            position.Y = floor;
             bool isHard = enemy.IsSlammed || enemy.IsToppled || velocity.Y < -11;
             velocity = Vector3.Zero;
             state.Action = isHard ? EnemyAction.Down : EnemyAction.Stagger;
@@ -514,11 +556,11 @@ internal sealed class EnemyBrain(World world)
     {
         EnemyState state = enemy.State;
         Vector3 velocity = enemy.Velocity;
-        float rest = isAble ? enemy.Definition.Hover : 0;
+        float below = Below(enemy);
 
         if (enemy.Definition.Hover > 0 && isAble)
         {
-            velocity.Y = Math.Clamp((rest - state.Position.Y) / delta, -floatSpeed, floatSpeed);
+            velocity.Y = Math.Clamp((below + enemy.Definition.Hover - state.Position.Y) / delta, -floatSpeed, floatSpeed);
         }
         else if (enemy.Definition.Hover > 0)
         {
@@ -526,14 +568,17 @@ internal sealed class EnemyBrain(World world)
         }
         else
         {
-            velocity.Y = state.Position.Y > 0 ? velocity.Y - (gravity * delta) : 0;
+            velocity.Y = state.Position.Y > below ? velocity.Y - (gravity * delta) : 0;
         }
 
-        Vector3 position = state.Position + (velocity * delta);
+        bool stands = enemy.Definition.Hover <= 0 && state.Position.Y <= below;
+        Vector3 position = Carry(enemy, velocity, isAble || !enemy.Definition.IsPlayful);
+        float floor = world.Ground.Floor(position with { Y = MathF.Max(position.Y, state.Position.Y) }, climb);
 
-        if (position.Y < 0)
+        // Whoever walks stays on the ground down a slope or a step instead of falling a little with every tick.
+        if (position.Y < floor || (stands && position.Y - floor < climb))
         {
-            position.Y = 0;
+            position.Y = floor;
             velocity.Y = 0;
         }
 
@@ -541,16 +586,45 @@ internal sealed class EnemyBrain(World world)
         enemy.Velocity = velocity;
     }
 
+    // A shore that slopes into the water has no edge to stop at, so whoever is careful stays where it was before the step that would drown it.
+    private Vector3 Carry(Enemy enemy, Vector3 velocity, bool isCareful)
+    {
+        Vector3 before = enemy.State.Position;
+        Vector3 after = world.Ground.Move(before, before + (velocity * delta), enemy.Definition.Radius, enemy.Definition.Height, climb, isCareful, world.Fence);
+        return isCareful && world.Ground.Drowns(before, after) ? before with { Y = after.Y } : after;
+    }
+
+    // Out over the water or the mist whoever floats keeps to the height it has.
+    private float Below(Enemy enemy)
+        => enemy.Definition.Hover > 0 && world.Ground.IsDeep(enemy.State.Position) ? enemy.State.Position.Y - enemy.Definition.Hover : world.Ground.Floor(enemy.State.Position, climb);
+
+    // As far along a way as an enemy can come without ending in the water, in a wall or beyond the fence.
+    private Vector3 Reachable(Enemy enemy, Vector3 path)
+    {
+        Vector3 from = enemy.State.Position with { Y = Below(enemy) };
+
+        if (world.Ground.Radius > 0)
+        {
+            return from + path;
+        }
+
+        for (float share = 1; share > 0.1f; share -= 0.15f)
+        {
+            Vector3 place = world.Ground.Settle(from + (path * share) + new Vector3(0, 1, 0));
+            Vector3 kept = world.Ground.Move(place, place, enemy.Definition.Radius, enemy.Definition.Height, climb, false, world.Fence);
+
+            if (!world.Ground.IsDeep(place) && MathF.Abs(place.Y - from.Y) < 2 && Heading.FlatDistance(place, kept) < 0.3f)
+            {
+                return kept;
+            }
+        }
+
+        return from;
+    }
+
     private void Contain(Enemy enemy)
     {
         EnemyState state = enemy.State;
-        Vector3 ground = Heading.Flat(state.Position);
-        float edge = Tuning.ArenaRadius - enemy.Definition.Radius;
-
-        if (ground.LengthSquared() > edge * edge)
-        {
-            ground = ground.Normalized() * edge;
-            state.Position = new Vector3(ground.X, state.Position.Y, ground.Z);
-        }
+        state.Position = world.Ground.Move(state.Position, state.Position, enemy.Definition.Radius, enemy.Definition.Height, climb, false, world.Fence);
     }
 }

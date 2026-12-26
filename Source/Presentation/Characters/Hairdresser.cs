@@ -49,6 +49,30 @@ internal sealed class Hairdresser(Fitting fit)
         return hanging.Lerp(close, hug * Mathf.SmoothStep(widest, 0.1f, height));
     }
 
+    /// <summary>Moves a place that would be in or under what stands around the neck to just outside of it, the more so the lower it is.</summary>
+    /// <param name="at">The place.</param>
+    /// <returns>The place outside.</returns>
+    public Vector3 Clear(Vector3 at)
+    {
+        if (fit.Ruff is not { } ruff)
+        {
+            return at;
+        }
+
+        Vector2 off = new(at.X, at.Z - fit.NeckAxis);
+        float away = off.Length();
+
+        if (away < 0.01f)
+        {
+            return at;
+        }
+
+        float reach = Mathf.Lerp(away, ruff.Reach(MathF.Atan2(off.X, off.Y) / MathF.Tau) + 0.012f, Mathf.SmoothStep(ruff.Top + 0.22f, ruff.Top, at.Y));
+        float beyond = away - reach;
+        off *= (reach + (0.5f * (beyond + MathF.Sqrt((beyond * beyond) + 0.0001f)))) / away;
+        return new Vector3(off.X, at.Y, fit.NeckAxis + off.Y);
+    }
+
     /// <summary>Presses the hair down where a hat or a helmet is to sit on it: whatever is combed from here on lies flat above its edge.</summary>
     /// <param name="edge">How high the lower edge of the hat is at each share of the way from the front of the head to its back.</param>
     /// <param name="space">How far off the skull the hair may stand beneath it.</param>
@@ -214,7 +238,59 @@ internal sealed class Hairdresser(Fitting fit)
     public Sheet Cover(Paint paint, float thickness, Profile edge, float wall = 0.01f, float rise = 0)
     {
         Limb cover = new((along, turn, ease) => fit.Body.Skull(turn, Mathf.Lerp(edge[Fold(turn)], 1, MathF.Pow(along, 0.92f)), thickness + (rise * MathF.Pow(along, 1.5f)) + ease), (_, _) => Bind.To(BodyBone.Head));
-        return fit.Sculpt.Wrap(new Shell(cover, 0, 0.998f, 14, 40, paint) { Thickness = wall, Lining = paint.Lit(-0.7f) }).Light((_, along, _) => (0.14f * Bell((along - 0.6f) / 0.25f)) - (0.35f * Bell(along / 0.05f)));
+        return fit.Sculpt.Wrap(new Shell(cover, 0, 0.9999f, 14, 40, paint) { Thickness = wall, Lining = paint.Lit(-0.7f) }).Light((_, along, _) => (0.14f * Bell((along - 0.6f) / 0.25f)) - (0.35f * Bell(along / 0.05f)));
+    }
+
+    /// <summary>Lays a brim around a hat that is not the same all around: what is worn long over the neck can be turned up over the face.</summary>
+    /// <param name="paint">Its paint.</param>
+    /// <param name="lining">The paint of its underside.</param>
+    /// <param name="edge">How high the hat ends at each share of the way from the front to the back.</param>
+    /// <param name="off">How far off the skull it starts.</param>
+    /// <param name="reach">How far out it reaches at each share of the way from the front to the back.</param>
+    /// <param name="drop">How far down it falls on the way, less than zero where it is turned up.</param>
+    /// <returns>Its sheet, on which places along run from zero at the hat to one at its rim.</returns>
+    public Sheet Brim(Paint paint, Paint lining, Profile edge, float off, Profile reach, Profile drop)
+    {
+        Limb brim = new(
+            (along, turn, ease) =>
+            {
+                float fold = Fold(turn);
+                Vector3 root = fit.Body.Skull(turn, edge[fold], off);
+                Vector3 outward = new Vector3(MathF.Sin(turn * MathF.Tau), 0, MathF.Cos(turn * MathF.Tau)).Normalized();
+                return Clear(root + (outward * reach[fold] * along) + (Vector3.Down * ((drop[fold] * MathF.Pow(along, 1.5f)) - ease)));
+            },
+            (_, _) => Bind.To(BodyBone.Head));
+        return fit.Sculpt.Wrap(new Shell(brim, 0, 1, 5, 44, paint) { Thickness = 0.007f, Lining = lining }).Light((_, along, _) => (0.18f * Bell((along - 0.7f) / 0.25f)) - (0.5f * Mathf.SmoothStep(0.2f, 0, along)));
+    }
+
+    /// <summary>Draws a hood over the head: a loose shell that leaves the face free, comes to a soft point behind and falls down to the shoulders outside of what stands around the neck.</summary>
+    /// <param name="paint">Its paint.</param>
+    /// <param name="lining">The paint of its inside.</param>
+    /// <param name="edge">How high its edge is at each share of the way from the front to the back, less than zero for below the chin.</param>
+    /// <param name="thickness">How far it stands off the head.</param>
+    /// <param name="point">How far it is drawn out behind.</param>
+    /// <returns>Its sheet, on which places along run from zero at its edge to one at the crown.</returns>
+    public Sheet Cowl(Paint paint, Paint lining, Profile edge, float thickness, float point)
+    {
+        Limb cowl = new(
+            (along, turn, ease) =>
+            {
+                float fold = Fold(turn);
+                float height = Mathf.Lerp(edge[fold], 1, MathF.Pow(along, 0.92f));
+                float behind = Mathf.SmoothStep(0.2f, 0.5f, fold);
+
+                // Its edge stands out ahead of the face, so that it casts a shadow on it.
+                float ahead = 0.022f * Mathf.SmoothStep(0.2f, 0, along) * Mathf.SmoothStep(0.24f, 0.12f, fold);
+                float tip = point * behind * Bell((height - 0.78f) / 0.24f);
+                Vector3 at = On(turn, height, thickness + (0.01f * MathF.Pow(MathF.Max(along, 0), 2)) + ease, 0.12f);
+                return Clear(at + (Vector3.Back * (ahead - tip)) + (Vector3.Up * 0.4f * tip));
+            },
+            (along, turn) =>
+            {
+                float height = Mathf.Lerp(edge[Fold(turn)], 1, MathF.Pow(MathF.Max(along, 0), 0.92f));
+                return Bind.To(BodyBone.Head).Mix(Bind.To(BodyBone.Neck), 0.7f * Mathf.SmoothStep(0.05f, -0.25f, height));
+            });
+        return fit.Sculpt.Wrap(new Shell(cowl, 0, 0.9999f, 22, 52, paint) { Thickness = 0.009f, Lining = lining }).Light((_, along, _) => (0.12f * Bell((along - 0.6f) / 0.25f)) - (0.25f * Mathf.SmoothStep(0.2f, 0, along)));
     }
 
     /// <summary>Grows a lock through places on and around the head.</summary>
@@ -589,28 +665,6 @@ internal sealed class Hairdresser(Fitting fit)
     // The edge of hair that lies on the head goes into the skin, or it could be looked under.
     private float Sunk(float along)
         => 0.002f - (0.005f * Mathf.SmoothStep(0.06f, 0, along));
-
-    // Hair falls outside of what stands around the neck.
-    private Vector3 Clear(Vector3 at)
-    {
-        if (fit.Ruff is not { } ruff)
-        {
-            return at;
-        }
-
-        Vector2 off = new(at.X, at.Z - fit.NeckAxis);
-        float away = off.Length();
-
-        if (away < 0.01f)
-        {
-            return at;
-        }
-
-        float reach = Mathf.Lerp(away, ruff.Reach(MathF.Atan2(off.X, off.Y) / MathF.Tau) + 0.012f, Mathf.SmoothStep(ruff.Top + 0.22f, ruff.Top, at.Y));
-        float beyond = away - reach;
-        off *= (reach + (0.5f * (beyond + MathF.Sqrt((beyond * beyond) + 0.0001f)))) / away;
-        return new Vector3(off.X, at.Y, fit.NeckAxis + off.Y);
-    }
 
     // A lock falls well over the upper edge of what stands around the neck and stays outside of it from there on, or it is tucked into it.
     private Vector3[] Tuck(Vector3[] way)

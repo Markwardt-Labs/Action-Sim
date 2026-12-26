@@ -23,7 +23,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
     private CharacterForge Forge => forge ??= new CharacterForge(clips, wardrobe);
 
-    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(Forge, kit), wardrobe);
+    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(Forge, kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
 
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 
@@ -172,12 +172,12 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     {
         ModelKit own = new();
         HeroLook hero = new(Forge, own);
-        WorldViews all = new(content, own, clips, new MoveArtBook(), foes, hero, wardrobe);
+        WorldViews all = new(content, own, clips, new MoveArtBook(), foes, hero, wardrobe, new FolkBook(wardrobe), new PropMaker(own, new UiKit()), new SetPieceMaker(own, new UiKit()));
         all.Prepare();
         hero.Prepare(look);
-        PaintedModel[] models = [.. new[] { "Mote", "Wisp", "Bulwark", "Dummy", "Lancer", "Lance", "Regent", "Crown", "Greatsword", "Sword" }.Select(name => own.Painted(name, _ => throw new InvalidOperationException($"Nobody asked for {name} ahead of time.")))];
+        PaintedModel[] models = [.. new[] { "Mote", "Wisp", "Bulwark", "Darter", "Brood", "Longjaw", "Toller", "Magpie", "Sack", "Dummy", "Lancer", "Lance", "Regent", "Crown", "Greatsword", "Sword" }.Select(name => own.Painted(name, _ => throw new InvalidOperationException($"Nobody asked for {name} ahead of time.")))];
 
-        for (int wait = 0; wait < 2000 && !(models.All(model => model.IsReady) && hero.Prepare(look)); wait++)
+        for (int wait = 0; wait < 9000 && !(models.All(model => model.IsReady) && hero.Prepare(look)); wait++)
         {
             await Task.Delay(10);
         }
@@ -818,7 +818,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         foreach ((string name, Node body) in bodies)
         {
-            MeshInstance3D[] parts = [.. Below(body).OfType<MeshInstance3D>().Where(part => part.Mesh is { } mesh && mesh.GetSurfaceCount() > 0)];
+            MeshInstance3D[] parts = [.. Parts(body).Where(part => part.Mesh is { } mesh && mesh.GetSurfaceCount() > 0)];
             parts.ShouldNotBeEmpty(name);
             (Vector3 side, float share) = probe.Holes(parts);
             share.ShouldBeLessThan(0.002f, $"{name} from {side}");
@@ -942,9 +942,99 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
             part.GetInstanceShaderParameter("flash").AsColor().A.ShouldBe(0, enemy.Name);
             view.Show(Doing(enemy, EnemyAction.Dying, 66, 40), Vector3.Zero, 0, 96, frame);
-            part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(0.25f, 0.001f, enemy.Name);
+
+            // The Magpie does not go out where it is beaten but flies off, and is only gone at the end of it.
+            bool isLeaving = enemy.Kind == EnemyKind.Magpie;
+            part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(isLeaving ? 1 : 0.25f, 0.001f, enemy.Name);
+            view.Show(Doing(enemy, EnemyAction.Dying, 66, 40), Vector3.Zero, 0, 106, frame);
+            part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(0, 0.001f, enemy.Name);
         }
 
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A monster is heard once with each of its sounds, however often it is shown, and somebody who comes late does not hear what is long over.</summary>
+    [Test]
+    public void AMonsterIsHeard()
+    {
+        EnemyDefinition toller = content.Enemies[EnemyKind.Toller];
+        EnemyAttackDefinition peal = toller.Attacks.Single(attack => attack.Name == "Peal");
+        int place = toller.Attacks.TakeWhile(attack => attack != peal).Count();
+        FoeCue[] expected = [.. foes.Cues(EnemyKind.Toller).Where(cue => cue.Attack == peal.Name)];
+        EnemyView view = Views.Enemy(EnemyKind.Toller);
+        EnemyView late = Views.Enemy(EnemyKind.Toller);
+        List<FoeCue> heard = [];
+        List<FoeCue> missed = [];
+        view.Heard += heard.Add;
+        late.Heard += missed.Add;
+        Stage.AddChild(view);
+        Stage.AddChild(late);
+
+        for (int tick = 0; tick < peal.Duration; tick++)
+        {
+            EnemyState state = tick < peal.Windup ? Doing(toller, EnemyAction.Windup, 0, peal.Windup, place) : tick < peal.Windup + peal.Strike ? Doing(toller, EnemyAction.Strike, peal.Windup, peal.Strike, place) : Doing(toller, EnemyAction.Recover, peal.Windup + peal.Strike, peal.Recover, place);
+
+            for (int look = 0; look < 3; look++)
+            {
+                view.Show(state, Vector3.Zero, 0, tick, frame);
+            }
+
+            if (tick > peal.Windup + 70)
+            {
+                late.Show(state, Vector3.Zero, 0, tick, frame);
+            }
+        }
+
+        heard.ShouldBe(expected);
+        missed.ShouldBe(expected[^1..]);
+        view.Show(Doing(toller, EnemyAction.Windup, 400, peal.Windup, place), Vector3.Zero, 0, 401, frame);
+        heard.Count.ShouldBe(expected.Length + 1);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The Magpie leaves by air: it is far above the ground and behind where it stood when it is gone, and the sack swings for a while after a blow while its hook stays in the ceiling.</summary>
+    [Test]
+    public void ABeatenMagpieFliesOffAndAStruckSackSwings()
+    {
+        EnemyDefinition magpie = content.Enemies[EnemyKind.Magpie];
+        EnemyView bird = Views.Enemy(EnemyKind.Magpie);
+        Stage.AddChild(bird);
+        Node3D trunk = Joints(bird).First(joint => joint.Position.Y > 1);
+        float start = trunk.GlobalPosition.Y;
+
+        for (int tick = 0; tick < magpie.FallTicks; tick++)
+        {
+            bird.Show(Doing(magpie, EnemyAction.Dying, 0, magpie.FallTicks), Vector3.Zero, 0, tick, frame);
+        }
+
+        trunk.GlobalPosition.Y.ShouldBeGreaterThan(start + 10);
+        trunk.GlobalPosition.Z.ShouldBeLessThan(-4);
+        EnemyDefinition sack = content.Enemies[EnemyKind.Sack];
+        EnemyView hanging = Views.Enemy(EnemyKind.Sack);
+        Stage.AddChild(hanging);
+        Node3D[] joints = [.. Joints(hanging).Where(joint => joint is not (EnemyView or BentFigure))];
+        Node3D hook = joints.First(joint => joint.Position.Y > 2.9f);
+        Node3D belly = joints.First(joint => joint.Position.Y < -0.8f);
+        float Swing(int ticks)
+        {
+            float farthest = 0;
+
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                hanging.Show(Doing(sack, EnemyAction.Roam, 0, 0), Vector3.Zero, 0, tick, frame);
+                farthest = MathF.Max(farthest, Heading.Flat(belly.GlobalPosition).Length());
+            }
+
+            return farthest;
+        }
+
+        float calm = Swing(200);
+        calm.ShouldBeInRange(0.001f, 0.3f);
+        hanging.Hurt();
+        Swing(60).ShouldBeGreaterThan(calm + 0.2f);
+        Heading.Flat(hook.GlobalPosition).Length().ShouldBeLessThan(0.0001f);
+        Swing(900);
+        Swing(200).ShouldBeLessThan(0.35f);
         watch.Found.ShouldBeEmpty();
     }
 
@@ -1316,6 +1406,55 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>Cloth in front of the legs lies on a bone of its own for each of them. It is lifted by the leg that is further ahead, hangs from the hips when both go back, and does not swing.</summary>
+    [Test]
+    public void ALapIsLiftedByTheLegs()
+    {
+        BodyRig rig = clips.Rig;
+        Sculpt sculpt = new(new Canvas(64));
+        Bind left = sculpt.Lap(BodyBone.LeftUpperLeg, rig.Joint(BodyBone.LeftUpperLeg), rig.Joint(BodyBone.LeftLowerLeg));
+        Bind right = sculpt.Lap(BodyBone.RightUpperLeg, rig.Joint(BodyBone.RightUpperLeg), rig.Joint(BodyBone.RightLowerLeg));
+        left.ShouldBe(Bind.To(BodyRig.Count));
+        right.ShouldBe(Bind.To(BodyRig.Count + 1));
+        sculpt.Chains.Select(chain => chain.Over).ShouldBe([BodyBone.LeftUpperLeg, BodyBone.RightUpperLeg]);
+        sculpt.Chains.ShouldAllBe(chain => chain.Root == BodyBone.Hips);
+
+        Puppet puppet = new(rig, kit);
+        Stage.AddChild(puppet);
+        puppet.Wear(new BoxMesh(), new StandardMaterial3D(), sculpt.Chains);
+        Skeleton3D bones = Below(puppet).OfType<Skeleton3D>().Single();
+        PoseBender bender = new(rig);
+        BodyPose pose = new();
+        clips.Clip("UAL1/Idle").Sample(0, pose);
+        (float near, float far) = Lift(new LegPose(80, 80), new LegPose(0, 5));
+        near.ShouldBe(80, 4);
+        far.ShouldBeInRange(20, near);
+        (float back, float ahead) = Lift(new LegPose(-30, 20), new LegPose(40, 40));
+        ahead.ShouldBe(40, 4);
+        back.ShouldBeInRange(5, ahead);
+        (float one, float other) = Lift(new LegPose(-30, 20), new LegPose(-40, 20));
+        one.ShouldBe(0, 0.5f);
+        other.ShouldBe(0, 0.5f);
+        watch.Found.ShouldBeEmpty();
+
+        // How far the cloth over each leg is raised toward the front, in degrees.
+        (float Left, float Right) Lift(LegPose first, LegPose second)
+        {
+            pose.Rotations[(int)BodyBone.Hips] = rig.GlobalRests[(int)BodyBone.Hips].Basis.GetRotationQuaternion();
+            bender.Leg(pose, 1, first, 1);
+            bender.Leg(pose, -1, second, 1);
+            puppet.Apply(pose);
+            puppet.Sway(SimTime.Delta);
+            return (Raised(BodyRig.Count), Raised(BodyRig.Count + 1));
+        }
+
+        float Raised(int bone)
+        {
+            Vector3 way = rig.GlobalRests[(int)BodyBone.Hips].Basis.GetRotationQuaternion() * (bones.GetBonePoseRotation(bone) * Vector3.Down);
+            return Mathf.RadToDeg(MathF.Atan2(way.Z, -way.Y));
+        }
+    }
+
     /// <summary>
     /// A whole match is shown as one of its players sees it: both heroes, the monsters, what is cast and shot and the orbs appear, the
     /// player's own hero where it is predicted to be and everyone else close to where the host has them.
@@ -1331,7 +1470,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         bo.World = new ClientSight(other, content);
         EffectLayer effects = new(kit);
         Stage.AddChild(effects);
-        WorldView world = new(Views, content, effects);
+        WorldView world = new(Views, content, wardrobe, effects);
         Stage.AddChild(world);
         ada.World = world;
         int gathered = 0;
@@ -1465,8 +1604,9 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     }
 
     // What a body is made of, without the streaks its blades leave.
+    // What a body is made of, without the light it leaves behind, wears or lays on the ground.
     private MeshInstance3D[] Parts(Node body)
-        => [.. Below(body).OfType<MeshInstance3D>().Where(part => part is not BladeTrail)];
+        => [.. Below(body).OfType<MeshInstance3D>().Where(part => part is not (BladeTrail or Lamp or GroundRing))];
 
     private Node3D Bone(PlayerView view, BodyBone bone)
         => Below(view).OfType<Node3D>().First(node => node.Name == bone.ToString());

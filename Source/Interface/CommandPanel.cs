@@ -13,6 +13,12 @@ internal sealed partial class CommandPanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
+        // Where there is nothing to strike with and nothing to eat there is nothing to choose either.
+        if (Hud.World.Story is { } story && (story.Shot != ShotId.None || Hud.World.Self is not { } hero || hero.Action == PlayerAction.Talk || (hero.Weapon == WeaponId.Bare && !(hero.Bread + hero.Jam > 0 && hero.Health < hero.MaxHealth))))
+        {
+            return;
+        }
+
         IUiKit ui = Hud.Ui;
         CommandMenu menu = Hud.Menu;
         (string title, Color tint) = menu.Page switch
@@ -62,7 +68,7 @@ internal sealed partial class CommandPanel(HudContext hud) : HudPanel(hud)
             ui.Slab(this, box, new Color(0.1f, 0.62f, 0.4f).Lerp(new Color(0.3f, 0.95f, 0.6f), beat));
             ui.Edge(this, box, Colors.White, 3);
             ui.Write(this, ui.Bold, box.Position + new Vector2(30, 36), Hud.Content.Reactions[self.Reaction].Name, 32, Colors.White);
-            ui.Write(this, ui.Text, box.Position + new Vector2(0, 35), "E / Y", 22, ui.Ink, HorizontalAlignment.Right, box.Size.X - 18, 0);
+            ui.Write(this, ui.Text, box.Position + new Vector2(0, 35), Hud.Keys.Name("reaction"), 22, ui.Ink, HorizontalAlignment.Right, box.Size.X - 18, 0);
         }
     }
 

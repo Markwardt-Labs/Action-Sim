@@ -36,6 +36,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IMatchmaker Matchmaker { get; init; }
 
+    /// <summary>The player's journeys through the story.</summary>
+    [Inject]
+    public required IJourneyStore Journeys { get; init; }
+
     /// <summary>Makes the screens.</summary>
     [Inject]
     public required IScreens Screens { get; init; }
@@ -51,10 +55,58 @@ internal sealed partial class Main : Node
     public void ShowMenu(string notice)
     {
         MenuScreen menu = Screens.Menu(notice);
+        menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, Settings.Look, Settings.Port)).CallDeferred();
+        menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, Settings.Look)).CallDeferred();
         menu.Hosted += port => Callable.From(() => Host(Settings.Name, Settings.Look, port, null, null)).CallDeferred();
         menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Look, null)).CallDeferred();
         menu.Quit += Leave;
         Show(menu);
+    }
+
+    /// <summary>Goes on with one of the player's journeys, which friends can join.</summary>
+    /// <param name="slot">Which journey.</param>
+    /// <param name="name">The player's name.</param>
+    /// <param name="look">What the player's hero looks like.</param>
+    /// <param name="port">The port to listen on, if it is free.</param>
+    public void Tell(int slot, string name, Appearance look, int port)
+        => Tell(Journeys.Read(slot), new JourneyKeeper(Journeys, slot, true), name, look, port, null);
+
+    /// <summary>Tells the story from where a journey stands.</summary>
+    /// <param name="journey">The journey.</param>
+    /// <param name="keeper">What writes down how far it comes, or null for nothing.</param>
+    /// <param name="name">The player's name.</param>
+    /// <param name="look">What the player's hero looks like.</param>
+    /// <param name="port">The port to listen on, if it is free.</param>
+    /// <param name="pilot">What plays instead of the player's hands, or null.</param>
+    public void Tell(JourneyRecord journey, JourneyKeeper? keeper, string name, Appearance look, int port, IInputSource? pilot)
+    {
+        // Whoever plays alone does not care about the port, so a story is told on any other when that one is taken.
+        MatchTicket? ticket = Matchmaker.Host(name, look, port, null, out string problem, journey) ?? Matchmaker.Host(name, look, 0, null, out problem, journey);
+
+        if (ticket is null)
+        {
+            ShowMenu(problem);
+            return;
+        }
+
+        Play(ticket, pilot, keeper);
+    }
+
+    /// <summary>Joins the story of a friend.</summary>
+    /// <param name="address">Where its host is.</param>
+    /// <param name="slot">Which of the player's journeys the hero comes from.</param>
+    /// <param name="name">The player's name.</param>
+    /// <param name="look">What the player's hero looks like.</param>
+    public void Accompany(string address, int slot, string name, Appearance look)
+    {
+        if (Matchmaker.Join(address, name, look, out string problem, Journeys.Read(slot).Hero) is { } ticket)
+        {
+            Play(ticket, null, new JourneyKeeper(Journeys, slot, false));
+        }
+        else
+        {
+            ShowMenu(problem);
+        }
     }
 
     /// <summary>Hosts a match and enters it.</summary>
@@ -152,7 +204,11 @@ internal sealed partial class Main : Node
             DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
         }
 
-        if (options.IsHost)
+        if (options.Story is { } slot)
+        {
+            Tell(Math.Clamp(slot - 1, 0, Journeys.Count - 1), options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port);
+        }
+        else if (options.IsHost)
         {
             Host(options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port, (uint?)options.Seed, null);
         }
@@ -191,9 +247,9 @@ internal sealed partial class Main : Node
     public override void _ExitTree()
         => server?.Dispose();
 
-    private void Play(MatchTicket ticket, IInputSource? pilot)
+    private void Play(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper = null)
     {
-        GameScreen game = Screens.Game(ticket, pilot);
+        GameScreen game = Screens.Game(ticket, pilot, keeper);
         game.Closed += reason => Callable.From(() => ShowMenu(reason)).CallDeferred();
         Show(game);
     }

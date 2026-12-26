@@ -6,4 +6,5 @@ namespace Markwardt.ActionSim;
 /// <param name="Stiffness">How strongly it returns to the way it hangs at rest.</param>
 /// <param name="Drag">How much of its swing it loses with every step, from zero to one.</param>
 /// <param name="Weight">How strongly it is pulled down.</param>
-internal sealed record SpringChain(BodyBone Root, IReadOnlyList<Vector3> Joints, float Stiffness, float Drag, float Weight);
+/// <param name="Over">The upper leg it lies on, for cloth in front of the legs that is lifted by them instead of swinging, or null for one that swings.</param>
+internal sealed record SpringChain(BodyBone Root, IReadOnlyList<Vector3> Joints, float Stiffness, float Drag, float Weight, BodyBone? Over = null);

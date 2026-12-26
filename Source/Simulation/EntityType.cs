@@ -22,5 +22,14 @@ internal enum EntityType
     Zone,
 
     /// <summary>An orb.</summary>
-    Orb
+    Orb,
+
+    /// <summary>The state of the story.</summary>
+    Story,
+
+    /// <summary>One of the townsfolk.</summary>
+    Folk,
+
+    /// <summary>A thing that can be used, carried, struck or watched.</summary>
+    Prop
 }

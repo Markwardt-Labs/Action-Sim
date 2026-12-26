@@ -7,6 +7,9 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
     private MatchPhase phase = MatchPhase.Lobby;
     private float since = 99;
 
+    /// <summary>Whether the story is shown, which has no rounds to announce.</summary>
+    public bool IsStory { get; set; }
+
     /// <inheritdoc />
     public override void _Draw()
     {
@@ -16,6 +19,11 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         if (Hud.World.Self is not { } self)
         {
             ui.Write(this, ui.Title, new Vector2(0, Size.Y * 0.46f), "Reaching the host" + new string('.', 1 + ((int)(Clock * 3) % 3)), 40, ui.Paper, HorizontalAlignment.Center, Size.X);
+            return;
+        }
+
+        if (IsStory)
+        {
             return;
         }
 

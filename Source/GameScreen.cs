@@ -1,11 +1,12 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>A match as one player sees and plays it: the connection to the host, the world, the camera, the controls and the display.</summary>
+/// <summary>A match or the story as one player sees and plays it: the connection to the host, the world, the camera, the controls and the display.</summary>
 internal sealed partial class GameScreen : Node
 {
     /// <summary>Enters a match.</summary>
     /// <param name="ticket">Where the match is and who enters.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
+    /// <param name="keeper">What writes down how far a story comes, or null for a match.</param>
     /// <param name="content">The game content.</param>
     /// <param name="kit">The shapes and materials.</param>
     /// <param name="views">Makes the bodies.</param>
@@ -13,21 +14,25 @@ internal sealed partial class GameScreen : Node
     /// <param name="settings">What the player has set.</param>
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="wardrobe">What players pick their looks from.</param>
+    /// <param name="folk">The people of the story.</param>
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Connects to the host.</param>
-    public GameScreen(MatchTicket ticket, IInputSource? pilot, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, SoundStage sounds, IMatchmaker matchmaker)
+    public GameScreen(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, IFolkBook folk, SoundStage sounds, IMatchmaker matchmaker)
     {
         this.ticket = ticket;
         this.pilot = pilot;
+        this.keeper = keeper;
+        this.ui = ui;
+        this.content = content;
         this.keys = keys;
         this.sounds = sounds;
         Node3D stage = new();
         AddChild(stage);
-        stage.AddChild(new Atmosphere(kit));
-        stage.AddChild(new ArenaView(kit));
+        backdrop = new Backdrop(kit, views, content.Places);
+        stage.AddChild(backdrop);
         EffectLayer effects = new(kit);
         stage.AddChild(effects);
-        World = new WorldView(views, content, effects);
+        World = new WorldView(views, content, wardrobe, effects);
         stage.AddChild(World);
         Camera = new CameraRig(keys, settings);
         stage.AddChild(Camera);
@@ -44,26 +49,53 @@ internal sealed partial class GameScreen : Node
         }
 
         Client = matchmaker.Connect(ticket, pilot ?? Controls);
+
+        if (pilot is StoryInput reader)
+        {
+            reader.Client = Client;
+        }
+
         CanvasLayer layer = new();
         AddChild(layer);
-        hud = new Hud(new HudContext(ui, content, wardrobe, keys, menu, World, Camera, Controls, Client)) { Theme = ui.Theme };
+        hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, menu, World, Camera, Controls, Client), sounds, ticket.Hero is not null) { Theme = ui.Theme };
         layer.AddChild(hud);
+        pack = new PackScreen(ui, content);
+        layer.AddChild(pack);
+        pack.Asked += Client.Ask;
+        pack.Closed += () => Unpack();
         pause = new PauseMenu(ui, keys);
         layer.AddChild(pause);
         pause.Resumed += () => Pause(false);
         pause.Left += () => Leave("");
-        director = new EventDirector(content, World, effects, sounds, Camera, hud.Feed, Client);
+        director = new EventDirector(content, World, effects, sounds, Camera, hud, Client);
+        World.Displaced += Displace;
+
+        if (ticket.Hero is null)
+        {
+            backdrop.ShowPlaza();
+        }
     }
 
+    private readonly IUiKit ui;
     private readonly MatchTicket ticket;
     private readonly IInputSource? pilot;
+    private readonly JourneyKeeper? keeper;
     private readonly IInputBindings keys;
     private readonly SoundStage sounds;
+    private readonly IGameContent content;
     private readonly FrameClock clock = new();
+    private readonly Backdrop backdrop;
+    private readonly PackScreen pack;
+    private readonly double longestWait = 25;
     private readonly Hud hud;
     private readonly PauseMenu pause;
     private readonly EventDirector director;
     private bool isOver;
+    private double waited;
+    private bool isBehind;
+    private bool isSeen = true;
+    private (Vector3 Head, float? Facing)? partner;
+    private SceneId place = SceneId.Plaza;
 
     /// <summary>The match is over for this player. The text says why, or nothing when the player chose to leave.</summary>
     public event Action<string>? Closed;
@@ -73,6 +105,9 @@ internal sealed partial class GameScreen : Node
 
     /// <summary>The world as it is shown.</summary>
     public WorldView World { get; }
+
+    /// <summary>What runs the match, or null when somebody else hosts it.</summary>
+    public ServerRunner? Host => ticket.Runner;
 
     /// <summary>The camera.</summary>
     public CameraRig Camera { get; }
@@ -109,6 +144,7 @@ internal sealed partial class GameScreen : Node
         }
 
         float step = (float)lap;
+        World.Speaker = hud.Story.Dialog.IsWriting ? hud.Story.Dialog.Who : hud.Story.Barks.Voice;
         World.Update(Client, step);
 
         foreach (GameEvent happening in Client.TakeEvents())
@@ -120,21 +156,61 @@ internal sealed partial class GameScreen : Node
 
         if (World.Self is { } self)
         {
+            hud.IsStory = Controls.IsStory = World.Story is not null;
             int aimed = pilot is null ? Controls.Target : self.Target;
+            Camera.Ground = backdrop.Ground;
+            Camera.Room = backdrop.Room;
+
+            if (isBehind)
+            {
+                isBehind = false;
+                Camera.Place(World.SelfPosition, self.Yaw);
+            }
+
             Camera.Follow(World.SelfPosition, self.Yaw, aimed != 0 ? World.CenterOf(aimed) : null, step);
+
+            if (World.Story is { } story)
+            {
+                Tell(story, self, step);
+                return;
+            }
+
+            backdrop.ShowPlaza();
         }
 
+        sounds.Ambience(AmbienceKind.None);
         sounds.Music(World.Match.Phase is MatchPhase.Lobby or MatchPhase.Results ? MusicTrack.Calm : MusicTrack.Battle);
     }
 
     /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+        => keys.Notice(@event);
+
+    /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event.IsActionPressed(keys.Pause))
+        if (@event.IsActionPressed(keys.Pause) && pack.Visible)
+        {
+            Unpack();
+        }
+        else if (@event.IsActionPressed(keys.Pause))
         {
             Pause(!pause.Visible);
         }
-        else if (@event.IsActionPressed(keys.Start) && !pause.Visible)
+        else if (@event.IsActionPressed(keys.Pack) && pilot is null && !pause.Visible)
+        {
+            if (pack.Visible)
+            {
+                Unpack();
+            }
+            else if (World is { Story.Shot: ShotId.None, Self: { Action: not PlayerAction.Talk } self })
+            {
+                pack.Open(self, CanChange);
+                Controls.IsEnabled = false;
+                Look(false);
+            }
+        }
+        else if (@event.IsActionPressed(keys.Start) && !pause.Visible && World.Story is null)
         {
             Client.Start();
         }
@@ -152,11 +228,127 @@ internal sealed partial class GameScreen : Node
         ticket.Runner?.Dispose();
     }
 
+    // Whether the host is likely to let tools and charms be changed: once things have become serious, and while nothing is after anyone.
+    private bool CanChange => World.Story is { } story && story.Signs.HasFlag(Signs.Gauges) && !World.Targets.Any(target => target.IsFoe && !target.IsPlayer);
+
+    // Brings the picture, the camera and the music up to where the story is.
+    private void Tell(StoryState story, PlayerState self, float step)
+    {
+        if (story.Shot != ShotId.None && content.Shots[story.Shot] is { } course)
+        {
+            float tick = MathF.Max(0, (float)(World.Tick - story.ShotStart));
+            ShotKey key = course.At(tick);
+            Camera.Take(course.Follows != PropKind.None && tick >= course.FollowsFrom ? Along(key, course.Follows) : key);
+        }
+        else if (self is { Action: PlayerAction.Talk, Param: not 0 })
+        {
+            partner = hud.Story.Dialog.Who is { } who && World.Person(who) is { } person && person.Position.DistanceTo(World.SelfPosition) < 16 ? (person.Crown - new Vector3(0, 0.2f, 0), person.IsSettled ? person.Rotation.Y : null) : partner;
+
+            if (partner is { } other)
+            {
+                Camera.Attend(World.SelfPosition, other.Head, other.Facing, step);
+            }
+        }
+        else
+        {
+            partner = null;
+        }
+
+        backdrop.Show(story, (float)World.Tick, step, Camera.Lens.GlobalPosition, Camera.Focus);
+
+        if (place != story.Scene)
+        {
+            place = story.Scene;
+            waited = 0;
+        }
+
+        // The picture stays dark until everything is there, but not forever: a slow machine shows what it has.
+        waited += step;
+        bool canSee = (backdrop.IsReady && World.IsSettled) || waited > longestWait;
+        hud.Story.Veil.IsReady = canSee;
+
+        if (canSee != isSeen)
+        {
+            isSeen = canSee;
+            Client.Ask(RequestKind.See, canSee ? 1 : 0);
+        }
+
+        sounds.Music(story.Track);
+        sounds.Ambience(story.Ambience);
+
+        if (keeper?.Follow(story, self) == true)
+        {
+            hud.Feed.Add("Your journey is kept.", ui.Dim);
+        }
+
+        Rehearse(story.Beat);
+
+        if (pack.Visible)
+        {
+            pack.Follow(self, CanChange);
+
+            if (story.Shot != ShotId.None || self.Action == PlayerAction.Talk)
+            {
+                Unpack();
+            }
+        }
+    }
+
+    // Has the music of what comes next made while there is time.
+    private void Rehearse(StoryBeat beat)
+    {
+        foreach (MusicTrack track in beat switch
+        {
+            StoryBeat.Fair => [MusicTrack.Breach],
+            StoryBeat.Halt or StoryBeat.FoldedPlanks or StoryBeat.DryMere or StoryBeat.LongRise => [MusicTrack.Magpie],
+            StoryBeat.Magpie => [MusicTrack.Departure],
+            _ => (MusicTrack[])[]
+        })
+        {
+            sounds.Prepare(track);
+        }
+    }
+
+    // A place on a course that is measured from something under way.
+    private ShotKey Along(ShotKey key, PropKind kind)
+    {
+        if (World.Props.Values.FirstOrDefault(prop => prop.Kind == kind) is not { } prop)
+        {
+            return key;
+        }
+
+        Transform3D from = content.Places.Departure.At((float)(World.Tick - prop.Since) * SimTime.Delta);
+        return key with { Eye = from * key.Eye, Look = from * key.Look };
+    }
+
+    // When the ground folds, or somebody is fished out of the water, the picture does not whirl round but clears again behind the hero.
+    private void Displace()
+    {
+        if (World.Story is null)
+        {
+            return;
+        }
+
+        isBehind = true;
+
+        if (hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
+        {
+            hud.Story.Veil.Mist();
+        }
+    }
+
+    private void Unpack()
+    {
+        pack.Visible = false;
+        Controls.IsEnabled = pilot is null && !pause.Visible;
+        Look(pilot is null && !pause.Visible);
+    }
+
     private void Pause(bool isPaused)
     {
         if (isPaused)
         {
-            pause.Open();
+            pause.Open(World.Story is not null);
         }
         else
         {

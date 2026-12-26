@@ -15,6 +15,9 @@ internal sealed class BodyReader(IGameContent content)
     {
         List<BodyInfo> bodies = [];
         float seconds = (frame.Tick - before.Tick) * SimTime.Delta;
+        PlayerState? own = frame.Entities.TryGetValue(self, out EntityRecord? mine) && mine.Type == EntityType.Player ? StateCodec<PlayerState>.Read(mine.Values) : null;
+        Ground ground = content.Places.Ground(own?.Scene ?? SceneId.Plaza);
+        bool isRivalry = !frame.Entities.TryGetValue(World.StoryId, out EntityRecord? story) || story.Type != EntityType.Story || StateCodec<StoryState>.Read(story.Values).IsRivalry;
 
         foreach ((int id, EntityRecord record) in frame.Entities)
         {
@@ -25,13 +28,21 @@ internal sealed class BodyReader(IGameContent content)
                 EnemyState enemy = StateCodec<EnemyState>.Read(record.Values);
                 EnemyDefinition definition = content.Enemies[enemy.Kind];
                 Vector3 drift = earlier is null ? Vector3.Zero : (enemy.Position - StateCodec<EnemyState>.Read(earlier.Values).Position) / seconds;
-                bodies.Add(new BodyInfo(id, BodyKind.Enemy, enemy.Position, definition.Radius, definition.Height, enemy.IsTargetable, enemy.IsTargetable, Steady(drift)));
+                bodies.Add(new BodyInfo(id, BodyKind.Enemy, enemy.Position, definition.Radius, definition.Height, enemy.IsTargetable, enemy.IsTargetable, Steady(drift), ground.Floor(enemy.Position, 0.5f)));
             }
             else if (record.Type == EntityType.Player && id != self)
             {
                 PlayerState other = StateCodec<PlayerState>.Read(record.Values);
                 Vector3 drift = earlier is null ? Vector3.Zero : (other.Position - StateCodec<PlayerState>.Read(earlier.Values).Position) / seconds;
-                bodies.Add(new BodyInfo(id, BodyKind.Player, other.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, other.IsAlive, other.IsAlive, Steady(drift)));
+                bodies.Add(new BodyInfo(id, BodyKind.Player, other.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, other.IsAlive && isRivalry, other.IsAlive, Steady(drift), ground.Floor(other.Position, 0.5f)));
+            }
+            else if (record.Type == EntityType.Prop && content.Props.BodyOf(id, StateCodec<PropState>.Read(record.Values)) is { } prop)
+            {
+                bodies.Add(prop);
+            }
+            else if (record.Type == EntityType.Folk)
+            {
+                bodies.Add(StoryDirector.BodyOf(id, StateCodec<FolkState>.Read(record.Values)));
             }
         }
 

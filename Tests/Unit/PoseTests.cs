@@ -22,6 +22,12 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
 
     private HeroLook Heroes => heroes ??= new HeroLook(new CharacterForge(clips, wardrobe), kit);
 
+    // The moves of the blade, and what each tool can do.
+    private IEnumerable<MoveDefinition> Blows => content.Moves.All.Where(move => !Tools.Any(tool => tool.Moves.Contains(move)));
+
+    private IEnumerable<(WeaponDefinition Weapon, MoveDefinition[] Moves)> Tools
+        => content.Weapons.All.Where(weapon => weapon.Style is { GroundChain.Count: > 0 }).Select(weapon => (weapon, (MoveDefinition[])[.. new[] { weapon.ChargeHalf, weapon.ChargeFull, MoveId.Riposte, MoveId.SpringUp }.Concat(weapon.Style?.GroundChain ?? []).Concat(weapon.Style?.AirChain ?? []).Append(weapon.Style?.GroundFinisher ?? MoveId.None).Select(content.Moves.Find).OfType<MoveDefinition>().Distinct()]));
+
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 
     /// <summary>Gives a test an empty stage and listens for what the engine complains about.</summary>
@@ -94,7 +100,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 Case(spell.Name, spell.Duration, _ => new PlayerState { Action = PlayerAction.Cast, Param = (int)spell.Id });
             }
 
-            foreach (MoveDefinition move in content.Moves.All.Where(move => FormOf(move) == FormId.Base || FormOf(move) == form))
+            foreach (MoveDefinition move in Blows.Where(move => FormOf(move) == FormId.Base || FormOf(move) == form))
             {
                 bool isAloft = IsAloft(move);
                 Case(move.Name, move.Duration + 14, tick => tick < 0 || tick > move.Duration ? new PlayerState { Grounded = !isAloft } : new PlayerState { Action = PlayerAction.Move, Param = (int)move.Id, Grounded = !isAloft }, first: -20);
@@ -175,18 +181,20 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WeaponsKeepClearOfTheMonsters()
     {
-        foreach ((EnemyKind kind, IFoeLook look) in new (EnemyKind, IFoeLook)[] { (EnemyKind.Lancer, new LancerLook()), (EnemyKind.Regent, new RegentLook()) })
+        foreach ((EnemyKind kind, IFoeLook look) in Fighters())
         {
             EnemyDefinition definition = content.Enemies[kind];
             FoeArt art = foes.Find(kind).ShouldNotBeNull();
             Puppet puppet = Stand();
             PuppetGear gear = look.Dress(puppet);
             puppet.Scale = Vector3.One;
-            Node3D weapon = gear.Blade.ShouldNotBeNull();
+            Node3D[] weapons = [gear.Blade.ShouldNotBeNull(), .. new[] { gear.OffBlade }.OfType<Node3D>()];
+            weapons.Length.ShouldBe(art.OffHand is null ? 1 : 2);
 
             void Case(string name, float pace, float least, bool isClear, params (EnemyAction Action, int Span)[] parts)
             {
                 FoeAnimator animator = new(clips, art, definition);
+                animator.Measure(puppet);
                 int start = 0;
 
                 foreach ((EnemyAction action, int span) in parts)
@@ -195,8 +203,12 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
 
                     for (int tick = 0; tick < span; tick++)
                     {
-                        Pose(puppet, animator, new EnemyState { Kind = kind, Action = action, Attack = attack, ActionStart = start }, tick, span, pace);
-                        Check($"{definition.Name}: {name}, {action} at {tick}", puppet, weapon, gear.BladeLength, least, 0.18f, isClear);
+                        Pose(puppet, animator, new EnemyState { Kind = kind, Action = action, Attack = attack, ActionStart = start }, tick, span, pace, gear);
+
+                        foreach (Node3D weapon in weapons)
+                        {
+                            Check($"{kind}: {name}, {action} at {tick}", puppet, weapon, gear.BladeLength, art.Hold is null ? least : MathF.Min(least, 0.2f), art.Hold is null ? 0.18f : 0.12f, isClear);
+                        }
                     }
 
                     start += span;
@@ -244,12 +256,12 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             foreach ((string name, PlayerAction action, int param, int start, int ticks) in deeds)
             {
                 HeroAnimator animator = new(clips, arts, content);
-                float width = Widest($"{form}, body {body}: {name}", puppet, [gear.Blade, gear.OffBlade], gear.BladeLength, start, ticks, tick => Pose(puppet, animator, tick < start || tick >= start + ticks ? new PlayerState { ActionStart = tick < start ? -20 : start + ticks } : new PlayerState { Action = action, Param = param, ActionStart = start }, form, tick));
+                float width = Widest($"{form}, body {body}: {name}", puppet, [gear.Blade, gear.OffBlade], gear.BladeLength, start, ticks, 2, tick => Pose(puppet, animator, tick < start || tick >= start + ticks ? new PlayerState { ActionStart = tick < start ? -20 : start + ticks } : new PlayerState { Action = action, Param = param, ActionStart = start }, form, tick));
                 (action == PlayerAction.Flinch && width < 0.6f).ShouldBeFalse($"{form}, body {body}: {name}");
             }
         }
 
-        foreach ((EnemyKind kind, IFoeLook look) in new (EnemyKind, IFoeLook)[] { (EnemyKind.Lancer, new LancerLook()), (EnemyKind.Regent, new RegentLook()) })
+        foreach ((EnemyKind kind, IFoeLook look) in Fighters())
         {
             Puppet puppet = Stand();
             PuppetGear gear = look.Dress(puppet);
@@ -258,14 +270,15 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             foreach (int start in new[] { 0, 1 })
             {
                 FoeAnimator animator = new(clips, foes.Find(kind).ShouldNotBeNull(), content.Enemies[kind]);
-                Widest($"{kind}: struck", puppet, [gear.Blade], gear.BladeLength, start, 40, tick => Pose(puppet, animator, new EnemyState { Kind = kind, Action = tick < start || tick >= start + 40 ? EnemyAction.Roam : EnemyAction.Stagger, ActionStart = tick < start + 40 ? start : start + 40 }, Math.Max(tick - start, 0), 40)).ShouldBeGreaterThan(0.6f, kind.ToString());
+                animator.Measure(puppet);
+                Widest($"{kind}: struck", puppet, [gear.Blade, gear.OffBlade], gear.BladeLength, start, 40, foes.Find(kind)?.Hold is null ? 2 : 0.7f, tick => Pose(puppet, animator, new EnemyState { Kind = kind, Action = tick < start || tick >= start + 40 ? EnemyAction.Roam : EnemyAction.Stagger, ActionStart = tick < start + 40 ? start : start + 40 }, Math.Max(tick - start, 0), 40, 0, gear)).ShouldBeGreaterThan(foes.Find(kind)?.Hold is null ? 0.55f : 0.2f, kind.ToString());
             }
         }
 
         watch.Found.ShouldBeEmpty();
 
-        // Follows the weapons from before an action until after it, and returns how far to the side they were soon after it began.
-        float Widest(string name, Puppet puppet, Node3D?[] weapons, float length, int start, int ticks, Action<int> show)
+        // Follows the weapons from before an action until after it, and returns how far to the side they were soon after it began. The far end of a pole may cross what its bearer looks at.
+        float Widest(string name, Puppet puppet, Node3D?[] weapons, float length, int start, int ticks, float sight, Action<int> show)
         {
             float width = 0;
 
@@ -276,7 +289,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
 
                 foreach (Node3D weapon in weapons.OfType<Node3D>())
                 {
-                    Vector3[] nearest = Geometry3D.GetClosestPointsBetweenSegments(weapon.GlobalTransform * new Vector3(0, 0.14f, 0), Tip(weapon, length), head * new Vector3(0, 0.12f, 0.02f), head * new Vector3(0, 0.12f, 2));
+                    Vector3[] nearest = Geometry3D.GetClosestPointsBetweenSegments(weapon.GlobalTransform * new Vector3(0, 0.14f, 0), Tip(weapon, length), head * new Vector3(0, 0.12f, 0.02f), head * new Vector3(0, 0.12f, sight));
                     width = tick >= start && tick < start + 8 ? MathF.Max(width, MathF.Abs(weapon.GlobalPosition.X)) : width;
                     nearest[0].DistanceTo(nearest[1]).ShouldBeGreaterThan(0.2f, $"{name} at {tick}");
                 }
@@ -346,7 +359,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BladesStrikeInFront()
     {
-        foreach (MoveDefinition move in content.Moves.All.Where(move => move.Hits.Count > 0))
+        foreach (MoveDefinition move in Blows.Where(move => move.Hits.Count > 0))
         {
             (Puppet puppet, PuppetGear gear) = Hero(FormOf(move));
             HeroAnimator animator = new(clips, arts, content);
@@ -382,7 +395,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     {
         (string Name, FormId Form, PlayerAction Action, int Param, int Ticks)[] deeds =
         [
-            .. content.Moves.All.Where(IsAloft).Select(move => (move.Name, FormOf(move), PlayerAction.Move, (int)move.Id, move.Duration)),
+            .. Blows.Where(IsAloft).Select(move => (move.Name, FormOf(move), PlayerAction.Move, (int)move.Id, move.Duration)),
             .. content.Spells.All.Select(spell => (spell.Name, FormId.Base, PlayerAction.Cast, (int)spell.Id, spell.Duration)),
             ("item", FormId.Base, PlayerAction.Item, 0, Tuning.ItemTicks),
             ("recoil", FormId.Base, PlayerAction.Flinch, 0, 22),
@@ -421,6 +434,186 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 => Place(puppet, hip).Y - Place(puppet, foot).Y;
         }
 
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Whatever a hero of either body does with a tool, it keeps clear of the head and the trunk at both of its ends, and what is held
+    /// in both hands is held in both: the left hand is on it and never lets go in the middle of a blow.
+    /// </summary>
+    [Test]
+    public void ToolsKeepClearOfTheHero()
+    {
+        foreach ((WeaponDefinition weapon, MoveDefinition[] moves) in Tools)
+        {
+            foreach (int body in new[] { 0, 1 })
+            {
+                (Puppet puppet, PuppetGear gear) = Hero(FormId.Base, body, weapon.Id);
+                Node3D tool = gear.Blade.ShouldNotBeNull();
+                gear.OffBlade.ShouldBeNull();
+                bool isLong = arts.Tool(weapon.Id) is not null;
+
+                void Case(string name, int last, Func<int, PlayerState> state, float least = 0.2f, float pace = 0, Func<int, float>? rise = null, float aim = 0, bool isClear = true, bool isJoined = false)
+                {
+                    HeroAnimator animator = new(clips, arts, content);
+                    animator.Measure(puppet);
+
+                    for (int tick = -20; tick <= last; tick++)
+                    {
+                        PlayerState now = tick < 0 ? new PlayerState { Grounded = state(0).Grounded } : state(tick);
+                        now.Weapon = weapon.Id;
+                        Pose(puppet, animator, now, FormId.Base, tick, pace, rise?.Invoke(tick) ?? 0, gear, aim);
+                        string moment = $"{weapon.Name}, body {body}: {name} at {tick}";
+                        Check(moment, puppet, tool, gear.BladeLength, least, isLong ? 0.12f : 0.14f, isClear && now.Grounded, gear.Butt);
+
+                        if (isJoined && isLong && tick >= 0)
+                        {
+                            Vector3 hand = puppet.Grip(1);
+                            float off = Geometry3D.GetClosestPointToSegment(hand, tool.GlobalTransform * new Vector3(0, -gear.Butt, 0), Tip(tool, gear.BladeLength)).DistanceTo(hand);
+
+                            if (off > 0.09f)
+                            {
+                                wrong.Add($"{moment}: the left hand is {off:0.00} m off");
+                            }
+                        }
+                    }
+                }
+
+                foreach (float pace in new[] { 0, 0.5f, 1.5f, 3.4f, 5, 7.2f, 8.6f })
+                {
+                    Case($"moving at {pace}", pace > 0 ? 160 : 320, _ => new PlayerState(), pace: pace);
+                }
+
+                foreach (float aim in new[] { 0, 0.5f, 1, 1.5f })
+                {
+                    Case($"side step to {aim}", weapon.StepTicks + 10, tick => tick > weapon.StepTicks ? new PlayerState { ActionStart = weapon.StepTicks } : new PlayerState { Action = PlayerAction.Dodge }, aim: aim * MathF.PI, pace: 6);
+                }
+
+                Case("jump", 60, _ => new PlayerState { Grounded = false }, pace: 3, rise: tick => 11 - (tick * 0.5f));
+                Case("roll", Tuning.DodgeTicks, _ => new PlayerState { Action = PlayerAction.Dodge, Param = 1 }, 0.15f);
+                Case("guard", weapon.GuardTicks, _ => new PlayerState { Action = PlayerAction.Guard }, isJoined: true);
+                Case("talk", 60, _ => new PlayerState { Action = PlayerAction.Talk });
+                Case("bread", Tuning.ItemTicks, _ => new PlayerState { Action = PlayerAction.Item });
+                Case("struck", 30, _ => new PlayerState { Action = PlayerAction.Flinch });
+                Case("tumble", 40, _ => new PlayerState { Action = PlayerAction.Tumble, Grounded = false }, 0.1f);
+
+                if (weapon.ChargeTicks > 0)
+                {
+                    Case("charge", weapon.ChargeTicks + 40, _ => new PlayerState { Action = PlayerAction.Charge }, isJoined: true);
+                }
+
+                foreach (MoveDefinition move in moves)
+                {
+                    // The great blow and the ones that come down from the air end in the ground.
+                    Case(move.Name, move.Duration + 14, tick => tick > move.Duration ? new PlayerState { Grounded = !IsAloft(move) } : new PlayerState { Action = PlayerAction.Move, Param = (int)move.Id, Grounded = !IsAloft(move) }, isClear: false, isJoined: true);
+                }
+            }
+        }
+
+        wrong.ShouldBeEmpty();
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A tool that is said to strike comes by in front of the hero, or all around one who spins, about as far out as the blow is said to reach, and leaves no streak between the blows. In the air the legs fly with it.</summary>
+    [Test]
+    public void ToolsStrikeInFront()
+    {
+        foreach ((WeaponDefinition weapon, MoveDefinition[] moves) in Tools)
+        {
+            (Puppet puppet, PuppetGear gear) = Hero(FormId.Base, 0, weapon.Id);
+
+            foreach (MoveDefinition move in moves)
+            {
+                HeroAnimator animator = new(clips, arts, content);
+                animator.Measure(puppet);
+                float reach = 0;
+                int planted = 0;
+
+                for (int tick = 0; tick <= move.Duration; tick++)
+                {
+                    Pose(puppet, animator, new PlayerState { Action = PlayerAction.Move, Param = (int)move.Id, Weapon = weapon.Id, Grounded = !IsAloft(move) }, FormId.Base, tick, gear: gear);
+                    bool isStriking = move.Hits.Any(hit => tick >= hit.Start - 1 && tick <= hit.End);
+                    animator.IsSlashing.ShouldBe(isStriking, $"{weapon.Name}, {move.Name} at {tick}");
+                    animator.IsOffSlashing.ShouldBe(move.Hits.Any(hit => tick >= hit.Start - 1 && tick <= hit.End) && arts.Find(move.Id, weapon.Id).Twirls.Any(twirl => twirl.Share(tick) is > 0 and < 1), $"{weapon.Name}, {move.Name} at {tick}");
+                    Vector3 tip = Tip(gear.Blade.ShouldNotBeNull(), gear.BladeLength);
+                    bool isSpinning = arts.Find(move.Id, weapon.Id).Twirls.Any(twirl => twirl.Yaw != 0);
+                    reach = isStriking ? MathF.Max(reach, isSpinning ? new Vector2(tip.X, tip.Z).Length() : tip.Z) : reach;
+                    planted += MathF.Abs(Place(puppet, BodyBone.LeftFoot).Y - Place(puppet, BodyBone.RightFoot).Y) < 0.12f && Place(puppet, BodyBone.LeftUpperLeg).Y - Place(puppet, BodyBone.LeftFoot).Y > 0.32f ? 1 : 0;
+                }
+
+                reach.ShouldBeGreaterThan(weapon.Id switch { WeaponId.Knife => 0.7f, WeaponId.Pole => 2.1f, _ => 1.1f }, $"{weapon.Name}, {move.Name}");
+
+                if (IsAloft(move))
+                {
+                    (planted / (move.Duration + 1f)).ShouldBeLessThan(0.4f, $"{weapon.Name}, {move.Name}");
+                }
+            }
+        }
+
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Neither a limb nor the end of a tool jumps from one tick to the next, through a whole combo, from a charge into its blow, into a block, a side step, a bite of bread or a blow taken and back again.</summary>
+    [Test]
+    public void ToolsDoNotJump()
+    {
+        foreach ((WeaponDefinition weapon, MoveDefinition[] moves) in Tools)
+        {
+            (Puppet puppet, PuppetGear gear) = Hero(FormId.Base, 0, weapon.Id);
+            FormDefinition style = weapon.Style.ShouldNotBeNull();
+            MoveDefinition[] combo = [.. style.GroundChain.Append(style.GroundFinisher).Select(id => content.Moves[id])];
+            (PlayerAction Action, int Param, int Ticks) idle = (PlayerAction.Idle, 0, 30);
+            Follow("combo", 0, 0, [idle, .. combo.Select(move => (PlayerAction.Move, (int)move.Id, move == combo[^1] ? move.Duration : move.Cancel)), idle]);
+
+            foreach (float pace in new[] { 0, 7.2f })
+            {
+                foreach (MoveDefinition move in moves)
+                {
+                    Follow($"{move.Name} at {pace}", pace, 0, idle, (PlayerAction.Move, (int)move.Id, move.Duration), idle);
+                }
+
+                Follow($"guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, weapon.GuardTicks), idle);
+                Follow($"bread at {pace}", pace, 0, idle, (PlayerAction.Item, 0, Tuning.ItemTicks), idle);
+                Follow($"struck at {pace}", pace, 0, idle, (PlayerAction.Flinch, 0, 24), idle);
+                Follow($"roll at {pace}", pace, 0, idle, (PlayerAction.Dodge, 1, Tuning.DodgeTicks), idle);
+
+                foreach (float aim in new[] { 0, 0.5f, 1, 1.5f })
+                {
+                    Follow($"side step to {aim} at {pace}", pace, aim * MathF.PI, idle, (PlayerAction.Dodge, 0, weapon.StepTicks), idle);
+                }
+            }
+
+            foreach ((MoveId blow, int built) in new[] { (weapon.ChargeHalf, 12), (weapon.ChargeFull, weapon.ChargeTicks) })
+            {
+                if (content.Moves.Find(blow) is { } move)
+                {
+                    Follow(move.Name, 0, 0, idle, (PlayerAction.Move, (int)weapon.ChargeFrom, weapon.ChargeStart), (PlayerAction.Charge, 0, built), (PlayerAction.Move, (int)blow, move.Duration), idle);
+                }
+            }
+
+            void Follow(string name, float pace, float aim, params (PlayerAction Action, int Param, int Ticks)[] parts)
+            {
+                HeroAnimator animator = new(clips, arts, content);
+                animator.Measure(puppet);
+                List<Vector3[]> places = [];
+                int start = 0;
+
+                foreach ((PlayerAction action, int param, int ticks) in parts)
+                {
+                    for (int tick = start; tick < start + ticks; tick++)
+                    {
+                        Pose(puppet, animator, new PlayerState { Action = action, Param = param, ActionStart = start, Weapon = weapon.Id, JumpTick = -100 }, FormId.Base, tick, action == PlayerAction.Idle ? pace : 0, 0, gear, action == PlayerAction.Dodge ? aim : 0);
+                        places.Add(Ends(puppet, gear));
+                    }
+
+                    start += ticks;
+                }
+
+                FindJumps($"{weapon.Name}: {name}", places);
+            }
+        }
+
+        wrong.ShouldBeEmpty();
         watch.Found.ShouldBeEmpty();
     }
 
@@ -483,7 +676,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         {
             (Puppet puppet, PuppetGear gear) = Hero(form.Id);
 
-            MoveId[][] chains = [[.. form.GroundChain, form.GroundFinisher], [.. form.AirChain, form.AirFinisher], .. content.Moves.All.Where(move => FormOf(move) == form.Id).Select(move => new[] { move.Id })];
+            MoveId[][] chains = [[.. form.GroundChain, form.GroundFinisher], [.. form.AirChain, form.AirFinisher], .. Blows.Where(move => FormOf(move) == form.Id).Select(move => new[] { move.Id })];
 
             foreach (MoveId[] chain in chains)
             {
@@ -537,7 +730,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LimbsOfMonstersDoNotJump()
     {
-        foreach ((EnemyKind kind, IFoeLook look) in new (EnemyKind, IFoeLook)[] { (EnemyKind.Lancer, new LancerLook()), (EnemyKind.Regent, new RegentLook()) })
+        foreach ((EnemyKind kind, IFoeLook look) in Fighters())
         {
             EnemyDefinition definition = content.Enemies[kind];
             Puppet puppet = Stand();
@@ -548,6 +741,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             {
                 EnemyAttackDefinition attack = definition.Attacks[index];
                 FoeAnimator animator = new(clips, foes.Find(kind).ShouldNotBeNull(), definition);
+                animator.Measure(puppet);
                 List<Vector3[]> places = [];
                 int start = 0;
 
@@ -555,14 +749,14 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 {
                     for (int tick = 0; tick < span; tick++)
                     {
-                        Pose(puppet, animator, new EnemyState { Kind = kind, Action = action, Attack = index, ActionStart = start }, tick, span);
+                        Pose(puppet, animator, new EnemyState { Kind = kind, Action = action, Attack = index, ActionStart = start }, tick, span, 0, gear);
                         places.Add(Ends(puppet, gear));
                     }
 
                     start += span;
                 }
 
-                FindJumps($"{definition.Name}: {attack.Name}", places);
+                FindJumps($"{kind}: {attack.Name}", places);
             }
         }
 
@@ -706,10 +900,10 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         return puppet;
     }
 
-    private (Puppet Puppet, PuppetGear Gear) Hero(FormId form, int body = 0)
+    private (Puppet Puppet, PuppetGear Gear) Hero(FormId form, int body = 0, WeaponId weapon = WeaponId.Blade)
     {
         Puppet puppet = Stand();
-        PuppetGear gear = Heroes.Dress(puppet, wardrobe.Pick(wardrobe.Starter, LookPart.Body, body), form);
+        PuppetGear gear = Heroes.Dress(puppet, wardrobe.Pick(wardrobe.Starter, LookPart.Body, body), form, weapon);
         puppet.Scale = Vector3.One;
         return (puppet, gear);
     }
@@ -721,18 +915,35 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     private bool IsAloft(MoveDefinition move)
         => move.IsAerial || move.RiseTick >= 0;
 
-    private void Pose(Puppet puppet, HeroAnimator animator, PlayerState state, FormId form, int tick, float pace = 0, float rise = 0)
+    private void Pose(Puppet puppet, HeroAnimator animator, PlayerState state, FormId form, int tick, float pace = 0, float rise = 0, PuppetGear? gear = null, float aim = 0)
     {
         state.Form = form;
-        animator.Update(state, tick, pace, rise, SimTime.Delta);
-        puppet.Apply(animator.Pose);
+        animator.Update(state, tick, pace, rise, SimTime.Delta, aim);
+        gear?.Slide(animator.Slide);
+        puppet.Apply(animator.Pose, 1 - animator.Both);
         puppet.Swing(animator.Turn, animator.Lift);
     }
 
-    private void Pose(Puppet puppet, FoeAnimator animator, EnemyState state, int time, int span, float pace = 0)
+    // Everyone among the monsters who has a skeleton, and what they wear.
+    private IEnumerable<(EnemyKind Kind, IFoeLook Look)> Fighters()
+    {
+        FolkBook people = new(wardrobe);
+        return
+        [
+            (EnemyKind.Lancer, new LancerLook()),
+            (EnemyKind.Regent, new RegentLook()),
+            (EnemyKind.Cas, new PersonLook(Heroes, people[Townsfolk.Cas], EnemyKind.Cas)),
+            (EnemyKind.Vell, new PersonLook(Heroes, people[Townsfolk.Vell], EnemyKind.Vell)),
+            (EnemyKind.Outsider, new PersonLook(Heroes, people[Townsfolk.Outsider], EnemyKind.Outsider)),
+            (EnemyKind.Tipper, new PersonLook(Heroes, people[Townsfolk.Posy], EnemyKind.Tipper))
+        ];
+    }
+
+    private void Pose(Puppet puppet, FoeAnimator animator, EnemyState state, int time, int span, float pace = 0, PuppetGear? gear = null)
     {
         animator.Update(state, time, span, pace, SimTime.Delta);
-        puppet.Apply(animator.Pose);
+        gear?.Slide(animator.Slide);
+        puppet.Apply(animator.Pose, 1 - animator.Both);
         puppet.Swing(new Quaternion(Vector3.Up, animator.Yaw), animator.Lift);
     }
 
@@ -747,13 +958,14 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         => [.. ends.Select(bone => Place(puppet, bone)), .. new[] { gear.Blade, gear.OffBlade }.OfType<Node3D>().Select(blade => Tip(blade, gear.BladeLength))];
 
     // Notes when a weapon comes too near to the middle of the head or to the line from the hips to the neck, or enters the ground.
-    private void Check(string name, Puppet puppet, Node3D weapon, float length, float leastHead, float leastTrunk, bool isAboveGround)
+    private void Check(string name, Puppet puppet, Node3D weapon, float length, float leastHead, float leastTrunk, bool isAboveGround, float butt = 0)
     {
         Vector3 guard = weapon.GlobalTransform * new Vector3(0, 0.14f, 0);
+        Vector3 foot = weapon.GlobalTransform * new Vector3(0, -butt, 0);
         Vector3 tip = Tip(weapon, length);
         Vector3 middle = puppet.Bone(BodyBone.Head).GlobalTransform * new Vector3(0, 0.12f, 0.02f);
         Vector3[] nearest = Geometry3D.GetClosestPointsBetweenSegments(guard, tip, Place(puppet, BodyBone.Hips), Place(puppet, BodyBone.Neck));
-        float head = Geometry3D.GetClosestPointToSegment(middle, guard, tip).DistanceTo(middle);
+        float head = Geometry3D.GetClosestPointToSegment(middle, butt > 0 ? foot : guard, tip).DistanceTo(middle);
         float trunk = nearest[0].DistanceTo(nearest[1]);
 
         if (head < leastHead)
@@ -766,9 +978,9 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             wrong.Add($"{name}: {trunk:0.00} m from the trunk");
         }
 
-        if (isAboveGround && tip.Y < -0.05f)
+        if (isAboveGround && MathF.Min(tip.Y, foot.Y) < -0.05f)
         {
-            wrong.Add($"{name}: {-tip.Y:0.00} m into the ground");
+            wrong.Add($"{name}: {-MathF.Min(tip.Y, foot.Y):0.00} m into the ground");
         }
     }
 

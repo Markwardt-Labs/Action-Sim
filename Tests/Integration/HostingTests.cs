@@ -20,6 +20,19 @@ internal sealed class HostingTests(Node testScene) : TestClass(testScene)
         runner.Failure.ShouldBeNull();
     }
 
+    /// <summary>What is to be changed about a running host is changed between two of its steps, in the order it was asked for.</summary>
+    [Test]
+    public async Task ARunningHostCanBeChanged()
+    {
+        Matchmaker matchmaker = new(TestWorld.Content);
+        using ServerRunner runner = matchmaker.Serve("Here", 0, 5, out string problem).ShouldNotBeNull(problem);
+        TaskCompletionSource<int> found = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        runner.Change(server => server.World.SpawnEnemy(EnemyKind.Darter, new Vector3(0, 0, 9)));
+        runner.Change(server => found.SetResult(server.World.Enemies.Count(enemy => enemy.Definition.Kind == EnemyKind.Darter)));
+        (await found.Task.WaitAsync(TimeSpan.FromSeconds(5))).ShouldBe(1);
+        runner.Failure.ShouldBeNull();
+    }
+
     /// <summary>A port that is taken is reported in words instead of thrown.</summary>
     [Test]
     public void ATakenPortIsReported()

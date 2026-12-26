@@ -1,20 +1,35 @@
 # Usage
 
-## Hosting
+## Story mode
 
-Choose **Host Match** on the title screen, enter your name, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join Match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Story Mode** on the title screen and one of your three journeys. The story is for one to three players. It is kept by itself at every new part and goes on there the next time. **Erase** clears a journey, after asking once more.
+
+Friends on your network find your story under **Story Mode**, **Join a friend's story**, and others by your address, as with a match. They can come and go at any time. A friend brings the hero of one of their own journeys and keeps everything that hero comes by, and their journey goes on with yours when both are at the same place.
+
+- **Where to go.** The task stands at the top left, and a mark shows the place, or at the edge of the picture the side it lies on. There is no hurry: neighbors have something to say, and small things lie in corners off the way.
+- **Talk, take, look.** Stand close and press the reaction button. The attack button goes on with a talk and gives the answer the cursor is on. Holding it cuts short a scene the camera shows by itself.
+- **Punts.** Step in with the reaction button and pole with the movement keys the way you look.
+- **Tools.** The **reed knife** cuts quickly, three times in a row. The **punt pole** reaches far, and lunges as its third blow or at a foe further off. The **boat mallet** is slow and heavy: keep the attack button pressed until it shakes, then let go.
+- **Blocking and stepping aside.** Guard while standing blocks from the front, guard while moving steps aside. Both are more modest than those of battle mode, until the hero has learned better.
+- **Food.** Bread and jam heal, from the command menu or with a key of their own. You stand still while you eat.
+- **The pack** holds tools, charms, clothes and what your hero has learned. Two charms count at a time. Tools and charms can be changed whenever nothing is after you, and clothes at any time.
+- **Falling.** A friend who stays beside you helps you up. When everyone has fallen, the fight begins again.
+
+## Battle mode
+
+**Battle Mode** on the title screen leads to the matches: blades, magic and monsters in random waves, in which everyone can strike everyone.
+
+### Hosting
+
+Choose **Host a match**, enter your name, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
 A match holds four players. It ends for everyone when the host leaves.
 
-## Joining
+### Joining
 
-Choose **Join Match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why.
+Choose **Join a match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why.
 
-## Your hero
-
-**Hero** on the title screen is where you make the hero you play: a man's or a woman's body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and an outfit. Each part of the outfit, and of a hat or helmet, has a line of its own for its color. Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. **Surprise me** makes all of them by chance and **Start over** returns to the hero you began with. What you choose is kept between sessions, and the others in a match see you as you made yourself.
-
-## Matches
+### The rounds
 
 Everyone arrives in the lobby, where a training post stands in the middle and whatever is spent comes back, so that moves can be tried out, on the post or on each other. The leader, who is the first player to have entered (the host, when the match is hosted from the title screen), starts the match with Enter or Start.
 
@@ -29,6 +44,10 @@ Players can strike each other at any time, with every blow and spell, for two fi
 | Wisp | Floats above the ground, sends slow bolts that follow from afar, and blinks elsewhere when someone comes close. |
 | Bulwark | A golem that ordinary blows do not stagger and whose face plate turns blows from the front aside, so strike from behind, use magic or a finisher. Slams the ground, which sends a wave along it, and rolls over whoever is in the way. |
 | The Hollow Regent | The boss: three cuts in a row, a dash, a leap that sends a wave along the ground, stars that follow, and a cyclone once half his health is gone. Only a finisher, magic or a reaction command takes his last health. |
+
+## Your hero
+
+**Hero** on the title screen is where you make the hero you play: a man's or a woman's body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and an outfit. Each part of the outfit, and of a hat or helmet, has a line of its own for its color. Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. **Surprise me** makes all of them by chance and **Start over** returns to the hero you began with. What you choose is kept between sessions, and the others in a match see you as you made yourself.
 
 ## Controls
 
@@ -47,13 +66,15 @@ Players can strike each other at any time, with every blow and spell, for two fi
 | Flare, Frost, Volt, Mend, Pull, Mirror | 1 to 6 | Command menu |
 | Tonic, Ether | Z, X | Command menu |
 | Ember, Tide, revert | F, G, V | Command menu |
+| Bread, jam (story) | Z, X | Command menu |
+| Pack (story) | I | Left bumper |
 | Start the match (leader) | Enter | Start |
 | Menu | Esc | Back |
 | Connection figures | F3 | |
 
-The **Controls** page of the title screen and of the menu in a match shows the same list. **Settings** on the title screen holds the three volumes, the speed of the camera, whether its tilt is inverted, and fullscreen, and keeps them between sessions. Esc in a match opens a menu over it; the match is everyone's and goes on meanwhile.
+The **Controls** page of the title screen and of the menu in a match shows the same list. **Settings** on the title screen holds the three volumes, the speed of the camera, whether its tilt is inverted, and fullscreen, and keeps them between sessions. Esc opens a menu over a match or the story, which is everyone's and goes on meanwhile.
 
-## Fighting
+## Fighting in battle mode
 
 - **Aim.** Attacks go for the target locked on to, or else for whoever is nearest, with a preference for where you push, and close the gap by themselves. Locking on also turns the camera to keep the target ahead. Its name and health stand at the top right.
 - **Combos.** Attack again and again: three blows on the ground or in the air, then a finisher that launches or slams. The first blow becomes a dash at a target that is far away and a rising cut at one overhead, and the finisher becomes a sweep all around when three or more others stand close. The guard button during a ground combo, with no direction pushed, cuts the target skyward, to be followed with a jump, and during an air combo it sweeps around. A press shortly before a move ends is remembered.
@@ -74,6 +95,7 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 
 | Option | Effect |
 | --- | --- |
+| `--story=<1 to 3>` | Goes on with a journey at once, the first unless a number is given |
 | `--host` | Hosts a match and plays in it at once |
 | `--join=<address[:port]>` | Joins a match at once |
 | `--server` | Only hosts, without a player |

@@ -24,21 +24,28 @@ Start one game with `godot --path . -- --host` and another with `godot --path . 
 
 ## Tests
 
-The tests are compiled into the game and run inside Godot: `godot --path . --headless --run-tests --quit-on-finish`, or `--run-tests=<Suite>` for one suite. Those in `Tests/Unit/` open no socket. `TestWorld` steps a world by hand; `TestGame` runs a host and its clients over a `SimulatedNetwork` that can delay, lose, repeat and reorder; and the screens are built for real from `Backstage`, played through `SceneDriver` (keys, mouse and gamepad as the engine delivers them) and read back through `RecordingUi`, with `SimulatedMatchmaker` in place of the real one. `MeshProbe` and `PaintProbe` measure what the bodies are made of: whether one can look into a mesh, what passes through what, and which color each corner of it shows. Those in `Tests/Integration/` use real sockets on the loopback, with `LocalMatchmaker` keeping the search for matches on this machine.
+The tests are compiled into the game and run inside Godot: `godot --path . --headless --run-tests --quit-on-finish`, or `--run-tests=<Suite>` for one suite. Those in `Tests/Unit/` open no socket. `TestWorld` steps a world by hand, with a match or a journey in it; `TestGame` runs a host and its clients over a `SimulatedNetwork` that can delay, lose, repeat and reorder; and the screens are built for real from `Backstage`, played through `SceneDriver` (keys, mouse and gamepad as the engine delivers them) and read back through `RecordingUi`, with `SimulatedMatchmaker` in place of the real one. `MeshProbe` and `PaintProbe` measure what the bodies are made of: whether one can look into a mesh, what passes through what, and which color each corner of it shows. Those in `Tests/Integration/` use real sockets on the loopback, with `LocalMatchmaker` keeping the search for matches on this machine.
 
-Coverage counts everything but the generated code and two types that no test may run: `SettingsStore`, which is the player's own settings file, and `AutoPilot`, which needs a renderer.
+Coverage counts everything but the generated code and the types that no test may run: `SettingsStore` and `JourneyStore`, which are the player's own files, and `AutoPilot` with what it takes pictures of places and props with, which need a renderer.
 
 ## Scripted scenarios
 
 `AutoPilot` plays the game by itself and writes pictures, which shows on a virtual display what a change looks like: `xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --auto=<scenario> --out=<folder>`. Without `--out` the pictures go to `user://shots`.
 
-- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty, and a hero dressed on its page.
+- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty, a hero dressed on its page, and the pack of the story.
 - `gallery` - heroes of chance in the middle of a few actions and forms, one of them struck and with its eyes shut, then rows that stand still to be compared, each from the front and from behind: both bodies, every outfit, every way to wear the hair and every face, the last two also with the heads close up.
 - `portrait` - one look (`--look`) on a man and a woman: with the arms out the way bodies are built, at ease from all sides, their heads from close by, and the blade.
 - `moves` - a strip of film of every move of the hero and of everything else it does, from the side and from the front, then the hilt of the blade by itself from all sides.
-- `monsters` - every kind of monster at rest and in the middle of an attack, then strips of film of how those with a skeleton walk, attack and are struck.
+- `monsters` - every kind of monster at rest and in the middle of an attack, then strips of film of how those with a skeleton walk, attack and are struck. `--foe=<EnemyKind>` keeps to one.
 - `match` - hosts a match that bots play: one of them is shown, and up to three more (`--bots=<number>`) join over the loopback as players of their own. Pictures the lobby, the fight at intervals, every round once and the results, and ends by reporting the phase and round reached, the ping, and how often and how far the host corrected the shown player. `--seconds=<number>` sets how long it plays (40 unless given; all six rounds take about six and a half minutes with three bots).
+- `tools` - the three tools of the story from close by, then each in a hero's hands: standing, running, holding off a blow, stepping aside, building up a swing and in every move, as strips of film.
+- `folk` - everybody in the story side by side, the things they use, and everything they can be busy with as strips of film.
+- `duel` - one creature (`--foe=<EnemyKind>`, the Magpie unless named) against a hero with nothing but a blade and a block, with a picture every second.
 - `magic` - one bot goes through both forms and all six spells at the training post of the lobby, with a picture of each.
+- `story` - a scripted hero plays the story through a real client, from the part named by `--beat=<StoryBeat>` on (the first unless given), with the tool named by `--tool=<Knife, Pole or Mallet>`. `--bots=<0 to 2>` adds friends over the loopback and `--seconds=<number>` sets how long it plays. Pictures every part, talk and shot, and a few seconds of everything between. It reads and writes no journey of the player's.
+- `places` - every place of the story from good viewpoints, at several hours, moods and signs, and what the camera sees on every course it takes by itself, with the draw calls, triangles and milliseconds each picture costs and how long each place took to build. `--name=<beginning>` takes only the pictures whose names begin with it, such as `town_`, `planks_`, `rise_` or `shot_`.
+- `pieces` - every set piece and every prop in all its stages on a neutral ground, the large ones from several sides with a hero for scale, and strips of film of what moves. `--name=<beginning>` as above.
+- `map` - the ground of every place from above, as the simulation knows it.
 - `join` - joins the match at `--join=<address>` with a bot and pictures what it sees, which checks a host in another process, such as a dedicated server.
 
 `--port`, `--seed`, `--name` and `--look` apply to the scenarios as they do to a match. The frame rate on a virtual display is limited by copying the picture, not by the game.

@@ -17,6 +17,7 @@ internal sealed class ServerRunner : IDisposable
     private readonly GameServer server;
     private readonly ITransport transport;
     private readonly Thread thread;
+    private readonly ConcurrentQueue<Action<GameServer>> changes = new();
     private volatile bool stopping;
 
     /// <summary>The port the host listens on.</summary>
@@ -24,6 +25,11 @@ internal sealed class ServerRunner : IDisposable
 
     /// <summary>What ended the host, if anything went wrong.</summary>
     public Exception? Failure { get; private set; }
+
+    /// <summary>Has something changed about the host between two of its steps, on its own thread.</summary>
+    /// <param name="change">What to do with the host.</param>
+    public void Change(Action<GameServer> change)
+        => changes.Enqueue(change);
 
     /// <inheritdoc />
     public void Dispose()
@@ -46,6 +52,11 @@ internal sealed class ServerRunner : IDisposable
 
                 // After a long pause, such as a suspended machine, the lost time is skipped instead of played back in a rush.
                 steps = Math.Max(steps, due - 30);
+
+                while (changes.TryDequeue(out Action<GameServer>? change))
+                {
+                    change(server);
+                }
 
                 if (steps < due)
                 {

@@ -63,12 +63,23 @@ internal interface IWardrobe
     /// <returns>The number of choices.</returns>
     int Count(LookPart part);
 
+    /// <summary>Tells which choices a player is offered for a part. What is left out is worn by the people of the story only, though a look that asks for it still gets it.</summary>
+    /// <param name="part">The part.</param>
+    /// <returns>The numbers of the choices, in order.</returns>
+    IReadOnlyList<int> Offered(LookPart part);
+
     /// <summary>Makes a choice. Another outfit, or another way to wear the hair, comes in the colors it has by itself.</summary>
     /// <param name="look">The appearance so far.</param>
     /// <param name="part">The part chosen for.</param>
     /// <param name="choice">The number chosen, which wraps around.</param>
     /// <returns>The appearance with the choice made.</returns>
     Appearance Pick(Appearance look, LookPart part, int choice);
+
+    /// <summary>Puts clothes from the story on a hero, over what the player chose.</summary>
+    /// <param name="look">What the player chose.</param>
+    /// <param name="dress">What the hero wears.</param>
+    /// <returns>The appearance in those clothes.</returns>
+    Appearance Wear(Appearance look, Dress dress);
 
     /// <summary>Makes every choice by chance.</summary>
     /// <param name="random">Where the chance comes from.</param>
@@ -166,7 +177,12 @@ internal sealed class Wardrobe : IWardrobe
         new(nameof(Dye.Violet), new Color(0.47f, 0.35f, 0.7f)),
         new(nameof(Dye.Plum), new Color(0.38f, 0.22f, 0.42f)),
         new(nameof(Dye.Brown), new Color(0.42f, 0.29f, 0.2f)),
-        new(nameof(Dye.Tan), new Color(0.74f, 0.6f, 0.43f))
+        new(nameof(Dye.Tan), new Color(0.74f, 0.6f, 0.43f)),
+        new(nameof(Dye.Moss), new Color(0.41f, 0.43f, 0.29f)),
+        new(nameof(Dye.Rust), new Color(0.61f, 0.33f, 0.21f)),
+        new(nameof(Dye.Mist), new Color(0.47f, 0.55f, 0.6f)),
+        new(nameof(Dye.Oat), new Color(0.8f, 0.72f, 0.58f)),
+        new(nameof(Dye.Ochre), new Color(0.75f, 0.56f, 0.25f))
     ];
 
     /// <inheritdoc />
@@ -241,13 +257,33 @@ internal sealed class Wardrobe : IWardrobe
     }
 
     /// <inheritdoc />
+    public Appearance Wear(Appearance look, Dress dress)
+        => dress switch
+        {
+            Dress.Apron => Pick(look, LookPart.Outfit, Place(Outfits, "Apron")),
+            Dress.Oilskin => Pick(Pick(look, LookPart.Outfit, Place(Outfits, "Oilskin")), LookPart.Hair, Place(Hairs, "Oilskin hat")),
+            Dress.TravelingCoat => Pick(look, LookPart.Outfit, Place(Outfits, "Traveling Coat")),
+            _ => look
+        };
+
+    /// <inheritdoc />
+    public IReadOnlyList<int> Offered(LookPart part)
+        => [.. Enumerable.Range(0, Count(part)).Where(choice => part switch
+        {
+            LookPart.Hair => Hairs[choice].IsOffered,
+            LookPart.Outfit => Outfits[choice].IsOffered,
+            _ => true
+        })];
+
+    /// <inheritdoc />
     public Appearance Shuffle(Random random)
     {
         Appearance look = Appearance.Plain;
 
         foreach (LookPart part in new[] { LookPart.Body, LookPart.Face, LookPart.Eyes, LookPart.Skin, LookPart.HairColor, LookPart.Hair, LookPart.Outfit })
         {
-            look = Pick(look, part, random.Next(Count(part)));
+            IReadOnlyList<int> offered = Offered(part);
+            look = Pick(look, part, offered[random.Next(offered.Count)]);
         }
 
         foreach (LookPart part in headParts.Concat(outfitParts))
@@ -260,6 +296,12 @@ internal sealed class Wardrobe : IWardrobe
 
         return look;
     }
+
+    private int Place(IReadOnlyList<OutfitStyle> styles, string name)
+        => styles.TakeWhile(style => style.Name != name).Count();
+
+    private int Place(IReadOnlyList<HairStyle> styles, string name)
+        => styles.TakeWhile(style => style.Name != name).Count();
 
     private Appearance Dyed(Appearance look, LookPart[] slots, IReadOnlyList<GarmentPart> parts)
     {

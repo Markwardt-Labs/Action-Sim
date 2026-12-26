@@ -1,0 +1,306 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>Everything one sees of a place, made from the same plan as the ground one walks on.</summary>
+internal sealed partial class SceneView : Node3D
+{
+    private readonly ScenePlan plan;
+    private readonly IModelKit kit;
+    private readonly SceneBuilder builder;
+    private readonly List<(Node3D Node, Fixture Fixture)> pieces = [];
+    private readonly Dictionary<string, Node3D> groups = [];
+    private readonly DayTrack track = new(new DayBook());
+    private readonly double patience = 0.0045;
+    private readonly IReadOnlyList<Fixture> globes;
+    private readonly Horizon horizon;
+    private readonly List<(OmniLight3D Light, float Strength, bool IsInside)> lights = [];
+    private PlacePaints? paints;
+    private bool hasMaps;
+    private bool isFolded;
+    private Vector3 lateEye;
+    private float ringsFrom;
+
+    /// <summary>Starts to build a place beside the game.</summary>
+    /// <param name="plan">The place.</param>
+    /// <param name="kit">The shapes and materials.</param>
+    /// <param name="makers">Who makes the set pieces, asked one after the other.</param>
+    public SceneView(ScenePlan plan, IModelKit kit, IReadOnlyList<IPieceMaker> makers)
+    {
+        this.plan = plan;
+        this.kit = kit;
+        kit.Places.Prepare();
+        List<Fixture> stands = [];
+
+        foreach (Fixture fixture in plan.Fixtures)
+        {
+            // What the street maker knows is merged with the rest of the scene instead of standing for itself.
+            if (makers.Where(maker => maker is not StreetMaker).Select(maker => maker.Make(fixture)).FirstOrDefault(made => made is not null) is { } piece)
+            {
+                piece.Transform = Stand(fixture);
+                AddChild(piece);
+                pieces.Add((piece, fixture));
+            }
+            else
+            {
+                stands.Add(fixture);
+            }
+        }
+
+        globes = [.. stands.Where(fixture => fixture.Kind == FixtureKind.Globe)];
+        horizon = new Horizon(plan);
+        builder = new SceneBuilder(plan, kit.Places.Extents, stands);
+        builder.Start();
+    }
+
+    /// <summary>Whether everything is built and in the tree.</summary>
+    public bool IsReady { get; private set; }
+
+    /// <summary>What went wrong while it was built, or null when nothing did.</summary>
+    public Exception? Failure => builder.Failure;
+
+    /// <summary>How many triangles it has.</summary>
+    public long Triangles => builder.Triangles;
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+        => TakeOver();
+
+    /// <summary>Brings everything up to a moment of the story. To be called each frame.</summary>
+    /// <param name="state">How far the story is.</param>
+    /// <param name="tick">The tick that is shown, with its fraction.</param>
+    /// <param name="step">The seconds since the last frame.</param>
+    /// <param name="eye">Where the camera is.</param>
+    public void Show(StoryState state, float tick, float step, Vector3 eye)
+    {
+        DayLight light = track.Follow(state, step);
+
+        // Seen from the void, the town is no more than the glow that the sky has for it.
+        Visible = plan.Id == SceneId.Train || light.Void < 0.9f;
+
+        if (paints is null)
+        {
+            return;
+        }
+
+        float line = MathF.Min(30, eye.X - 62);
+        paints.Show(light, plan.Water ?? 0, line);
+        lateEye = lateEye.DistanceTo(eye) > 30 ? eye : lateEye.Lerp(eye, 1 - MathF.Exp(-step * 0.8f));
+        ringsFrom = light.Rings < 0.01f ? tick : ringsFrom;
+        paints.Mere.SetShaderParameter("late_eye", lateEye);
+        paints.Mere.SetShaderParameter("lateness", light.Lateness);
+        paints.Mere.SetShaderParameter("rings", new Vector3(78, -22, light.Rings));
+        paints.Mere.SetShaderParameter("ring_age", Mathf.PosMod((tick - ringsFrom) / (float)SimTime.TicksPerSecond, 11));
+
+        foreach ((Node3D piece, Fixture fixture) in pieces)
+        {
+            (piece as IStagePiece)?.Show(state, tick);
+
+            if (light.Folding > 0 || isFolded)
+            {
+                Fold(piece, fixture, light.Folding, line);
+            }
+        }
+
+        isFolded = light.Folding > 0;
+
+        Put("fair", state.Mood is TownMood.Fair or TownMood.Broken);
+        Put("door", !state.Signs.HasFlag(Signs.NoDoor));
+
+        for (int index = 0; groups.TryGetValue($"passing{index}", out Node3D? passing); index++)
+        {
+            passing.Position = new Vector3(0, 0.6f * MathF.Sin((tick * 0.006f) + index), horizon.Passed(index, tick));
+        }
+
+        foreach ((OmniLight3D lamp, float strength, bool isInside) in lights)
+        {
+            float lit = isInside ? 0.55f + (light.Lamps * 0.45f) : light.Lamps;
+            lamp.Visible = lit > 0.02f;
+            lamp.LightEnergy = strength * lit;
+        }
+    }
+
+    // A set piece has shaders of its own, so it is carried along whole with the land that the shaders of the scene roll up.
+    private void Fold(Node3D piece, Fixture fixture, float folding, float line)
+    {
+        Transform3D stand = Stand(fixture);
+        float beyond = MathF.Min(line - fixture.Place.X, 135);
+
+        if (beyond <= 0 || folding < 0.001f)
+        {
+            piece.Transform = stand;
+            return;
+        }
+
+        float radius = 66 / ((folding * (1 + (0.3f * MathF.Sin((fixture.Place.Z * 0.052f) + 0.8f)))) + 0.02f);
+        float rolled = beyond * beyond / (beyond + 46);
+        float turn = rolled / radius;
+        (float sine, float cosine) = MathF.SinCos(turn);
+        Vector3 place = new(line - (sine * (radius - fixture.Place.Y)) - ((beyond - rolled) * MathF.Cos(turn * 0.5f)), radius - (cosine * (radius - fixture.Place.Y)), fixture.Place.Z);
+        piece.Transform = new Transform3D(new Basis(Vector3.Back, -turn) * stand.Basis, place);
+    }
+
+    private Transform3D Stand(Fixture fixture)
+        => new(new Basis(Vector3.Up, fixture.Yaw) * Basis.FromEuler(new Vector3(fixture.Lean.X, 0, fixture.Lean.Y)), fixture.Place);
+
+    private void Put(string group, bool isShown)
+    {
+        if (groups.TryGetValue(group, out Node3D? node))
+        {
+            node.Visible = isShown;
+        }
+    }
+
+    // Takes over what is built, as much of it as does not hold the picture up.
+    private void TakeOver()
+    {
+        if (IsReady || !kit.Places.IsReady)
+        {
+            return;
+        }
+
+        if (paints is null)
+        {
+            paints = kit.Places.Mix();
+
+            // Where there is no land there is no end of it to hide.
+            paints.Enclose(plan.Terrain is null ? plan.Bounds.Grow(2000) : plan.Bounds, plan.Bounds.Size.X > 200 ? 46 : 26);
+            Light();
+
+            foreach (Fixture globe in globes)
+            {
+                GlobeView view = new(globe, kit, paints) { Position = globe.Place };
+                AddChild(view);
+                pieces.Add((view, globe));
+            }
+        }
+
+        long start = Stopwatch.GetTimestamp();
+
+        while (Stopwatch.GetElapsedTime(start).TotalSeconds < patience)
+        {
+            if (!hasMaps && builder.Maps is { } maps)
+            {
+                Lay(maps);
+            }
+            else if (builder.Take() is { } part)
+            {
+                Take(part);
+            }
+            else
+            {
+                IsReady = builder.IsDone && (hasMaps || plan.Terrain is null || builder.Failure is not null);
+                break;
+            }
+        }
+    }
+
+    // Lamps, doors and rooms throw a warm light on what is around them.
+    private void Light()
+    {
+        foreach (Fixture lamp in plan.Fixtures.Where(fixture => fixture is { Kind: FixtureKind.Lamp, IsDistant: false }))
+        {
+            Hang(lamp.Place + new Vector3(0, 3, 0), 9, 1.5f, false);
+        }
+
+        foreach (Building house in plan.Buildings.Where(house => !house.IsDistant && house.Use != HouseUse.Shed))
+        {
+            Hang(house.Doorstep(0.5f, house.Front * -0.95f) + new Vector3(0, 1.8f, 0), 5, 0.9f, false);
+
+            if (house.IsHollow)
+            {
+                Hang(house.At(-0.3f * house.Front, MathF.Min(house.Room, house.Eaves) - 1, 0.2f * house.Front), 8, 1.15f, true);
+            }
+        }
+
+        if (plan.Id == SceneId.Town)
+        {
+            foreach ((Vector3 from, Vector3 to, float sag) in new Decorator(plan).Ropes())
+            {
+                Hang(((from + to) * 0.5f) - new Vector3(0, sag + 0.4f, 0), 7, 1.1f, false, "fair");
+            }
+        }
+    }
+
+    private void Hang(Vector3 place, float reach, float strength, bool isInside, string? group = null)
+    {
+        OmniLight3D light = new()
+        {
+            Position = place,
+            OmniRange = reach,
+            OmniAttenuation = 1.1f,
+            LightColor = new Color(1, 0.7f, 0.38f),
+            LightSpecular = 0,
+            DistanceFadeEnabled = true,
+            DistanceFadeBegin = 55,
+            DistanceFadeLength = 25
+        };
+        GroupOf(group).AddChild(light);
+        lights.Add((light, strength, isInside));
+    }
+
+    private void Lay(LandMaps maps)
+    {
+        hasMaps = true;
+        Terrain terrain = plan.Terrain!;
+        Vector4 area = new(terrain.Corner.X, terrain.Corner.Y, (terrain.Columns - 1) * terrain.Cell, (terrain.Rows - 1) * terrain.Cell);
+        paints!.Ground.SetShaderParameter("cover", Drawn(maps.Columns, maps.Rows, maps.Cover));
+        paints.Ground.SetShaderParameter("growth", Drawn(maps.Columns, maps.Rows, maps.Growth));
+        paints.Ground.SetShaderParameter("area", area);
+        paints.Ground.SetShaderParameter("bed", plan.Id == SceneId.DryMere ? 1f : 0f);
+        paints.Mere.SetShaderParameter("shapes", Drawn(maps.Wide, maps.Tall, maps.Shapes));
+        paints.Mere.SetShaderParameter("shapes_area", new Vector4(terrain.Corner.X, terrain.Corner.Y, maps.Wide, maps.Tall));
+        paints.Mere.SetShaderParameter("has_shapes", 1f);
+    }
+
+    private ImageTexture Drawn(int wide, int tall, byte[] pixels)
+        => ImageTexture.CreateFromImage(Image.CreateFromData(wide, tall, false, Image.Format.Rgba8, pixels));
+
+    private void Take(ScenePart part)
+    {
+        ArrayMesh mesh = new();
+        part.Faces.Commit(mesh, Paint(part.Paint));
+        GeometryInstance3D shown = part.Crowd is { } crowd
+            ? new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = crowd.Count, Buffer = crowd.Numbers() } }
+            : new MeshInstance3D { Mesh = mesh };
+        shown.CastShadow = part.HasShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+        shown.VisibilityRangeEnd = part.Reach;
+
+        if (part.Paint == PaintKind.Mist)
+        {
+            shown.ExtraCullMargin = 60;
+        }
+
+        GroupOf(part.Group).AddChild(shown);
+    }
+
+    private Node3D GroupOf(string? name)
+    {
+        if (name is null)
+        {
+            return this;
+        }
+
+        if (!groups.TryGetValue(name, out Node3D? group))
+        {
+            group = new Node3D { Name = name };
+            groups.Add(name, group);
+            AddChild(group);
+        }
+
+        return group;
+    }
+
+    private ShaderMaterial Paint(PaintKind kind)
+        => kind switch
+        {
+            PaintKind.Ground => paints!.Ground,
+            PaintKind.Soil => paints!.Soil,
+            PaintKind.Foliage => paints!.Foliage,
+            PaintKind.Grass => paints!.Grass,
+            PaintKind.Mere => paints!.Mere,
+            PaintKind.Stream => paints!.Stream,
+            PaintKind.Globe => paints!.Globe,
+            PaintKind.Mist => paints!.Mist,
+            PaintKind.Smoke => paints!.Smoke,
+            _ => paints!.Scenery
+        };
+}

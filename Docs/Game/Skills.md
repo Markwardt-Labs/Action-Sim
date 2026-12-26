@@ -2,6 +2,10 @@
 
 What a hero has learned, beyond the swing, block and side step that come with a weapon.
 
+## The first three
+
+Chapter 1 ends with the first skills a hero can learn, each from a thing off the shelf in the hulk: a roll that nothing touches (the spinning top), a cut that answers a block (the split oar blade) and a way of springing up from a fall with a blow (the tumbling doll). The hero has enough echo energy for one of them and is held to it.
+
 ## Planned
 
 - **Character skills** are general, with no requirements and no families.

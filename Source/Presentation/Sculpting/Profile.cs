@@ -4,6 +4,9 @@ namespace Markwardt.ActionSim;
 /// <param name="keys">The places and the measure at each, in rising order of place.</param>
 internal sealed class Profile(params (float At, float Value)[] keys)
 {
+    /// <summary>The places the measure was given at.</summary>
+    public IEnumerable<float> Places => keys.Select(key => key.At);
+
     /// <summary>Gets the measure at a place.</summary>
     /// <param name="at">The place, which is held to the first and the last one given.</param>
     public float this[float at]

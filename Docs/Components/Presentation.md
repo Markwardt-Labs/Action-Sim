@@ -16,7 +16,7 @@ Everything one sees is painted by the same two rules: shade deepens a color inst
 
 `ModelKit` supplies the shapes and materials. Monsters and weapons are `PaintedModel`s, sculpted and painted in code with the tools the heroes are made with. `Toymaker` makes the monsters that are no humans as rigid parts, each laid out around the joint it hangs on, so that a `Figure` can move them one by one; `LancerLook` and `RegentLook` are suits of armor cut to measure on a body that bends; and `Bladesmith` makes the weapons. Scenery takes one color a piece instead: `ModelKit` turns it from outlines (lathe, ring, boulder), and `Coat.gdshader` paints it from its shape alone, worn at the edges, dark in the hollows, lighter from above, in courses of blocks where it is masonry. The floor is drawn by `Floor.gdshader` from rings and spokes. All shapes but the tube are closed, so none can be looked into from any side, and parts run into each other but never share a plane, where they would flicker as if they had holes.
 
-A model is built once and shared, on worker threads when it is asked for ahead of time: `WorldViews.Prepare` has all of them made as soon as the game starts, so that none holds a match up when it is first seen.
+A model is built once and shared, on worker threads when it is asked for ahead of time: `WorldViews.Prepare` has all of them made as soon as the game starts, so that none holds a match up when it is first seen. What somebody already waits for goes before what is only made ahead of time.
 
 Two per-instance values let a whole body flash and fade. The flash, in a color of its own for a blow taken, a warning and a form, bleaches the picture toward that color instead of laying light over it, which would hide what is painted all through a busy fight. The fade is a dither pattern, which needs no sorted transparency: monsters come and go with it, a fallen hero fades, and one who has just returned flickers for as long as nothing can touch it.
 
@@ -31,3 +31,7 @@ The stage is set by `ArenaView` (the round plaza with its inlay, the lamps and t
 ## Camera
 
 `CameraRig` follows the player from behind, and the mouse or the right stick turns it. The mouse counts by how far it moved on the screen rather than in the picture, which is stretched to the window, so the camera turns equally fast in a window of any size. While a target is locked on to and the player leaves the camera alone, it swings round by itself to keep the target ahead, backs off the further away the target is, tilts by the target's height and looks a little toward it. Shakes are added on top and die away, so they never move where the camera looks for long.
+
+In the story it has walls to deal with. It comes in when something is in the way, but never so near that the hero hides everything else: from there on it looks through what is in the way, which parts in front of it. In a room (`ScenePlan.Room`) it stays between the walls and glides aside along the longer way instead of backing into one, and the hero is steered by where it truly looks.
+
+At a talk it sits down beside the two who speak, on the first of a list of seats from which it has a free sight of both heads, and before the face of whoever looks away from the hero. A course of its own (`ShotCourse`) overrides everything, and may be measured from a thing that moves, such as the engine.

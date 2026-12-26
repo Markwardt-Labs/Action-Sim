@@ -15,6 +15,7 @@ internal sealed class FacePainter
     private readonly Color rose = new(0.88f, 0.36f, 0.32f);
     private readonly Profile lashes = new((-1.03f, 0), (-0.85f, 0.12f), (-0.4f, 0.27f), (0.2f, 0.38f), (0.65f, 0.41f), (0.92f, 0.28f), (1.08f, 0));
     private readonly Profile brows = new((-0.03f, 0), (0.06f, 0.62f), (0.22f, 1), (0.6f, 0.82f), (0.9f, 0.34f), (1.03f, 0));
+    private readonly Grain grain = new();
     private readonly int[] sides = [1, -1];
 
     /// <summary>Paints a face.</summary>
@@ -43,7 +44,12 @@ internal sealed class FacePainter
             Lips = style.Lips * 0.75f,
             Blush = style.Blush * 0.7f
         };
+        float stubble = isFemale ? 0 : style.Stubble;
+        float moustache = isFemale ? 0 : style.Moustache;
         Color deep = new(skin.R * 0.74f, skin.G * 0.57f, skin.B * 0.52f);
+
+        // On dark skin the same rose would glare.
+        Color flush = rose.Lerp(new Color(skin.R * 1.35f, skin.G * 0.95f, skin.B * 0.95f), Mathf.SmoothStep(0.7f, 0.35f, skin.R));
         Color line = new(skin.R * 0.36f, skin.G * 0.19f, skin.B * 0.17f);
         Color lash = new Color(0.1f, 0.07f, 0.07f).Lerp(hair, 0.1f);
         Color brow = new Paint(hair).Lit(hair.V > 0.8f ? -0.75f : -0.5f).Color.Lerp(line, 0.25f);
@@ -58,7 +64,22 @@ internal sealed class FacePainter
             {
                 float x = ((column + 0.5f) * pixel) - (map.Span * 0.5f);
                 Color color = skin with { A = 0 };
-                Tints(ref color, x, y, face, map, deep);
+                Tints(ref color, x, y, face, map, deep, flush);
+
+                if (stubble > 0)
+                {
+                    Stubble(ref color, x, y, stubble, map, new Color(skin.R * 0.62f, skin.G * 0.6f, skin.B * 0.62f).Lerp(hair, 0.35f));
+                }
+
+                if (face.Freckles > 0)
+                {
+                    Freckles(ref color, x, y, face, map, deep);
+                }
+
+                if (face.Lines > 0)
+                {
+                    Lines(ref color, x, y, pixel, face, map, deep, line);
+                }
 
                 if (MathF.Abs(MathF.Abs(x) - map.Eye.X) < 0.04f && y > map.Eye.Y - 0.03f && y < map.Eye.Y + 0.05f)
                 {
@@ -78,6 +99,11 @@ internal sealed class FacePainter
                     Mouth(ref color, x, y - map.Mouth, pixel, face, deep, isFemale ? new Color(skin.R * 0.64f, skin.G * 0.29f, skin.B * 0.28f) : new Color(skin.R * 0.56f, skin.G * 0.34f, skin.B * 0.3f), skin, isFemale);
                 }
 
+                if (moustache > 0)
+                {
+                    Moustache(ref color, x, y - map.Mouth, pixel, moustache, face, hair);
+                }
+
                 int at = ((row * size) + column) * 4;
                 data[at] = (byte)Math.Clamp((int)MathF.Round(color.R * 255), 0, 255);
                 data[at + 1] = (byte)Math.Clamp((int)MathF.Round(color.G * 255), 0, 255);
@@ -90,12 +116,92 @@ internal sealed class FacePainter
     }
 
     // The soft colors under the features: rosy cheeks and the shade around the eyes.
-    private void Tints(ref Color color, float x, float y, FaceStyle face, FaceMap map, Color deep)
+    private void Tints(ref Color color, float x, float y, FaceStyle face, FaceMap map, Color deep, Color flush)
     {
         float aside = MathF.Abs(x);
-        Over(ref color, rose, (0.1f + (0.34f * face.Blush)) * Soft(aside - (map.Eye.X * 1.3f), y - map.Eye.Y + (2.9f * part), 3.2f * part, 2.3f * part));
+        Over(ref color, flush, (0.1f + (0.34f * face.Blush)) * Soft(aside - (map.Eye.X * 1.3f), y - map.Eye.Y + (2.9f * part), 3.2f * part, 2.3f * part));
         Over(ref color, deep, 0.3f * Soft(aside - (map.Eye.X * 0.44f), y - map.Eye.Y - (0.7f * part), 1.2f * part, 2.8f * part));
         Over(ref color, deep, 0.3f * Soft(aside - map.Eye.X, y - map.Eye.Y - (0.5f * part), 2.9f * part, 2.4f * part));
+    }
+
+    // A shadow of short hairs around the mouth and along the jaw, which is thinner on the cheeks.
+    private void Stubble(ref Color color, float x, float y, float amount, FaceMap map, Color beard)
+    {
+        float aside = MathF.Abs(x);
+        float jaw = Mathf.SmoothStep(map.Nose + (0.6f * part), map.Mouth - (0.6f * part), y - (1.1f * MathF.Max(aside - (3.4f * part), 0)));
+        float lip = Soft(x, y - map.Mouth - (1.5f * part), 3.4f * part, 1.3f * part);
+        float hairs = 0.62f + (0.38f * grain.At(x * 900, y * 700));
+        float free = 1 - (0.75f * Soft(x, y - map.Mouth, 2.6f * part, 0.9f * part));
+        Over(ref color, beard, amount * 0.62f * hairs * free * Mathf.SmoothStep(6.6f * part, 5.6f * part, aside) * MathF.Max(jaw, lip * 1.4f));
+    }
+
+    private void Freckles(ref Color color, float x, float y, FaceStyle face, FaceMap map, Color deep)
+    {
+        for (int number = 0; number < 26; number++)
+        {
+            float across = ((grain.Roll(number * 5) * 2) - 1) * 5.4f * part;
+            float height = map.Eye.Y - ((2.1f + (2 * grain.Roll((number * 5) + 1))) * part) + (0.5f * part * MathF.Cos(across / part));
+            float radius = (0.13f + (0.1f * grain.Roll((number * 5) + 2))) * part;
+            Over(ref color, deep, 0.75f * face.Freckles * Soft(x - across, y - height, radius * 1.5f, radius * 1.35f));
+        }
+    }
+
+    // What the years leave: folds from the nose to the corners of the mouth, bags under the eyes, wrinkles beside them and across the forehead.
+    private void Lines(ref Color color, float x, float y, float pixel, FaceStyle face, FaceMap map, Color deep, Color line)
+    {
+        float aside = MathF.Abs(x);
+        float strong = face.Lines;
+        float mouth = (face.MouthWide * 0.5f) + (0.75f * part);
+        float fold = Stroke(aside, y, map.NoseWide + (0.25f * part), map.Nose - (0.1f * part), mouth, map.Mouth + (0.35f * part), 0.16f * part, 0.06f * part);
+        Over(ref color, deep, 0.62f * strong * Cover(fold + (0.12f * part), pixel * 6));
+        Over(ref color, line, 0.4f * strong * Cover(fold - (0.06f * part), pixel * 3));
+        float across = aside - map.Eye.X;
+        float reach = across / (face.EyeWide * 0.5f);
+
+        if (MathF.Abs(reach) < 1)
+        {
+            float bag = map.Eye.Y - face.EyeLow - (0.95f * part) + (0.75f * part * reach * reach);
+            Over(ref color, deep, 0.7f * strong * Cover((0.1f * part) - MathF.Abs(y - bag), pixel * 5) * Mathf.SmoothStep(1, 0.6f, MathF.Abs(reach)));
+        }
+
+        foreach ((float rise, float length) in new[] { (0.75f, 1.05f), (0.05f, 1.2f), (-0.65f, 1) })
+        {
+            float corner = map.Eye.X + (face.EyeWide * 0.5f) + (0.55f * part);
+            float crow = Stroke(aside, y, corner, map.Eye.Y + (rise * 0.4f * part), corner + (length * part), map.Eye.Y + (rise * 1.3f * part), 0.08f * part, 0);
+            Over(ref color, deep, 0.85f * strong * Cover(crow, pixel * 3.4f));
+        }
+
+        for (int wrinkle = 0; wrinkle < 3; wrinkle++)
+        {
+            float height = map.Eye.Y + ((4.1f + (0.95f * wrinkle)) * part) + (0.25f * part * MathF.Cos(x / part * 0.9f));
+            float wide = (3.8f - (0.5f * wrinkle)) * part;
+            Over(ref color, deep, 0.62f * strong * Cover((0.08f * part) - MathF.Abs(y - height), pixel * 4) * Mathf.SmoothStep(wide, wide * 0.6f, aside));
+        }
+
+        // The cheeks are a little hollow, and two short lines stand between the brows.
+        Over(ref color, deep, 0.3f * strong * Soft(aside - (4.6f * part), y - map.Mouth - (0.9f * part), 1.2f * part, 2.4f * part));
+        Over(ref color, deep, 0.6f * strong * Cover((0.07f * part) - MathF.Abs(aside - (0.55f * part)), pixel * 3.4f) * Mathf.SmoothStep(1.3f * part, 0.5f * part, MathF.Abs(y - map.Eye.Y - (1.8f * part))));
+    }
+
+    // Two broad sweeps of hair that part under the nose and hang down past the corners of the mouth, combed outward.
+    private void Moustache(ref Color color, float x, float up, float pixel, float amount, FaceStyle face, Color hair)
+    {
+        float aside = MathF.Abs(x);
+        float half = (face.MouthWide * 0.5f) + (0.85f * part);
+        float share = aside / half;
+
+        if (share > 1.05f)
+        {
+            return;
+        }
+
+        float middle = part * (1.22f - (0.2f * share) - (1.5f * MathF.Pow(share, 3)));
+        float thick = part * amount * ((0.62f + (0.36f * MathF.Sin(MathF.PI * MathF.Min(share * 1.25f, 1)))) * MathF.Sqrt(MathF.Max(1 - MathF.Pow(share, 4), 0))) * Mathf.Lerp(0.55f, 1, Mathf.SmoothStep(0, 0.12f, share));
+        float depth = thick - MathF.Abs(up - middle);
+        float strands = MathF.Sin(((up - middle) / part * 9) + (aside / part * 3.4f) + (2.2f * grain.At(x * 260, up * 420)));
+        Color combed = new Paint(hair).Lit((0.28f * strands) + (0.45f * (up - middle) / MathF.Max(thick, 0.0001f)) - 0.18f).Color;
+        Over(ref color, hair.Darkened(0.6f), 0.35f * Soft(x, up - middle + (0.9f * part), half, 0.8f * part));
+        Over(ref color, combed, Cover(depth, pixel * 2.6f));
     }
 
     private void Eye(ref Color color, float across, float up, int side, float pixel, FaceStyle face, Color eye, Color lash, Color deep, Color line, Color skin, bool isFemale, bool isBlinking)

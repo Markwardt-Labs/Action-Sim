@@ -9,8 +9,9 @@ internal interface IScreens
     /// <summary>Makes the screen of a match.</summary>
     /// <param name="ticket">Where the match is and who enters.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
+    /// <param name="keeper">What writes down how far a story comes, or null for a match.</param>
     /// <returns>The screen.</returns>
-    GameScreen Game(MatchTicket ticket, IInputSource? pilot = null);
+    GameScreen Game(MatchTicket ticket, IInputSource? pilot = null, JourneyKeeper? keeper = null);
 
     /// <summary>Makes the title screen.</summary>
     /// <param name="notice">Something to tell the player, or nothing.</param>
@@ -19,7 +20,7 @@ internal interface IScreens
 }
 
 /// <inheritdoc cref="IScreens" />
-internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, ISoundBank bank, ITuneBook tunes, IMatchmaker matchmaker) : IScreens
+internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, IFolkBook folk, ISoundBank bank, ITuneBook tunes, IMatchmaker matchmaker, IJourneyStore journeys) : IScreens
 {
     private SoundStage? sounds;
 
@@ -27,10 +28,10 @@ internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews v
     public SoundStage Sounds => sounds ??= new SoundStage(bank, tunes, settings);
 
     /// <inheritdoc />
-    public GameScreen Game(MatchTicket ticket, IInputSource? pilot = null)
-        => new(ticket, pilot, content, kit, views, keys, settings, ui, wardrobe, Sounds, matchmaker);
+    public GameScreen Game(MatchTicket ticket, IInputSource? pilot = null, JourneyKeeper? keeper = null)
+        => new(ticket, pilot, keeper, content, kit, views, keys, settings, ui, wardrobe, folk, Sounds, matchmaker);
 
     /// <inheritdoc />
     public MenuScreen Menu(string notice)
-        => new(notice, kit, views, ui, keys, settings, wardrobe, Sounds, matchmaker);
+        => new(notice, kit, views, ui, keys, settings, wardrobe, Sounds, matchmaker, journeys);
 }

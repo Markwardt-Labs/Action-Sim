@@ -3,8 +3,15 @@ namespace Markwardt.ActionSim;
 /// <summary>Every kind of enemy.</summary>
 internal sealed class EnemyBook
 {
-    /// <summary>All kinds of enemy.</summary>
-    public IReadOnlyList<EnemyDefinition> All { get; } =
+    /// <summary>Lays the book out.</summary>
+    public EnemyBook()
+    {
+        All = [.. entries.Concat(new BeastBook().All).OrderBy(definition => definition.Kind)];
+        kinds = All.ToDictionary(definition => definition.Kind);
+    }
+
+    private readonly Dictionary<EnemyKind, EnemyDefinition> kinds;
+    private readonly EnemyDefinition[] entries =
     [
         new()
         {
@@ -322,11 +329,234 @@ internal sealed class EnemyBook
                     ]
                 }
             ]
+        },
+        new()
+        {
+            Kind = EnemyKind.Cas,
+            Name = "Masked Figure",
+            Health = 600,
+            Radius = 0.42f,
+            Height = 1.65f,
+            Speed = 5,
+            Weight = EnemyWeight.Medium,
+            Range = 1.7f,
+            Sight = 40,
+            SpawnTicks = 50,
+            IsUnbeatable = true,
+            Parry = 0.65f,
+            Attacks =
+            [
+                new()
+                {
+                    Name = "Twin Cut",
+                    Windup = 32,
+                    Strike = 34,
+                    Recover = 34,
+                    MaxRange = 2.3f,
+                    Cooldown = 100,
+                    MoveSpeed = 6,
+                    MoveTicks = 16,
+                    Hits =
+                    [
+                        new() { Start = 5, End = 10, Reach = 1.1f, Radius = 1, Power = 3, Push = 2, Stun = 18 },
+                        new() { Start = 20, End = 26, Reach = 1.2f, Radius = 1.1f, Power = 4, Push = 5, Lift = 5, Stun = 20, Flags = HitFlags.Tumble }
+                    ]
+                },
+                new()
+                {
+                    Name = "Rush",
+                    Style = EnemyAttackStyle.Charge,
+                    Windup = 40,
+                    Strike = 22,
+                    Recover = 44,
+                    MinRange = 3,
+                    MaxRange = 9,
+                    Cooldown = 230,
+                    MoveSpeed = 19,
+                    MoveTicks = 15,
+                    Hits = [new() { Start = 1, End = 15, Reach = 0.9f, Radius = 1.1f, Power = 6, Push = 7, Lift = 5, Stun = 20, Flags = HitFlags.Tumble }]
+                },
+                new()
+                {
+                    Name = "Whirl",
+                    Windup = 36,
+                    Strike = 26,
+                    Recover = 42,
+                    MaxRange = 2,
+                    Cooldown = 280,
+                    Weight = 0.7f,
+                    MoveSpeed = 4,
+                    MoveTicks = 18,
+                    Hits = [new() { Start = 4, End = 18, Reach = 0, Radius = 1.9f, Power = 5, Push = 6, Lift = 5, Stun = 20, Flags = HitFlags.Tumble | HitFlags.Around }]
+                }
+            ]
+        },
+        new()
+        {
+            Kind = EnemyKind.Vell,
+            Name = "Masked Figure",
+            Health = 900,
+            Radius = 0.48f,
+            Height = 1.95f,
+            Speed = 3.6f,
+            Weight = EnemyWeight.Heavy,
+            Range = 2.3f,
+            Bars = 2,
+            Sight = 40,
+            SpawnTicks = 50,
+            IsUnbeatable = true,
+            Parry = 0.85f,
+            Attacks =
+            [
+                new()
+                {
+                    Name = "Wide Cut",
+                    Windup = 40,
+                    Strike = 24,
+                    Recover = 40,
+                    MaxRange = 2.8f,
+                    Cooldown = 110,
+                    MoveSpeed = 4,
+                    MoveTicks = 12,
+                    Hits = [new() { Start = 7, End = 14, Reach = 1.5f, Radius = 1.4f, Power = 6, Push = 7, Lift = 5, Stun = 22, Flags = HitFlags.Tumble }]
+                },
+                new()
+                {
+                    Name = "Lunge",
+                    Style = EnemyAttackStyle.Charge,
+                    Windup = 46,
+                    Strike = 22,
+                    Recover = 50,
+                    MinRange = 3,
+                    MaxRange = 8,
+                    Cooldown = 240,
+                    MoveSpeed = 17,
+                    MoveTicks = 14,
+                    Hits = [new() { Start = 1, End = 15, Reach = 1.6f, Radius = 0.9f, Power = 8, Push = 9, Lift = 5, Stun = 22, Flags = HitFlags.Tumble }]
+                },
+                new()
+                {
+                    Name = "Falling Cut",
+                    Windup = 50,
+                    Strike = 28,
+                    Recover = 56,
+                    MaxRange = 3.2f,
+                    Cooldown = 260,
+                    Weight = 0.7f,
+                    MoveSpeed = 5,
+                    MoveTicks = 12,
+                    Hits = [new() { Start = 11, End = 18, Reach = 1.7f, Radius = 1.1f, Power = 8, Push = 6, Lift = 6, Stun = 22, Flags = HitFlags.Tumble }]
+                }
+            ]
+        },
+        new()
+        {
+            Kind = EnemyKind.Outsider,
+            Name = "Masked Figure",
+            Health = 600,
+            Radius = 0.45f,
+            Height = 1.8f,
+            Speed = 4,
+            Weight = EnemyWeight.Medium,
+            Range = 2.1f,
+            Sight = 40,
+            SpawnTicks = 50,
+            IsUnbeatable = true,
+            Parry = 0.7f,
+            Attacks =
+            [
+                new()
+                {
+                    Name = "Reap",
+                    Windup = 40,
+                    Strike = 26,
+                    Recover = 42,
+                    MaxRange = 2.7f,
+                    Cooldown = 110,
+                    MoveSpeed = 4,
+                    MoveTicks = 12,
+                    Hits = [new() { Start = 7, End = 15, Reach = 1.2f, Height = 0.6f, Radius = 1.5f, Power = 5, Push = 4, Lift = 6, Stun = 22, Flags = HitFlags.Tumble }]
+                },
+                new()
+                {
+                    // Pushed by less than nothing is drawn in, which is what a hook is for.
+                    Name = "Haul",
+                    Windup = 44,
+                    Strike = 32,
+                    Recover = 44,
+                    MinRange = 1.2f,
+                    MaxRange = 3.6f,
+                    Cooldown = 240,
+                    MoveSpeed = 6,
+                    MoveTicks = 9,
+                    Hits = [new() { Start = 12, End = 20, Reach = 1.6f, Radius = 1, Power = 3, Push = -5, Lift = 4, Stun = 22, Flags = HitFlags.Tumble }]
+                },
+                new()
+                {
+                    Name = "Butt",
+                    Windup = 32,
+                    Strike = 18,
+                    Recover = 36,
+                    MaxRange = 1.9f,
+                    Cooldown = 170,
+                    Weight = 0.8f,
+                    MoveSpeed = 5,
+                    MoveTicks = 8,
+                    Hits = [new() { Start = 4, End = 10, Reach = 1, Radius = 0.9f, Power = 4, Push = 6, Lift = 4, Stun = 20, Flags = HitFlags.Tumble }]
+                }
+            ]
+        },
+        new()
+        {
+            Kind = EnemyKind.Tipper,
+            Name = "Posy",
+            Health = 9999,
+            Radius = 0.42f,
+            Height = 1.65f,
+            Speed = 3.2f,
+            Weight = EnemyWeight.Heavy,
+            Range = 2.4f,
+            Sight = 40,
+            SpawnTicks = 20,
+            IsFoe = false,
+            IsPlayful = true,
+            Attacks =
+            [
+                new()
+                {
+                    Name = "Shove",
+                    Windup = 36,
+                    Strike = 18,
+                    Recover = 34,
+                    MaxRange = 3.2f,
+                    Cooldown = 90,
+                    MoveSpeed = 4,
+                    MoveTicks = 8,
+                    Hits = [new() { Start = 4, End = 11, Reach = 1.7f, Radius = 1, Push = 9, Stun = 20 }]
+                },
+                new()
+                {
+                    Name = "Long Shove",
+                    Style = EnemyAttackStyle.Charge,
+                    Windup = 44,
+                    Strike = 26,
+                    Recover = 46,
+                    MinRange = 2.4f,
+                    MaxRange = 8,
+                    Cooldown = 220,
+                    MoveSpeed = 11,
+                    MoveTicks = 17,
+                    Hits = [new() { Start = 1, End = 17, Reach = 1.9f, Radius = 0.8f, Push = 12, Stun = 24 }]
+                }
+            ]
         }
     ];
+
+    /// <summary>All kinds of enemy, in the order of their numbers.</summary>
+    public IReadOnlyList<EnemyDefinition> All { get; }
 
     /// <summary>Gets a kind of enemy.</summary>
     /// <param name="kind">Which kind, which may be a number off the network.</param>
     /// <returns>The kind, or the training post when there is none.</returns>
-    public EnemyDefinition this[EnemyKind kind] => (int)kind >= 0 && (int)kind < All.Count ? All[(int)kind] : All[0];
+    public EnemyDefinition this[EnemyKind kind] => kinds.GetValueOrDefault(kind, All[0]);
 }

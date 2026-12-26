@@ -6,7 +6,7 @@ A hero is built in code from what its player chose. `Appearance` is the choice a
 
 An `Appearance` holds one byte for each `LookPart`: body, face, eyes, skin, hair, hair color, three colors for what is worn on the head, outfit, and five colors for its parts. It is written as hexadecimal text in the settings and for `--look`, and sent as its bytes when a player joins. The host hands it on in the roster without reading it, since the simulation has no use for it.
 
-`Wardrobe` holds the lists the numbers point into and makes the choices. Every list goes around, so any number means something and nothing a stranger sends can ask for what is not there. Another outfit, or another way to wear the hair, comes in the colors it has by itself, because its parts are other parts. Hats and helmets are ways to wear the hair rather than a choice of their own: each needs the hair cut to fit under it.
+`Wardrobe` holds the lists the numbers point into and makes the choices. Every list goes around, so any number means something and nothing a stranger sends can ask for what is not there. Another outfit, or another way to wear the hair, comes in the colors it has by itself, because its parts are other parts. Hats and helmets are ways to wear the hair rather than a choice of their own: each needs the hair cut to fit under it. What only the story hands out, such as the clothes of the townsfolk, is in the same lists without being offered. The people of the story are made of these lists as well (`FolkBook`), each with a body, a face and clothes of their own.
 
 Since a number is a place in a list, the lists are part of the protocol. Taking an entry out or changing their order would make two builds show the same hero differently, so it bumps the version; a new entry goes at the end.
 
@@ -38,9 +38,9 @@ The alpha of the picture tells how far each place takes on the color of a form: 
 
 ## Built beside the game
 
-A body takes some tenths of a second to build and paint, which no frame has to spare. An `Order` therefore makes it on worker threads (`Workshop`, which leaves half of the processor to the game), and what it makes is plain numbers: a mesh or a texture is handed to the engine only when somebody shows it. Nothing that builds may touch the engine.
+A body takes some tenths of a second to build and paint, which no frame has to spare. An `Order` therefore makes it on worker threads (`Workshop`, which leaves half of the processor to the game and takes what somebody waits for before what is made ahead), and what it makes is plain numbers: a mesh or a texture is handed to the engine only when somebody shows it. Nothing that builds may touch the engine.
 
-`PlayerView` dresses a hero once its look is ready and shows the last one until then, or nothing before the first. Looks are built one after the other, so of the many a player leafs through only the one that was begun and the one they stop at are built. `CharacterForge` keeps the last dozen, so players who look alike share a body. It builds one mesh for each way the hands can be closed around blades, all on the same picture.
+`PlayerView` dresses a hero once its look is ready and shows the last one until then, or nothing before the first. Looks are built one after the other, so of the many a player leafs through only the one that was begun and the one they stop at are built. `CharacterForge` keeps the two dozen asked for last, so players who look alike share a body and a town full of people does not push its own bodies out. It builds one mesh for each way the hands can be closed around blades, all on the same picture.
 
 ## Why in code
 

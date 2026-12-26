@@ -364,7 +364,7 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
     [Test]
     public void HatsLieOverTheHair()
     {
-        foreach (string name in new[] { "Peaked cap", "Beret", "Pointed hat", "Bandana", "Sun hat", "Knight helm", "Horned helm", "Winged helm" })
+        foreach (string name in new[] { "Peaked cap", "Beret", "Pointed hat", "Bandana", "Sun hat", "Knight helm", "Horned helm", "Winged helm", "Oilskin hat", "Stationmaster's cap", "Headscarf", "Flat cap", "Straw hat" })
         {
             foreach (Physique body in new[] { Man, Woman })
             {
@@ -377,7 +377,12 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
                 // Seen from all around, a little off the places where the faces of a hat meet.
                 int Hair(float height)
                     => probe.Hits(mesh, [.. Enumerable.Range(0, 97).Select(step => (step + 0.37f) / 97).Select(turn => (body.Skull(turn, height, 0.6f), -body.SkullFacing(turn, height)))]).Count(hit => hit >= 0 && MathF.Abs(seen[hit].H - fit.Hair.Color.H) < 0.05f && seen[hit].S > 0.3f);
-                Hair(0.25f).ShouldBeGreaterThan(30, name);
+
+                // A headscarf is tied below the ears, so what shows of the hair lies in front.
+                if (name != "Headscarf")
+                {
+                    Hair(0.25f).ShouldBeGreaterThan(30, name);
+                }
 
                 // A beret is worn to one side, so it leaves more of the hair free on the other.
                 foreach (float height in name == "Beret" ? new[] { 0.9f, 0.95f, 0.99f } : [0.8f, 0.85f, 0.9f, 0.95f, 0.99f])
@@ -494,7 +499,7 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
 
     /// <summary>
     /// A body is built once for everyone who looks the same, not before it is needed or prepared, and beside the game when it is
-    /// prepared. Only so many are kept: one that was not asked for in a long while is built anew, and comes out the same.
+    /// prepared. Only so many are kept: one that was not asked for in a long while is built anew, and comes out the same, but none that somebody still waits for is let go.
     /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -522,9 +527,10 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
         first.Blink.ShouldNotBeSameAs(first.Face);
 
         // The same number further around the list of faces is the same face, but a look of its own.
-        CharacterModel[] others = [.. Enumerable.Range(1, 12).Select(number => own.Forge(look.With(LookPart.Face, number * wardrobe.Faces.Count)))];
+        CharacterModel[] others = [.. Enumerable.Range(1, 24).Select(number => own.Forge(look.With(LookPart.Face, number * wardrobe.Faces.Count)))];
         others.ShouldNotContain(first);
         others.ShouldAllBe(other => !other.IsReady);
+        own.Forge(look.With(LookPart.Face, wardrobe.Faces.Count)).ShouldBeSameAs(others[0]);
         CharacterModel again = own.Forge(look);
         again.ShouldNotBeSameAs(first);
         again.Triangles.ShouldBe(first.Triangles);

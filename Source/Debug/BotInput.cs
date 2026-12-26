@@ -18,6 +18,9 @@ internal sealed class BotInput(int seed) : IInputSource
     /// <summary>Whether the bot goes for other players as well as for monsters.</summary>
     public bool FightsPlayers { get; set; } = true;
 
+    /// <summary>Whether the bot has nothing but its weapon and its guard: no spells and no forms.</summary>
+    public bool IsPlain { get; set; }
+
     /// <summary>A command the bot gives at the next chance, for scenarios that want to show one.</summary>
     public CommandCode Wanted { get; set; }
 
@@ -92,7 +95,7 @@ internal sealed class BotInput(int seed) : IInputSource
             guardUntil = tick + 14;
         }
 
-        if (command == CommandCode.None && random.Next(240) == 0)
+        if (!IsPlain && command == CommandCode.None && random.Next(240) == 0)
         {
             command = self.Health < 50 ? CommandCode.Mend : self.Surge >= 300 && self.Form == FormId.Base ? (random.Next(2) == 0 ? CommandCode.Ember : CommandCode.Tide) : (CommandCode)random.Next(1, 4);
         }

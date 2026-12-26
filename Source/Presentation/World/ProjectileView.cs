@@ -17,6 +17,8 @@ internal sealed partial class ProjectileView : Node3D
             ProjectileKind.TideBolt => (new Color(0.3f, 0.85f, 1), 0.2f, SparkShape.Soft),
             ProjectileKind.TideBurst => (new Color(0.35f, 0.9f, 1), 0.46f, SparkShape.Soft),
             ProjectileKind.WispBolt => (new Color(1, 0.35f, 0.75f), 0.26f, SparkShape.Soft),
+            ProjectileKind.TollRing => (new Color(1, 0.4f, 0.62f), 0.3f, SparkShape.Glow),
+            ProjectileKind.GlitterScrap => (new Color(0.7f, 0.93f, 1), 0.18f, SparkShape.Star),
             _ => (new Color(0.8f, 0.3f, 1), 0.34f, SparkShape.Star)
         };
         spin = new Node3D();
@@ -38,6 +40,14 @@ internal sealed partial class ProjectileView : Node3D
                 Part(kit.Lathe(new Vector2(0.12f, 0), new Vector2(0, 0.62f)), core, new Transform3D(new Basis(Vector3.Back, MathF.PI * 0.5f * point), Vector3.Zero));
             }
         }
+        else if (kind is ProjectileKind.TollRing or ProjectileKind.GlitterScrap)
+        {
+            ScrapMaker scraps = new();
+            piece = new Figure(kind == ProjectileKind.TollRing ? scraps.Ring(kit) : scraps.Scrap(kit, (int)effects.Between(0, scraps.ScrapCount - 0.01f)));
+            piece.Add(null, 0);
+            spin.AddChild(piece);
+            whirl = new Vector3(effects.Between(-1, 1), effects.Between(-0.4f, 0.4f), effects.Between(0.4f, 1)).Normalized();
+        }
         else
         {
             Glow(kit, Colors.White.Lerp(tint, 0.2f), size * 0.8f, -2).SortingOffset = 0.1f;
@@ -52,8 +62,11 @@ internal sealed partial class ProjectileView : Node3D
     private readonly Color turned = new(1, 0.9f, 0.5f);
     private readonly float size;
     private readonly SparkShape shape;
+    private readonly Figure? piece;
+    private readonly Vector3 whirl;
     private float owed;
     private float clock;
+    private float echo;
 
     /// <summary>The color of the projectile.</summary>
     public Color Tint { get; private set; }
@@ -74,6 +87,26 @@ internal sealed partial class ProjectileView : Node3D
         {
             Vector3 ahead = state.Velocity.Normalized();
             spin.Basis = Basis.LookingAt(-ahead, MathF.Abs(ahead.Y) > 0.95f ? Vector3.Right : Vector3.Up) * new Basis(Vector3.Back, clock * (kind == ProjectileKind.RegentStar ? 7 : 0));
+        }
+
+        piece?.Flash(state.IsReflected ? turned with { A = 0.55f } : default);
+
+        if (kind == ProjectileKind.TollRing)
+        {
+            // It trembles as it comes and leaves echoes of itself behind.
+            piece?.Scale = Vector3.One * (1 + (0.09f * MathF.Sin(clock * 42)));
+            piece?.Rotation = new Vector3(0, 0, clock * 1.7f);
+            echo += delta;
+
+            if (echo > 0.13f)
+            {
+                echo = 0;
+                effects.Ring(position, Tint, 0.5f, 0.85f, 0.32f, 0.86f, state.Velocity);
+            }
+        }
+        else if (kind == ProjectileKind.GlitterScrap)
+        {
+            piece?.Quaternion = new Quaternion(whirl, clock * 11);
         }
 
         owed += delta * 70;

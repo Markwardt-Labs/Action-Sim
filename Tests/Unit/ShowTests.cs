@@ -105,6 +105,55 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Every move that is made with a tool is drawn with that tool. What takes both hands goes its own way, from the first tick to the last, and one hold flows into the next.</summary>
+    [Test]
+    public void EveryMoveOfAToolIsDrawn()
+    {
+        MoveArtBook book = new();
+        MoveArt plain = book.Find(MoveId.Slash1);
+
+        foreach (WeaponId id in new[] { WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet })
+        {
+            WeaponDefinition weapon = content.Weapons[id];
+            ToolArt? tool = book.Tool(id);
+            (tool is null).ShouldBe(id == WeaponId.Knife, weapon.Name);
+            FormDefinition style = weapon.Style.ShouldNotBeNull(weapon.Name);
+            MoveId[] moves = [.. style.GroundChain, style.GroundFinisher, style.FarOpener, .. style.AirChain, weapon.ChargeHalf, weapon.ChargeFull, MoveId.Riposte, MoveId.SpringUp];
+
+            foreach (MoveId move in moves.Where(move => move != MoveId.None).Distinct())
+            {
+                string name = $"{weapon.Name}: {move}";
+                int duration = content.Moves[move].Duration;
+                MoveArt art = book.Find(move, id);
+                art.ShouldNotBeSameAs(plain, name);
+                art.Steps[0].Tick.ShouldBe(0, name);
+                Check(art.Steps, name);
+                (art.Wield is null).ShouldBe(tool is null, name);
+
+                if (art.Wield is not { } wield)
+                {
+                    continue;
+                }
+
+                wield.Beats[0].Tick.ShouldBe(0, name);
+                wield.Beats[^1].Tick.ShouldBeLessThanOrEqualTo(duration, name);
+                wield.Beats.Zip(wield.Beats.Skip(1)).ShouldAllBe(pair => pair.First.Tick < pair.Second.Tick, name);
+                Grasp before = wield.At(0);
+
+                for (float tick = 0.25f; tick <= duration; tick += 0.25f)
+                {
+                    Grasp now = wield.At(tick);
+                    now.Grip.DistanceTo(before.Grip).ShouldBeLessThan(0.05f, $"{name} at {tick}");
+                    now.Way.Normalized().AngleTo(before.Way.Normalized()).ShouldBeLessThan(0.25f, $"{name} at {tick}");
+                    before = now;
+                }
+            }
+        }
+
+        book.Tool(WeaponId.Blade).ShouldBeNull();
+        book.Tool(WeaponId.Bare).ShouldBeNull();
+    }
+
     /// <summary>The humanoid monsters have animations for every attack their kind lists, and the others are not drawn from the skeleton.</summary>
     [Test]
     public void EveryAttackOfAHumanoidIsDrawn()
@@ -115,7 +164,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         {
             FoeArt? art = book.Find(enemy.Kind);
 
-            if (enemy.Kind is not (EnemyKind.Lancer or EnemyKind.Regent))
+            if (enemy.Kind is not (EnemyKind.Lancer or EnemyKind.Regent or EnemyKind.Cas or EnemyKind.Vell or EnemyKind.Outsider or EnemyKind.Tipper))
             {
                 art.ShouldBeNull(enemy.Name);
                 continue;
@@ -124,6 +173,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
             FoeArt drawn = art.ShouldNotBeNull(enemy.Name);
             drawn.Scale.ShouldBeGreaterThan(0.5f);
             clips.Has(drawn.Stance).ShouldBeTrue(drawn.Stance);
+            clips.Has(drawn.Walk).ShouldBeTrue(drawn.Walk);
             drawn.Attacks.Length.ShouldBe(enemy.Attacks.Count, enemy.Name);
 
             for (int index = 0; index < drawn.Attacks.Length; index++)
@@ -136,6 +186,60 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
                     part.ShouldNotBeEmpty(name);
                     part[0].Tick.ShouldBe(0, name);
                     Check(part, name);
+                }
+
+                (attack.Wield is null).ShouldBe(drawn.Hold is null, name);
+
+                if (attack.Wield is { } wield)
+                {
+                    EnemyAttackDefinition known = enemy.Attacks[index];
+                    wield.Beats[0].Tick.ShouldBe(0, name);
+                    wield.Beats[^1].Tick.ShouldBeLessThanOrEqualTo(known.Windup + known.Strike + known.Recover, name);
+                    wield.Beats.Zip(wield.Beats.Skip(1)).ShouldAllBe(pair => pair.First.Tick < pair.Second.Tick, name);
+                }
+            }
+        }
+    }
+
+    /// <summary>Every sound a monster is heard with belongs to an attack it has and falls into the action it names, and those of one action come in order.</summary>
+    [Test]
+    public void EveryCueBelongsToAnAttack()
+    {
+        FoeArtBook book = new();
+        book.Cues(EnemyKind.Dummy).ShouldBeEmpty();
+
+        foreach (EnemyDefinition enemy in content.Enemies.All)
+        {
+            foreach (FoeCue cue in book.Cues(enemy.Kind))
+            {
+                string name = $"{enemy.Name}: {cue}";
+                EnemyAttackDefinition? attack = enemy.Attacks.SingleOrDefault(attack => attack.Name == cue.Attack);
+                (attack is null).ShouldBe(cue.Attack is null, name);
+                int span = cue.Action switch
+                {
+                    EnemyAction.Windup => attack.ShouldNotBeNull(name).Windup,
+                    EnemyAction.Strike => attack.ShouldNotBeNull(name).Strike,
+                    EnemyAction.Recover => attack.ShouldNotBeNull(name).Recover,
+                    EnemyAction.Spawn => enemy.SpawnTicks,
+                    EnemyAction.Dying => enemy.FallTicks,
+                    _ => 0
+                };
+                cue.Tick.ShouldBeInRange(0, span - 1, name);
+                Enum.IsDefined(cue.Sound).ShouldBeTrue(name);
+            }
+
+            foreach (IGrouping<(EnemyAction, string?), FoeCue> moment in book.Cues(enemy.Kind).GroupBy(cue => (cue.Action, cue.Attack)))
+            {
+                moment.Select(cue => cue.Tick).ShouldBe(moment.Select(cue => cue.Tick).Order(), $"{enemy.Name}: {moment.Key}");
+            }
+
+            // Whatever is meant to be answered is heard coming as well as seen.
+            if (enemy.Kind is EnemyKind.Darter or EnemyKind.Brood or EnemyKind.Longjaw or EnemyKind.Toller or EnemyKind.Magpie or EnemyKind.Sack)
+            {
+                foreach (EnemyAttackDefinition attack in enemy.Attacks)
+                {
+                    book.Cues(enemy.Kind).ShouldContain(cue => cue.Attack == attack.Name && cue.Action == EnemyAction.Windup, $"{enemy.Name}: {attack.Name}");
+                    book.Cues(enemy.Kind).ShouldContain(cue => cue.Attack == attack.Name && cue.Action == EnemyAction.Strike, $"{enemy.Name}: {attack.Name}");
                 }
             }
         }

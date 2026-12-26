@@ -31,5 +31,14 @@ internal enum ZoneKind
     RevengeBurst,
 
     /// <summary>The crash of a toppled bulwark.</summary>
-    Crash
+    Crash,
+
+    /// <summary>The slow wave of a toller's bell coming down, which can be jumped.</summary>
+    TollWave,
+
+    /// <summary>The wave of light the Magpie comes down with, which can be jumped.</summary>
+    ShineWave,
+
+    /// <summary>The beat of wings the Magpie breaks free with.</summary>
+    WingBurst
 }

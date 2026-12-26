@@ -2,11 +2,18 @@
 
 The gear that decides how a hero's basic fighting feels.
 
+## The three tools
+
+The first tier is one plain tool for each of the first three classes, and all three come from the chores of chapter 1.
+
+- **Reed knife,** a duelist's: quick strings of three cuts, a short reach and a light side step.
+- **Punt pole,** a vanguard's: thrusts from a distance and a lunge that closes the gap, as the third blow or as the first at a foe far off.
+- **Boat mallet,** a breaker's: slow, wide swings, and a blow that is held back until it shakes and then let go, which carries on through small hits. Half held is worth something, and too long gives nothing more.
+
 ## Planned
 
 - A weapon is gear, and with charms and trained skills it makes up a hero's power.
-- Real weapons open up only after chapter 1.
-- The first tier is one plain tool for each of the first three classes, in Lullmere. The second covers Aubade and Oriel.
+- Real weapons open up only after chapter 1. The second tier covers Aubade and Oriel.
 - There are several magic weapon classes.
 - New and stronger weapons are found as the story goes, with new classes in chapter 2 and magic weapons in chapter 3.
 - Weapons come in tiers, each spread across a world or two. Those of one tier differ in effect and look but are of similar strength, and each tier is stronger than the last.
@@ -16,7 +23,6 @@ The gear that decides how a hero's basic fighting feels.
 - No class is required: a party that lacks some can survive and play, and so can a single player with any one.
 - One class holds small, agile weapons and another the heavy swinging ones.
 - Blades, parasols and scythes are among the weapons.
-- Chapter 1 introduces three classes in the form of tools. They stand for comboing, lunging and charge attacking. The other classes come later.
 
 ## Proposed
 
@@ -112,6 +118,5 @@ Bows and whips.
   - Sage: Mystic, Caster, Arcanist.
   - Scribe: Runist, Inkwright.
   - Chanter: Bellringer, Cantor.
-- **Which to build first.** Proposed: the three of chapter 1. A blade, a duelist weapon, is closest to what the game already has.
 - **Carrying more than one.** Proposed: one at a time, changed outside combat.
 - **Cost to build.** Every class needs its own animations for every skill, which is the largest part of adding one.

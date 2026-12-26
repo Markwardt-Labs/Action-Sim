@@ -1,0 +1,174 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>Takes pictures of the places of the story at many hours, moods and signs, and measures what they cost.</summary>
+/// <param name="main">Makes the scenes and the bodies.</param>
+/// <param name="options">Where the pictures go, and with <c>name</c> which of them are taken: those whose names begin with it.</param>
+[ExcludeFromCodeCoverage]
+internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Node
+{
+    private readonly PlaceBook places = new();
+    private readonly PlaceView[] views =
+    [
+        new("town_crook", SceneId.Town, 9, new Vector3(-37, 6.6f, -14), new Vector3(-36, 6, -34)) { Hero = new Vector3(-36.6f, 4.7f, -19) },
+        new("town_crook_noon", SceneId.Town, 12.5f, new Vector3(-24, 7, -24), new Vector3(-48, 7.4f, -33)) { Hero = new Vector3(-29, 4.7f, -26) },
+        new("town_lane", SceneId.Town, 15.5f, new Vector3(-15.4f, 5.7f, -8.4f), new Vector3(6, 1.6f, 2.4f)) { Hero = new Vector3(-11.4f, 3.3f, -6.4f) },
+        new("town_landing", SceneId.Town, 10, new Vector3(12, 3.6f, 14), new Vector3(34, 2.6f, 9)) { Hero = new Vector3(17, 1.3f, 12.4f) },
+        new("town_planks", SceneId.Town, 8, new Vector3(-12.4f, 5.4f, 57.4f), new Vector3(-38, 4, 50)) { Hero = new Vector3(-18.5f, 2.98f, 54.7f) },
+        new("town_mill", SceneId.Town, 15.5f, new Vector3(-60, 25, -78), new Vector3(-77, 23, -99)),
+        new("town_above", SceneId.Town, 12, new Vector3(28, 44, 78), new Vector3(-30, 3, -14)),
+        new("town_mere", SceneId.Town, 9.5f, new Vector3(66, 5, -1.4f), new Vector3(24, 3.4f, 16)) { Hero = new Vector3(60.6f, 1.95f, 3.6f) },
+        new("town_dusk", SceneId.Town, 18.8f, new Vector3(16, 21, 60), new Vector3(-34, 6, -20)) { Fov = 48 },
+        new("town_night", SceneId.Town, 22, new Vector3(-33.4f, 6.7f, -19.6f), new Vector3(-41, 9, -40)) { Hero = new Vector3(-35, 4.7f, -24) },
+        new("town_reeds", SceneId.Town, 8, new Vector3(-142, 3.2f, 26), new Vector3(-147, 1.6f, 50)) { Hero = new Vector3(-145.8f, 0.7f, 30) },
+        new("town_halt", SceneId.Town, 15.5f, new Vector3(88, 5, -14), new Vector3(112, 4.4f, -4)) { Hero = new Vector3(94.4f, 2.95f, -10) },
+        new("town_threadside", SceneId.Town, 10, new Vector3(6, 9, -62), new Vector3(0, 6, -84)) { Hero = new Vector3(5.6f, 6.6f, -68) },
+        new("town_fair", SceneId.Town, 18.6f, new Vector3(-22, 6.6f, -17), new Vector3(-40, 7, -32)) { Mood = TownMood.Fair, Signs = Signs.NoDoor | Signs.LateReflections | Signs.Rings | Signs.Cracks, Hero = new Vector3(-26, 4.7f, -20.6f) },
+        new("town_break", SceneId.Town, 18.9f, new Vector3(32, 5, 13), new Vector3(83, 54, -80)) { Mood = TownMood.Broken, Signs = Signs.Cracks | Signs.Break, Fov = 50 },
+        new("town_broken", SceneId.Town, 18.9f, new Vector3(62, 6, 16), new Vector3(100, 30, -46)) { Hero = new Vector3(65, 1.95f, 5), Mood = TownMood.Broken, Signs = Signs.Cracks | Signs.Break, Fov = 60 },
+        new("town_folding", SceneId.Town, 18.9f, new Vector3(86, 7.4f, -2), new Vector3(-10, 12, -14)) { Mood = TownMood.Broken, Signs = Signs.Cracks | Signs.Break | Signs.Folding, Fov = 44 },
+        new("town_hollow", SceneId.Town, 9, new Vector3(-15.4f, 5.7f, -8.4f), new Vector3(6, 1.6f, 2.4f)) { Mood = TownMood.Hollow, Signs = Signs.NoDoor | Signs.Break | Signs.Folding },
+        new("detail_bakery", SceneId.Town, 10, new Vector3(-26.4f, 5.8f, -13), new Vector3(-30.6f, 5.1f, -14.4f)) { Fov = 66 },
+        new("detail_waiting", SceneId.Town, 18.9f, new Vector3(109, 4.7f, -0.6f), new Vector3(101.5f, 4.1f, 1.6f)) { Mood = TownMood.Fair, Fov = 66 },
+        new("detail_chandlery", SceneId.Town, 12, new Vector3(-46, 5.4f, 76.6f), new Vector3(-45.4f, 4.6f, 80.4f)) { Fov = 70 },
+        new("detail_post", SceneId.Town, 12, new Vector3(-31.9f, 6.5f, -33), new Vector3(-31, 5.6f, -38)) { Fov = 70 },
+        new("detail_wash", SceneId.Town, 15.5f, new Vector3(-7.4f, 5.8f, -35.4f), new Vector3(-3.4f, 4.4f, -27)) { Hero = new Vector3(-5.6f, 3.5f, -32) },
+        new("detail_bridge", SceneId.Town, 9, new Vector3(18, 4.2f, 15.6f), new Vector3(7, 1.2f, 6)) { Hero = new Vector3(13.4f, 1.31f, 10.6f) },
+        new("detail_trestle", SceneId.Town, 17.4f, new Vector3(146, 5.4f, -9), new Vector3(170, 1.6f, 17)) { Fov = 50 },
+        new("detail_longwalk", SceneId.Town, 8, new Vector3(88, 4.2f, -9), new Vector3(66, 1.8f, 2)) { Hero = new Vector3(83, 1.92f, -4.8f) },
+        new("detail_stalls", SceneId.Town, 12, new Vector3(-33, 6.5f, -26.4f), new Vector3(-40, 5.4f, -33)) { Fov = 52 },
+        new("detail_stair", SceneId.Town, 15.5f, new Vector3(-39.4f, 3.8f, 14), new Vector3(-43, 3, 0)) { Hero = new Vector3(-40.2f, 1.75f, 11.8f) },
+        new("detail_nodoor", SceneId.Town, 18.2f, new Vector3(-40.4f, 4.1f, 6), new Vector3(-34.6f, 3.4f, 4.6f)) { Signs = Signs.NoDoor, Mood = TownMood.Fair },
+        new("detail_door", SceneId.Town, 18.2f, new Vector3(-40.4f, 4.1f, 6), new Vector3(-34.6f, 3.4f, 4.6f)) { Mood = TownMood.Fair },
+        new("detail_stream", SceneId.Town, 12, new Vector3(6.6f, 5, -37), new Vector3(-1, 1.8f, -26)) { },
+        new("detail_washing", SceneId.Town, 10, new Vector3(-52, 5.4f, -7.6f), new Vector3(-60, 3.6f, -1)) { },
+        new("planks_start", SceneId.FoldedPlanks, 9, new Vector3(1.4f, 3.6f, 11), new Vector3(0, 4, -14)) { Mood = TownMood.Hollow, Hero = new Vector3(0, 1.42f, 6) },
+        new("planks_middle", SceneId.FoldedPlanks, 9, new Vector3(-1, 12.4f, -46), new Vector3(1, 11, -84)) { Mood = TownMood.Hollow },
+        new("planks_above", SceneId.FoldedPlanks, 9, new Vector3(17, 20, 20), new Vector3(-6, 7, -50)) { Mood = TownMood.Hollow },
+        new("dry_start", SceneId.DryMere, 10, new Vector3(3, 3.4f, 17), new Vector3(-2, 4, -14)) { Mood = TownMood.Hollow, Hero = new Vector3(1, 0.4f, 11) },
+        new("dry_hulk", SceneId.DryMere, 10, new Vector3(2, 5, -44), new Vector3(-14, 4, -66)) { Mood = TownMood.Hollow },
+        new("dry_above", SceneId.DryMere, 10, new Vector3(-20, 26, 16), new Vector3(4, 4, -60)) { Mood = TownMood.Hollow },
+        new("rise_start", SceneId.LongRise, 11, new Vector3(1.8f, 2.4f, 12), new Vector3(1, 6, -18)) { Mood = TownMood.Hollow, Hero = new Vector3(0.4f, 0.1f, 7) },
+        new("rise_mill", SceneId.LongRise, 11, new Vector3(-7.6f, 16.8f, -103.6f), new Vector3(1, 20, -129)) { Mood = TownMood.Hollow, Hero = new Vector3(-5, 14, -108) },
+        new("rise_above", SceneId.LongRise, 11, new Vector3(-30, 24, 16), new Vector3(4, 7, -60)) { Mood = TownMood.Hollow },
+        new("train_window", SceneId.Train, 0, new Vector3(0, 1.7f, 2), new Vector3(8, 1.6f, -4)) { Mood = TownMood.Void },
+        new("train_behind", SceneId.Train, 0, new Vector3(-7, 3.4f, 9), new Vector3(10, -2, -40)) { Mood = TownMood.Void }
+    ];
+
+    /// <summary>Takes the pictures.</summary>
+    /// <returns>A task that completes with the last one.</returns>
+    public async Task Run()
+    {
+        RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
+        StorySky sky = main.Views.Sky();
+        AddChild(sky);
+        Camera3D camera = new() { Current = true, Far = 1400 };
+        AddChild(camera);
+
+        foreach (IGrouping<SceneId, PlaceView> group in views.Concat(Courses()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
+        {
+            ScenePlan plan = places.Plan(group.Key)!;
+            long start = Stopwatch.GetTimestamp();
+            SceneView scene = main.Views.Scene(plan);
+            AddChild(scene);
+            double begun = Stopwatch.GetElapsedTime(start).TotalSeconds;
+
+            while (!scene.IsReady)
+            {
+                await Frame();
+            }
+
+            GD.Print($"{group.Key}: ready after {Stopwatch.GetElapsedTime(start).TotalSeconds:0.00} s, of which the first {begun:0.000} s held the game up; {scene.Triangles} triangles");
+
+            if (scene.Failure is { } failure)
+            {
+                GD.PrintErr(failure.ToString());
+            }
+
+            int visit = 0;
+
+            foreach (PlaceView view in group)
+            {
+                visit++;
+                await Take(view, visit, scene, sky, camera);
+            }
+
+            scene.QueueFree();
+            await Frame();
+        }
+
+        // What the last scene leaves behind is let go of before the engine is, which would report it as leaked.
+        sky.QueueFree();
+        await Frame();
+        await Frame();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        await Frame();
+    }
+
+    // What the camera sees on the courses it takes by itself, at the beginning, at every turn and at the end. Those that follow a thing are left to a story that is played.
+    private IEnumerable<PlaceView> Courses()
+    {
+        foreach ((ShotId id, ShotCourse course) in new ShotBook().All.Where(shot => shot.Value.Follows == PropKind.None))
+        {
+            (SceneId scene, float hour, TownMood mood, Signs signs) = id switch
+            {
+                ShotId.Arrival => (SceneId.Town, 6.6f, TownMood.Ordinary, Signs.NoDoor),
+                ShotId.BoxPlays => (SceneId.Town, 18.8f, TownMood.Ordinary, Signs.NoDoor),
+                ShotId.Mill => (SceneId.Town, 10, TownMood.Ordinary, Signs.NoDoor),
+                ShotId.Raft => (SceneId.Town, 12.5f, TownMood.Ordinary, Signs.NoDoor),
+                ShotId.SkyCracks => (SceneId.Town, 18.6f, TownMood.Fair, Signs.NoDoor | Signs.Cracks),
+                ShotId.EndOfPlanks => (SceneId.FoldedPlanks, 9, TownMood.Hollow, Signs.None),
+                ShotId.Boathouse => (SceneId.DryMere, 9, TownMood.Hollow, Signs.None),
+                ShotId.MillTop => (SceneId.LongRise, 9, TownMood.Hollow, Signs.None),
+                ShotId.Waking or ShotId.Engine or ShotId.MagpieComes or ShotId.MagpieFlees or ShotId.Whistle => (SceneId.Town, 7, TownMood.Hollow, Signs.NoDoor | Signs.Break | Signs.Folding),
+                _ => (SceneId.Town, 18.9f, TownMood.Broken, Signs.NoDoor | Signs.Cracks | Signs.Break)
+            };
+
+            for (int index = 0; index < course.Keys.Count; index++)
+            {
+                ShotKey key = course.Keys[index];
+                yield return new PlaceView($"shot_{id}_{index}", scene, hour, key.Eye, key.Look) { Mood = mood, Signs = signs, Fov = key.Angle };
+            }
+        }
+    }
+
+    private async Task Take(PlaceView view, int visit, SceneView scene, StorySky sky, Camera3D camera)
+    {
+        StoryState state = new() { Hour = view.Hour, Mood = view.Mood, Signs = view.Signs, Scene = view.Scene, SceneStart = visit };
+        camera.Fov = view.Fov;
+        camera.LookAtFromPosition(view.Eye, view.Target, Vector3.Up);
+        PlayerView? hero = null;
+
+        if (view.Hero is { } place)
+        {
+            hero = main.Views.Player(true);
+            AddChild(hero);
+            hero.Show(new PlayerState { Grounded = true }, place, Heading.Of(view.Target - place), 0, main.Wardrobe.Starter, "", 0);
+        }
+
+        float tick = 600;
+        int frames = 0;
+        long start = Stopwatch.GetTimestamp();
+
+        for (int frame = 0; frame < 40; frame++)
+        {
+            float step = (float)GetProcessDeltaTime();
+            tick += step * SimTime.TicksPerSecond;
+            scene.Show(state, tick, step, view.Eye);
+            sky.Show(state, step, view.Eye);
+            hero?.Show(new PlayerState { Grounded = true }, view.Hero ?? Vector3.Zero, Heading.Of(view.Target - (view.Hero ?? Vector3.Zero)), tick, main.Wardrobe.Starter, "", step);
+            await Frame();
+            frames += frame >= 10 ? 1 : 0;
+            start = frame == 9 ? Stopwatch.GetTimestamp() : start;
+        }
+
+        double seconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
+        await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng($"{options.Out}/{view.Name}.png");
+        GD.Print($"{view.Name}: {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} triangles, {frames / seconds:0} fps, {RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()):0.0} ms on the graphics card, {RenderingServer.ViewportGetMeasuredRenderTimeCpu(GetViewport().GetViewportRid()):0.0} ms on the processor");
+        hero?.QueueFree();
+    }
+
+    private async Task Frame()
+        => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+}

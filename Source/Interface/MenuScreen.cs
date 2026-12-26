@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>The title screen: host a match or join one, make a hero of one's own, read the controls, change the settings.</summary>
+/// <summary>The title screen: play the story or a match, make a hero of one's own, read the controls, change the settings.</summary>
 internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
@@ -13,7 +13,8 @@ internal sealed partial class MenuScreen : Node
     /// <param name="wardrobe">What players pick their looks from.</param>
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Finds the matches of others.</param>
-    public MenuScreen(string notice, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, IWardrobe wardrobe, SoundStage sounds, IMatchmaker matchmaker)
+    /// <param name="journeys">The player's journeys through the story.</param>
+    public MenuScreen(string notice, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, IWardrobe wardrobe, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys)
     {
         this.ui = ui;
         this.keys = keys;
@@ -21,6 +22,7 @@ internal sealed partial class MenuScreen : Node
         this.wardrobe = wardrobe;
         this.sounds = sounds;
         this.matchmaker = matchmaker;
+        this.journeys = journeys;
         Node3D stage = new();
         AddChild(stage);
         stage.AddChild(new Atmosphere(kit));
@@ -35,12 +37,12 @@ internal sealed partial class MenuScreen : Node
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(root);
         root.AddChild(Words("ACTION SIM", ui.Title, 104, ui.Gold, new Vector2(76, 56), 14));
-        root.AddChild(Words("Blades, magic and monsters for up to four players", ui.Text, 26, ui.Paper, new Vector2(84, 182), 6));
+        root.AddChild(Words("A town on the water, and what is under the sky of it", ui.Text, 26, ui.Paper, new Vector2(84, 182), 6));
         VBoxContainer buttons = new() { Position = new Vector2(84, 290) };
         buttons.AddThemeConstantOverride("separation", 14);
         root.AddChild(buttons);
-        first = Choice(buttons, "Host Match", () => Open(MenuTab.Host));
-        Choice(buttons, "Join Match", () => Open(MenuTab.Join));
+        first = Choice(buttons, "Story Mode", () => Open(MenuTab.Story));
+        Choice(buttons, "Battle Mode", () => Open(MenuTab.Battle));
         Choice(buttons, "Hero", () => Open(MenuTab.Hero));
         Choice(buttons, "Controls", () => Open(MenuTab.Controls));
         Choice(buttons, "Settings", () => Open(MenuTab.Settings));
@@ -65,6 +67,8 @@ internal sealed partial class MenuScreen : Node
     private readonly IWardrobe wardrobe;
     private readonly SoundStage sounds;
     private readonly IMatchmaker matchmaker;
+    private readonly IJourneyStore journeys;
+    private readonly StoryWords words = new();
     private readonly PlayerView hero;
     private readonly Camera3D lens;
     private readonly Control root;
@@ -85,7 +89,16 @@ internal sealed partial class MenuScreen : Node
     private float turning;
     private int focused;
     private bool isDressing;
+    private bool isStory;
+    private int? erasing;
+    private Action? entering;
     private bool isCloseUp;
+
+    /// <summary>The player wants to go on with one of their journeys.</summary>
+    public event Action<int>? Begun;
+
+    /// <summary>The player wants to join a friend's story at an address, with the hero of one of their own journeys.</summary>
+    public event Action<string, int>? Accompanied;
 
     /// <summary>The player wants to host a match on a port.</summary>
     public event Action<int>? Hosted;
@@ -112,6 +125,8 @@ internal sealed partial class MenuScreen : Node
         address = null;
         pickers.Clear();
         isDressing = tab == MenuTab.Hero;
+        isStory = tab == MenuTab.Company;
+        erasing = null;
         VBoxContainer page = new();
         page.AddThemeConstantOverride("separation", 12);
         panel.AddChild(page);
@@ -120,6 +135,31 @@ internal sealed partial class MenuScreen : Node
 
         switch (tab)
         {
+            case MenuTab.Story:
+                Head(page, "STORY MODE", "For one to three players. Friends on your network can join your story while you play it, and it is kept by itself at every new part.");
+                Who(page);
+
+                for (int slot = 0; slot < journeys.Count; slot++)
+                {
+                    Journey(page, slot);
+                }
+
+                Act(page, "Join a friend's story", () => Open(MenuTab.Company));
+                break;
+
+            case MenuTab.Company:
+                Head(page, "JOIN A FRIEND", "Your hero comes along with everything they have, and keeps whatever they come by.");
+                Who(page);
+                Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot => journeys.Last = slot);
+                Find(page, "Stories on your network", () => Accompanied?.Invoke(settings.Address, journeys.Last));
+                break;
+
+            case MenuTab.Battle:
+                Head(page, "BATTLE MODE", "Blades, magic and monsters in random waves for up to four players, and everyone can strike everyone.");
+                Act(page, "Host a match", () => Open(MenuTab.Host)).GrabFocus();
+                Act(page, "Join a match", () => Open(MenuTab.Join));
+                break;
+
             case MenuTab.Host:
                 Head(page, "HOST A MATCH", "You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Monsters come in random waves, and everyone can strike everyone.");
                 Who(page);
@@ -136,18 +176,7 @@ internal sealed partial class MenuScreen : Node
             case MenuTab.Join:
                 Head(page, "JOIN A MATCH", "Pick a match found on your network, or enter the address of its host.");
                 Who(page);
-                address = Field(page, "Address", settings.Address, 64, text => settings.Address = text);
-                address.PlaceholderText = $"192.168.1.20 or 192.168.1.20:{NetConfig.DefaultPort}";
-                Button join = Act(page, "Join", Enter);
-                address.TextSubmitted += _ => Enter();
-                page.AddChild(Small("Matches on your network", ui.Gold));
-                found = new ItemList { CustomMinimumSize = new Vector2(0, 150) };
-                found.ItemSelected += index => address.Text = settings.Address = found.GetItemMetadata((int)index).AsString();
-                found.ItemActivated += _ => Enter();
-                page.AddChild(found);
-                browser = matchmaker.Browse(settings.Port);
-                listed = "?";
-                join.GrabFocus();
+                Find(page, "Matches on your network", () => Joined?.Invoke(settings.Address));
                 break;
 
             case MenuTab.Hero:
@@ -207,8 +236,8 @@ internal sealed partial class MenuScreen : Node
         if (browser is not null && found is not null)
         {
             browser.Update(delta);
-            IReadOnlyList<FoundGame> games = browser.Games;
-            string now = string.Join('|', games.Select(game => $"{game.Address}/{game.Name}/{game.Players}/{game.Round}"));
+            IReadOnlyList<FoundGame> games = [.. browser.Games.Where(game => game.Beat is not null == isStory)];
+            string now = string.Join('|', games.Select(game => $"{game.Address}/{game.Name}/{game.Players}/{game.Round}/{game.Beat}"));
 
             if (now != listed)
             {
@@ -217,7 +246,7 @@ internal sealed partial class MenuScreen : Node
 
                 foreach (FoundGame game in games)
                 {
-                    string stage = game.Round == 0 ? "in the lobby" : $"round {game.Round}";
+                    string stage = game.Beat is { } beat ? words.Beat(beat).ToLowerInvariant() : game.Round == 0 ? "in the lobby" : $"round {game.Round}";
                     int index = found.AddItem($"{game.Name}    {game.Players}/{game.Capacity} players, {stage}    {game.Address}{(game.IsCompatible ? "" : "    (other version)")}");
                     found.SetItemMetadata(index, game.Address.ToString());
                     found.SetItemDisabled(index, !game.IsCompatible);
@@ -241,7 +270,82 @@ internal sealed partial class MenuScreen : Node
     private void Enter()
     {
         settings.Save();
-        Joined?.Invoke(settings.Address);
+        entering?.Invoke();
+    }
+
+    // The place of a host, typed or picked from those found on the network.
+    private void Find(Container page, string title, Action enter)
+    {
+        entering = enter;
+        address = Field(page, "Address", settings.Address, 64, text => settings.Address = text);
+        address.PlaceholderText = $"192.168.1.20 or 192.168.1.20:{NetConfig.DefaultPort}";
+        Button join = Act(page, "Join", Enter);
+        address.TextSubmitted += _ => Enter();
+        page.AddChild(Small(title, ui.Gold));
+        found = new ItemList { CustomMinimumSize = new Vector2(0, 150) };
+        found.ItemSelected += index => address.Text = settings.Address = found.GetItemMetadata((int)index).AsString();
+        found.ItemActivated += _ => Enter();
+        page.AddChild(found);
+        browser = matchmaker.Browse(settings.Port);
+        listed = "?";
+        join.GrabFocus();
+    }
+
+    // One of the player's journeys: how far it is, and what is left of the room for it once it is given up.
+    private void Journey(Container page, int slot)
+    {
+        JourneyRecord journey = journeys.Read(slot);
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 12);
+        page.AddChild(row);
+        int charms = Enum.GetValues<CharmId>().Count(charm => charm != CharmId.None && journey.Hero.Kit.Holds(charm));
+        Button play = Act(row, journey.IsBegun ? $"{slot + 1}.  {words.Beat(journey.Beat)}" : $"{slot + 1}.  New journey", () =>
+        {
+            settings.Save();
+            journeys.Last = slot;
+            Begun?.Invoke(slot);
+        });
+        play.CustomMinimumSize = new Vector2(430, 54);
+        play.Alignment = HorizontalAlignment.Left;
+
+        if (slot == journeys.Last)
+        {
+            play.GrabFocus();
+        }
+
+        if (journey.IsBegun)
+        {
+            play.TooltipText = $"Charms: {charms} of 6";
+            Button erase = Act(row, "Erase", () => { });
+            erase.CustomMinimumSize = new Vector2(180, 54);
+            erase.Pressed += () =>
+            {
+                if (erasing == slot)
+                {
+                    journeys.Write(slot, new JourneyRecord());
+                    Open(MenuTab.Story);
+                    return;
+                }
+
+                erasing = slot;
+                erase.Text = "Really erase?";
+            };
+        }
+    }
+
+    // One of a few, gone through one after the other.
+    private void Toggle(Container page, string label, IReadOnlyList<string> names, int chosen, Action<int> changed)
+    {
+        OptionButton pick = new() { CustomMinimumSize = new Vector2(420, 46) };
+
+        foreach (string name in names)
+        {
+            pick.AddItem(name);
+        }
+
+        pick.Selected = chosen;
+        pick.ItemSelected += index => changed((int)index);
+        Row(page, label).AddChild(pick);
     }
 
     private void Head(Container page, string title, string text)
@@ -303,7 +407,9 @@ internal sealed partial class MenuScreen : Node
     private void Line(Container lines, string label, LookPart part, IReadOnlyList<string> names, IReadOnlyList<Color>? colors, bool isOfHead)
     {
         int index = pickers.Count;
-        LookPicker picker = new(ui, label, names, colors, settings.Look[part]);
+        int[] offered = [.. wardrobe.Offered(part)];
+        int count = wardrobe.Count(part);
+        LookPicker picker = new(ui, label, [.. offered.Select(choice => names[choice])], colors, Math.Max(Array.IndexOf(offered, settings.Look[part] % count), 0));
         picker.FocusEntered += () =>
         {
             focused = index;
@@ -312,7 +418,7 @@ internal sealed partial class MenuScreen : Node
         picker.Picked += choice =>
         {
             sounds.Play(SoundKind.MenuMove, -10);
-            settings.Look = wardrobe.Pick(settings.Look, part, choice);
+            settings.Look = wardrobe.Pick(settings.Look, part, offered[choice]);
 
             // Another outfit, or another way to wear the hair, has other parts to give colors to.
             if (part is LookPart.Hair or LookPart.Outfit)

@@ -30,6 +30,12 @@ internal enum CommandCode
     /// <summary>Drink an ether.</summary>
     Ether = 11,
 
+    /// <summary>Eat bread.</summary>
+    Bread = 12,
+
+    /// <summary>Eat jam.</summary>
+    Jam = 13,
+
     /// <summary>Change into Ember form.</summary>
     Ember = 20,
 

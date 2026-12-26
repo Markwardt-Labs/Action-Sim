@@ -256,12 +256,35 @@ internal sealed class LookTests(Node testScene) : TestClass(testScene)
 
         looks.Count.ShouldBeGreaterThan(590);
         bodies.Count.ShouldBe(2);
-        hairs.Count.ShouldBe(wardrobe.Hairs.Count);
-        outfits.Count.ShouldBe(wardrobe.Outfits.Count);
+        hairs.Order().ShouldBe(wardrobe.Offered(LookPart.Hair));
+        outfits.Order().ShouldBe(wardrobe.Offered(LookPart.Outfit));
         faces.Count.ShouldBe(wardrobe.Faces.Count);
 
         // About every other part keeps the color its outfit has by itself.
         repainted.ShouldBeInRange(600, 2400);
+    }
+
+    /// <summary>What only the people of the story wear is not offered to players, while a look that asks for it is still made.</summary>
+    [Test]
+    public void SomeThingsAreNotOffered()
+    {
+        wardrobe.Outfits.Where(outfit => !outfit.IsOffered).Select(outfit => outfit.Name).ShouldBe(["Outsider", "Commander"]);
+        wardrobe.Hairs.Where(hair => !hair.IsOffered).Select(hair => hair.Name).ShouldBe(["Mask"]);
+
+        foreach (LookPart part in Enum.GetValues<LookPart>())
+        {
+            int[] missing = [.. Enumerable.Range(0, wardrobe.Count(part)).Except(wardrobe.Offered(part))];
+            missing.Length.ShouldBe(part switch { LookPart.Hair => 1, LookPart.Outfit => 2, _ => 0 }, part.ToString());
+        }
+
+        int mask = Enumerable.Range(0, wardrobe.Hairs.Count).Single(hair => !wardrobe.Hairs[hair].IsOffered);
+
+        foreach (int coat in Enumerable.Range(0, wardrobe.Outfits.Count).Where(outfit => !wardrobe.Outfits[outfit].IsOffered))
+        {
+            Appearance stranger = wardrobe.Pick(wardrobe.Pick(wardrobe.Starter, LookPart.Hair, mask), LookPart.Outfit, coat);
+            wardrobe.Hair(stranger).Name.ShouldBe("Mask");
+            wardrobe.Outfit(stranger).ShouldBeSameAs(wardrobe.Outfits[coat]);
+        }
     }
 
     private void Dressed(Appearance look, LookPart[] slots, IReadOnlyList<GarmentPart> parts, string name)

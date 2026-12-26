@@ -8,4 +8,7 @@ internal sealed record ServerOptions
 
     /// <summary>The seed of everything the match leaves to chance.</summary>
     public uint Seed { get; init; } = 1;
+
+    /// <summary>How far the story has come that is told, or null for a match.</summary>
+    public JourneyRecord? Journey { get; init; }
 }

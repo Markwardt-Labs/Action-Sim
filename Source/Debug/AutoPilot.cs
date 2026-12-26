@@ -47,6 +47,14 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowMoves();
                     break;
 
+                case "tools":
+                    await ShowTools();
+                    break;
+
+                case "folk":
+                    await ShowFolk();
+                    break;
+
                 case "monsters":
                     await ShowMonsters();
                     break;
@@ -59,12 +67,34 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await PlayMatch();
                     break;
 
+                case "story":
+                    await PlayStory();
+                    break;
+
+                case "duel":
+                    await PlayDuel();
+                    break;
+
                 case "magic":
                     await ShowMagic();
                     break;
 
                 case "join":
                     await JoinMatch();
+                    break;
+
+                case "pieces":
+                    await new PieceShots(main, options, Wait).Run();
+                    break;
+
+                case "map":
+                    SketchPlaces();
+                    break;
+
+                case "places":
+                    PlaceShots shots = new(main, options);
+                    main.AddChild(shots);
+                    await shots.Run();
                     break;
 
                 default:
@@ -84,6 +114,19 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
         // The scenario ends the way a player ends the game, by closing the window.
         GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+    }
+
+    // Every place from straight above, as whoever walks there meets it.
+    private void SketchPlaces()
+    {
+        PlaceBook places = new();
+        MapSketch sketch = new();
+
+        foreach (SceneId scene in places.All)
+        {
+            Ground ground = places.Ground(scene);
+            sketch.Draw(ground, ground.Bounds, 1300 / ground.Bounds.Size.X).SavePng($"{options.Out}/map_{scene}.png");
+        }
     }
 
     // Heroes of many looks in the middle of a few actions and in every form, and then the wardrobe itself: every outfit, every way to wear the hair and every face, seen from close by.
@@ -143,7 +186,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
         for (int first = 0; first < wardrobe.Outfits.Count; first += 6)
         {
-            await ShowRow(stage, camera, $"gallery_outfits{first / 6}", [.. Enumerable.Range(first, Math.Min(6, wardrobe.Outfits.Count - first)).Select(outfit => wardrobe.Pick(wardrobe.Pick(plain, LookPart.Outfit, outfit), LookPart.Body, outfit))], false);
+            foreach ((string name, int body) in new[] { ("", 0), ("_other", 1) })
+            {
+                await ShowRow(stage, camera, $"gallery_outfits{first / 6}{name}", [.. Enumerable.Range(first, Math.Min(6, wardrobe.Outfits.Count - first)).Select(outfit => wardrobe.Pick(wardrobe.Pick(plain, LookPart.Outfit, outfit), LookPart.Body, outfit + body))], false);
+            }
         }
 
         for (int first = 0; first < wardrobe.Hairs.Count; first += 6)
@@ -251,6 +297,11 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     // A row of heroes standing at ease, seen from the front and from behind, or from close by for their heads.
     private async Task ShowRow(Node3D stage, Camera3D camera, string name, Appearance[] looks, bool isClose)
     {
+        if (Skips(name))
+        {
+            return;
+        }
+
         Node3D row = new();
         stage.AddChild(row);
         float gap = isClose ? 0.6f : 0.86f;
@@ -408,6 +459,330 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         }
     }
 
+    // The tools from close by, and then each of them in the hands of a hero: standing, running, holding off a blow, stepping aside, building up a swing and in every move, as strips of film.
+    private async Task ShowTools()
+    {
+        (Node3D stage, Camera3D camera) = Backdrop();
+        Appearance man = options.Look ?? main.Wardrobe.Pick(main.Wardrobe.Starter, LookPart.Outfit, 8);
+        Appearance woman = main.Wardrobe.Pick(man, LookPart.Body, 1);
+        await ShowModels(stage, camera);
+
+        foreach (WeaponId weapon in new[] { WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet })
+        {
+            string name = $"tools_{weapon.ToString().ToLowerInvariant()}";
+            float gap = weapon == WeaponId.Pole ? 2.1f : 1.5f;
+            WeaponDefinition tool = main.Content.Weapons[weapon];
+            camera.Size = 6.2f * gap / 1.5f;
+            camera.LookAtFromPosition(new Vector3(0, 1.83f * gap, 20), new Vector3(0, 1.83f * gap, 0), Vector3.Up);
+
+            foreach ((string side, float pace, Appearance look, float near) in new[] { ("run", 7.2f, man, 0.35f), ("run_behind", 7.2f, man, MathF.PI - 0.45f), ("jog_woman", 3.4f, woman, 0.35f) })
+            {
+                await ShowStrip(stage, $"{name}_{side}", () => main.Views.Player(true), (view, place, yaw, share) =>
+                {
+                    Vector3 step = Heading.Forward(yaw) * pace * SimTime.Delta;
+                    int steps = 60 + (int)(share * 5 / (pace * SimTime.Delta));
+
+                    for (int index = steps; index >= 0; index--)
+                    {
+                        view.Show(new PlayerState { Weapon = weapon }, place - (step * index), yaw, steps - index, look, "", SimTime.Delta);
+                    }
+                }, gap, near);
+            }
+
+            (string Name, PlayerAction Action, int Ticks, bool IsGrounded, float Aim, int Param)[] deeds =
+            [
+                ("stand", PlayerAction.Idle, 240, true, 0, 0),
+                ("guard", PlayerAction.Guard, tool.GuardTicks, true, 0, 0),
+                ("step_ahead", PlayerAction.Dodge, tool.StepTicks, true, 0, 0),
+                ("step_left", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * 0.5f, 0),
+                ("step_right", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * -0.5f, 0),
+                ("step_back", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI, 0),
+                ("roll", PlayerAction.Dodge, Tuning.DodgeTicks, true, 0, 1),
+                ("struck", PlayerAction.Flinch, 24, true, 0, 0),
+                ("fallen", PlayerAction.Fallen, 60, true, 0, 0),
+                ("down", PlayerAction.Down, Tuning.DownTicks, true, 0, 0),
+                ("tumble", PlayerAction.Tumble, 30, false, 0, 0),
+                ("air", PlayerAction.Idle, 30, false, 0, 0),
+                ("eat", PlayerAction.Item, Tuning.ItemTicks, true, 0, 0),
+                ("talk", PlayerAction.Talk, 60, true, 0, 0),
+                .. weapon == WeaponId.Mallet ? new[] { ("charge", PlayerAction.Charge, tool.ChargeTicks + 20, true, 0f, 0) } : []
+            ];
+
+            foreach ((string deed, PlayerAction action, int ticks, bool isGrounded, float aim, int param) in deeds)
+            {
+                await ShowStrip(stage, $"{name}_{deed}", () => main.Views.Player(true), (view, place, yaw, share) =>
+                {
+                    int last = (int)(share * ticks);
+                    Vector3 step = action == PlayerAction.Dodge ? Heading.Forward(yaw + aim) * 0.02f : Vector3.Zero;
+
+                    for (int tick = -12; tick <= last; tick++)
+                    {
+                        PlayerState state = new() { Weapon = weapon, Action = tick < 0 ? PlayerAction.Idle : action, Param = param, ActionEnd = ticks, JumpTick = -20, Grounded = isGrounded };
+                        view.Show(state, place + new Vector3(0, isGrounded ? 0 : 0.5f, 0) - (tick < 0 ? step * last : step * (last - tick)), yaw, tick, man, "", SimTime.Delta);
+                    }
+                }, gap);
+            }
+
+            foreach (MoveDefinition move in main.Content.Moves.All.Where(move => Enum.GetName(move.Id) is { } id && (id.StartsWith(weapon.ToString(), StringComparison.Ordinal) || move.Id is MoveId.Riposte or MoveId.SpringUp)))
+            {
+                float height = move.IsAerial ? 0.7f : 0;
+
+                await ShowStrip(stage, $"{name}_{move.Id.ToString().ToLowerInvariant()}", () => main.Views.Player(true), (view, place, yaw, share) =>
+                {
+                    int last = (int)MathF.Round(share * move.Cancel);
+
+                    for (int tick = -12; tick <= last; tick++)
+                    {
+                        float hop = move.IsAerial && tick > 0 ? move.Hop * (tick - ((float)tick * tick / move.Cancel)) * SimTime.Delta : 0;
+                        PlayerState state = tick < 0 ? new() { Weapon = weapon, JumpTick = -20, Grounded = !move.IsAerial } : new() { Weapon = weapon, Action = PlayerAction.Move, Param = (int)move.Id, ActionEnd = move.Duration, JumpTick = -20, Grounded = !move.IsAerial };
+                        view.Show(state, place + new Vector3(0, height + hop, 0), yaw, tick, man, "", SimTime.Delta);
+                    }
+                }, gap);
+            }
+        }
+
+        camera.Size = 6.2f;
+        camera.LookAtFromPosition(new Vector3(0, 2.75f, 20), new Vector3(0, 2.75f, 0), Vector3.Up);
+
+        foreach ((string name, PropKind carry, int riding, WeaponId weapon, float pace) in new[] { ("bare_stand", PropKind.None, 0, WeaponId.Bare, 0f), ("bare_run", PropKind.None, 0, WeaponId.Bare, 7.2f), ("carry_stand", PropKind.Basket, 0, WeaponId.Knife, 0), ("carry_run", PropKind.Basket, 0, WeaponId.Knife, 4.5f), ("punt", PropKind.None, 1, WeaponId.Knife, 2) })
+        {
+            await ShowStrip(stage, $"tools_{name}", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                Vector3 step = Heading.Forward(yaw) * pace * SimTime.Delta;
+                int steps = 60 + (int)(share * (riding != 0 ? 138 : pace > 0 ? 5 / (pace * SimTime.Delta) : 200));
+
+                for (int index = steps; index >= 0; index--)
+                {
+                    view.Show(new PlayerState { Weapon = weapon, Carry = carry, Riding = riding }, place - (step * index), yaw, steps - index, man, "", SimTime.Delta);
+                }
+
+                if (carry != PropKind.None)
+                {
+                    view.Hands.AddChild(main.Views.Carried(carry));
+                }
+            });
+        }
+    }
+
+    // Single models without anybody to hold them, turned a little and seen from their flat side.
+    private async Task ShowModels(Node3D stage, Camera3D camera)
+    {
+        if (Skips("tools_models"))
+        {
+            return;
+        }
+
+        Toolsmith tools = new();
+        Node3D table = new();
+        stage.AddChild(table);
+        (string Name, Action<Sculpt> Build, float Low, float High)[] models =
+        [
+            ("ReedKnife", tools.Knife, -0.12f, tools.KnifeLength),
+            ("PuntPole", tools.Pole, -tools.PoleFoot, tools.PoleLength),
+            ("BoatMallet", tools.Mallet, -tools.MalletFoot, tools.MalletLength),
+            ("LongBlade", tools.LongBlade, -0.22f, tools.LongBladeLength),
+            ("ShortBlade", tools.ShortBlade, -0.1f, tools.ShortBladeLength),
+            ("Hook", tools.Hook, -tools.HookFoot, tools.HookLength)
+        ];
+
+        for (int index = 0; index < models.Length; index++)
+        {
+            PaintedModel model = main.Kit.Painted(models[index].Name, models[index].Build, 1024);
+            float scale = 1.7f / (models[index].High - models[index].Low);
+
+            foreach ((float turn, float x) in new[] { (1.2f, 0f), (0.2f, 0.28f) })
+            {
+                table.AddChild(new MeshInstance3D { Mesh = model.Part(0), MaterialOverride = model.Material, Position = new Vector3((index * 0.56f) - 1.52f + x, 0.1f - (models[index].Low * scale), 0), Rotation = new Vector3(0, turn, 0), Scale = Vector3.One * scale });
+            }
+        }
+
+        camera.Size = 1.95f;
+        camera.LookAtFromPosition(new Vector3(0, 0.95f, 20), new Vector3(0, 0.95f, 0), Vector3.Up);
+        await Wait(0.3);
+        await Shoot("tools_models");
+        camera.Size = 0.6f;
+
+        foreach ((string part, Vector3 spot) in new[] { ("knife", new Vector3(-1.4f, 0.7f, 0)), ("fork", new Vector3(-0.8f, 1.6f, 0)), ("mallet", new Vector3(-0.25f, 1.6f, 0)), ("blades", new Vector3(0.75f, 0.6f, 0)), ("hook", new Vector3(1.4f, 1.6f, 0)) })
+        {
+            camera.LookAtFromPosition(spot + (Vector3.Back * 20), spot, Vector3.Up);
+            await Wait(0.2);
+            await Shoot($"tools_models_{part}");
+        }
+
+        stage.RemoveChild(table);
+        table.QueueFree();
+    }
+
+    // Everybody in the story standing side by side, the things they use from close by, and then everything they can be busy with as strips of film.
+    private async Task ShowFolk()
+    {
+        (Node3D stage, Camera3D camera) = Backdrop();
+        Townsfolk[] everybody = Enum.GetValues<Townsfolk>();
+
+        for (int first = 0; first < everybody.Length; first += 8)
+        {
+            await ShowPeople(stage, camera, $"folk_people{first / 8}", everybody[first..Math.Min(first + 8, everybody.Length)]);
+        }
+
+        await ShowThings(stage, camera);
+        camera.Projection = Camera3D.ProjectionType.Orthogonal;
+        camera.Size = 6.2f;
+        camera.LookAtFromPosition(new Vector3(0, 2.75f, 20), new Vector3(0, 2.75f, 0), Vector3.Up);
+
+        foreach (FolkGesture gesture in Enum.GetValues<FolkGesture>())
+        {
+            Townsfolk who = gesture switch
+            {
+                FolkGesture.Sweep or FolkGesture.Oil or FolkGesture.Whistle => Townsfolk.Orrin,
+                FolkGesture.Tar or FolkGesture.Pole or FolkGesture.Climb => Townsfolk.Maud,
+                FolkGesture.Carry or FolkGesture.Work => Townsfolk.Dot,
+                FolkGesture.Sit => Townsfolk.Wystan,
+                FolkGesture.SitTalk => Townsfolk.Ida,
+                FolkGesture.Mend or FolkGesture.Hold or FolkGesture.LookUp or FolkGesture.Wave => Townsfolk.Posy,
+                FolkGesture.Garden => Townsfolk.Jory,
+                FolkGesture.Lantern => Townsfolk.Hale,
+                FolkGesture.Fiddle => Townsfolk.Tace,
+                FolkGesture.Fold => Townsfolk.Chandler,
+                FolkGesture.Lean => Townsfolk.Osk,
+                FolkGesture.Talk => Townsfolk.Merrin,
+                _ => Townsfolk.Nell
+            };
+            await ShowGesture($"folk_{gesture.ToString().ToLowerInvariant()}", new FolkState { Who = who, Gesture = gesture }, 0, share => share, 150, gesture is FolkGesture.Talk or FolkGesture.SitTalk);
+        }
+
+        foreach ((string name, Townsfolk who, FolkGesture gesture, PropKind holds, float pace) in new[]
+        {
+            ("walk", Townsfolk.Orrin, FolkGesture.Stand, PropKind.None, 1.3f),
+            ("walk_posy", Townsfolk.Posy, FolkGesture.Stand, PropKind.None, 1.6f),
+            ("walk_vell", Townsfolk.Vell, FolkGesture.Stand, PropKind.None, 1.5f),
+            ("run", Townsfolk.Cas, FolkGesture.Stand, PropKind.None, 4.6f),
+            ("walk_broom", Townsfolk.Orrin, FolkGesture.Sweep, PropKind.None, 1.3f),
+            ("walk_pole", Townsfolk.Maud, FolkGesture.Pole, PropKind.None, 1.4f),
+            ("walk_lantern", Townsfolk.Hale, FolkGesture.Lantern, PropKind.None, 1.4f),
+            ("walk_tray", Townsfolk.Dot, FolkGesture.Carry, PropKind.None, 1.3f),
+            ("holds_box", Townsfolk.Cas, FolkGesture.Stand, PropKind.MusicBox, 0),
+            ("holds_parcel", Townsfolk.Nell, FolkGesture.Stand, PropKind.Parcel, 1.4f),
+            ("holds_sitting", Townsfolk.Wystan, FolkGesture.Sit, PropKind.Loaf, 0)
+        })
+        {
+            await ShowGesture($"folk_{name}", new FolkState { Who = who, Gesture = gesture, Holds = holds }, pace, share => pace > 0 ? share * 0.8f / pace / 2.5f : share, 150, false);
+        }
+
+        await ShowStrip(stage, "folk_faint", () => main.Views.Folk(new FolkState { Who = Townsfolk.Dot }, true), (view, place, yaw, share) => view.Show(new FolkState { Who = Townsfolk.Dot, Gesture = FolkGesture.Carry, Faint = (int)(share * 90) }, place, yaw, null, 0.5f));
+
+        await ShowStrip(stage, "folk_look", () => main.Views.Folk(new FolkState { Who = Townsfolk.Posy }, true), (view, place, yaw, share) =>
+        {
+            for (int tick = 0; tick < 90; tick++)
+            {
+                view.Show(new FolkState { Who = Townsfolk.Posy }, place, yaw, place + (Heading.Forward(yaw + ((share - 0.5f) * 2.8f)) * 2) + new Vector3(0, 0.4f + (share * 2), 0), SimTime.Delta);
+            }
+        });
+
+        async Task ShowGesture(string name, FolkState state, float pace, Func<float, float> moment, int ticks, bool isTalking)
+            => await ShowStrip(stage, name, () => main.Views.Folk(state, true), (view, place, yaw, share) =>
+            {
+                Vector3 step = Heading.Forward(yaw) * pace * SimTime.Delta;
+                int last = 60 + (int)(moment(share) * ticks);
+
+                for (int tick = 0; tick <= last; tick++)
+                {
+                    view.IsTalking = isTalking;
+                    view.Show(state, place - (step * (last - tick)), yaw, null, SimTime.Delta);
+                }
+
+                if (state.Holds != PropKind.None)
+                {
+                    view.Hands.AddChild(main.Views.Carried(state.Holds));
+                }
+
+                (Vector3 Size, Vector3 Place)? support = state.Gesture is FolkGesture.Sit or FolkGesture.SitTalk ? (new Vector3(0.6f, 0.45f, 0.42f), new Vector3(0, 0.225f, -0.21f)) : state.Gesture == FolkGesture.Lean ? (new Vector3(0.8f, 0.06f, 0.08f), new Vector3(0, 0.93f, 0.16f)) : state.Gesture == FolkGesture.Climb ? (new Vector3(0.03f, 2.4f, 0.03f), new Vector3(0, 1.2f, 0.215f)) : state.Gesture == FolkGesture.Work ? (new Vector3(0.7f, 0.04f, 0.4f), new Vector3(0, 0.78f, 0.36f)) : null;
+
+                if (support is { } solid)
+                {
+                    view.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = solid.Size }, MaterialOverride = main.Kit.Coat(new Color(0.55f, 0.42f, 0.3f)), Position = solid.Place });
+                }
+            });
+    }
+
+    // A row of people from the front and from behind, and their heads from close by.
+    private async Task ShowPeople(Node3D stage, Camera3D camera, string name, Townsfolk[] people)
+    {
+        if (Skips(name))
+        {
+            return;
+        }
+
+        Node3D row = new();
+        stage.AddChild(row);
+        float gap = 0.86f;
+        camera.Projection = Camera3D.ProjectionType.Perspective;
+
+        for (int index = 0; index < people.Length; index++)
+        {
+            FolkState state = new() { Who = people[index] };
+            FolkView view = main.Views.Folk(state, true);
+            row.AddChild(view);
+            Vector3 place = new((index - ((people.Length - 1) * 0.5f)) * gap, 0, 0);
+            showing.Add(delta => view.Show(state, place, 0, null, delta));
+        }
+
+        camera.Fov = 24;
+        camera.LookAtFromPosition(new Vector3(0, 1.3f, 9.4f), new Vector3(0, 0.95f, 0), Vector3.Up);
+        await Wait(0.8);
+        await Shoot(name);
+        camera.LookAtFromPosition(new Vector3(-2.2f, 1.5f, -9.2f), new Vector3(0, 0.95f, 0), Vector3.Up);
+        await Wait(0.3);
+        await Shoot($"{name}_back");
+        camera.Fov = 14;
+
+        foreach (int half in new[] { -1, 1 })
+        {
+            Vector3 middle = new(half * gap * people.Length * 0.25f, 1.5f, 0);
+            camera.LookAtFromPosition(middle + new Vector3(0.4f, 0.1f, 7.6f), middle, Vector3.Up);
+            await Wait(0.3);
+            await Shoot($"{name}_heads{(half + 1) / 2}");
+        }
+
+        showing.Clear();
+        stage.RemoveChild(row);
+        row.QueueFree();
+    }
+
+    // What the people have in their hands, by itself.
+    private async Task ShowThings(Node3D stage, Camera3D camera)
+    {
+        if (Skips("folk_things"))
+        {
+            return;
+        }
+
+        Tinker things = new();
+        Node3D table = new();
+        stage.AddChild(table);
+        (string Name, Action<Sculpt> Build, float Scale, float Lift)[] models =
+        [
+            ("Broom", things.Broom, 0.55f, 0.32f), ("OilCan", things.OilCan, 1.8f, 0.3f), ("TarBrush", things.TarBrush, 2, 0.25f), ("TarPot", things.TarPot, 2, 0), ("Basket", things.Basket, 1.7f, 0), ("Tray", things.Tray, 1.7f, 0.1f),
+            ("Lantern", things.Lantern, 1.9f, 0.65f), ("Fiddle", things.Fiddle, 1.2f, 0.02f), ("Bow", things.Bow, 1.1f, 0.05f), ("Whistle", things.Whistle, 5, 0.2f), ("Spanner", things.Spanner, 2, 0.2f), ("Trowel", things.Trowel, 2, 0.15f), ("Letter", things.Letter, 3, 0.25f), ("Bread", things.Bread, 4, 0.2f)
+        ];
+
+        for (int index = 0; index < models.Length; index++)
+        {
+            PaintedModel model = main.Kit.Painted(models[index].Name, models[index].Build);
+            table.AddChild(new MeshInstance3D { Mesh = model.Part(0), MaterialOverride = model.Material, Position = new Vector3(((index % 7) - 3) * 0.8f, (index < 7 ? 1 : 0) + models[index].Lift, 0), Rotation = new Vector3(0.25f, 0.7f, 0), Scale = Vector3.One * models[index].Scale });
+        }
+
+        camera.Projection = Camera3D.ProjectionType.Orthogonal;
+        camera.Size = 2.4f;
+        camera.LookAtFromPosition(new Vector3(-1.1f, 0.95f, 20), new Vector3(-1.1f, 0.95f, 0), Vector3.Up);
+        await Wait(0.4);
+        await Shoot("folk_things0");
+        camera.LookAtFromPosition(new Vector3(1.1f, 0.95f, 20), new Vector3(1.1f, 0.95f, 0), Vector3.Up);
+        await Wait(0.2);
+        await Shoot("folk_things1");
+        stage.RemoveChild(table);
+        table.QueueFree();
+    }
+
     // An empty stage seen without perspective, on which film strips are shown.
     private (Node3D Stage, Camera3D Camera) Backdrop()
     {
@@ -421,21 +796,33 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     }
 
     // Seven moments of a movement, each played up to its share of the whole by whoever knows how.
-    private async Task ShowStrip<TView>(Node3D stage, string name, Func<TView> make, Action<TView, Vector3, float, float> act)
+    private async Task ShowStrip<TView>(Node3D stage, string name, Func<TView> make, Action<TView, Vector3, float, float> act, float gap = 1.5f, float near = 0.35f)
         where TView : Node3D
     {
+        if (Skips(name))
+        {
+            return;
+        }
+
         Node3D strip = new();
         stage.AddChild(strip);
         int count = 7;
+        float scale = gap / 1.5f;
+
+        if (scale > 1 && GetViewport().GetCamera3D() is { } camera)
+        {
+            camera.Size = 6.2f * scale;
+            camera.LookAtFromPosition(new Vector3(0, 2.75f * scale, 20), new Vector3(0, 2.75f * scale, 0), Vector3.Up);
+        }
 
         for (int index = 0; index < count * 2; index++)
         {
             bool isSide = index < count;
-            Vector3 place = new((index % count * 1.5f) - 4.65f, isSide ? 3 : 0, 0);
+            Vector3 place = new(((index % count * 1.5f) - 4.65f) * scale, isSide ? 3 * scale : 0, 0);
             TView view = make();
             strip.AddChild(view);
-            act(view, place, isSide ? MathF.PI * 0.5f : 0.35f, index % count / (count - 1f));
-            strip.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(1.4f, 0.012f, 0.012f) }, MaterialOverride = main.Kit.Coat(new Color(0.2f, 0.2f, 0.3f)), Position = place + new Vector3(0, -0.01f, 0) });
+            act(view, place, isSide ? MathF.PI * 0.5f : near, index % count / (count - 1f));
+            strip.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(gap - 0.1f, 0.012f, 0.012f) }, MaterialOverride = main.Kit.Coat(new Color(0.2f, 0.2f, 0.3f)), Position = place + new Vector3(0, -0.01f, 0) });
         }
 
         await Wait(0.15);
@@ -444,8 +831,86 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         strip.QueueFree();
     }
 
-    // Every kind of monster, at rest and in the middle of an attack, and then the humanoid ones walking, struck and in each of their attacks from beginning to end.
+    // Every kind of monster, at rest and in the middle of an attack, and then those with many moves walking, struck, falling and in each of their attacks from beginning to end. With a kind given, only that one is shown.
     private async Task ShowMonsters()
+    {
+        if (options.Foe is null)
+        {
+            await ShowPack();
+        }
+
+        EnemyKind[] beasts = [EnemyKind.Darter, EnemyKind.Brood, EnemyKind.Longjaw, EnemyKind.Toller, EnemyKind.Magpie, EnemyKind.Sack];
+
+        foreach (EnemyKind kind in options.Foe is { } only ? [only] : beasts)
+        {
+            await ShowSides(kind);
+        }
+
+        (Node3D backdrop, Camera3D _) = Backdrop();
+
+        await ShowFighters(backdrop);
+
+        foreach (EnemyKind kind in options.Foe is { } single ? [single] : (EnemyKind[])[EnemyKind.Lancer, EnemyKind.Regent, EnemyKind.Cas, EnemyKind.Vell, EnemyKind.Outsider, EnemyKind.Tipper, .. beasts])
+        {
+            await ShowDeeds(backdrop, kind);
+        }
+    }
+
+    // One monster turned four ways on the plaza, from close by and from as far as a fight begins.
+    private async Task ShowSides(EnemyKind kind)
+    {
+        Node3D stage = new();
+        main.AddChild(stage);
+        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(new ArenaView(main.Kit));
+        Camera3D camera = new() { Fov = 40, Current = true };
+        stage.AddChild(camera);
+        float gap = Room(kind);
+        float[] turns = [0, 0.8f, MathF.PI * 0.5f, MathF.PI];
+        string name = $"monsters_{kind.ToString().ToLowerInvariant()}";
+        float tall = main.Content.Enemies[kind].Height;
+
+        for (int index = 0; index < turns.Length; index++)
+        {
+            EnemyView view = main.Views.Enemy(kind);
+            stage.AddChild(view);
+            Vector3 place = new((index - 1.5f) * gap, 0, 0);
+            float turn = turns[index];
+            showing.Add(delta => view.Show(new EnemyState { Kind = kind, Action = EnemyAction.Roam, Health = 10, MaxHealth = 10 }, place, turn, 0, delta));
+        }
+
+        await Wait(0.8);
+
+        for (int index = 0; index < turns.Length; index++)
+        {
+            float far = MathF.Max(MathF.Max(2, gap * 0.62f), tall * 1.35f) + 1;
+            camera.LookAtFromPosition(new Vector3((index - 1.5f) * gap, MathF.Max(tall * 0.62f, 0.9f), far), new Vector3((index - 1.5f) * gap, tall * 0.52f, 0), Vector3.Up);
+            await Wait(0.2);
+            await Shoot($"{name}_near{index}");
+        }
+
+        camera.Fov = 60;
+        camera.LookAtFromPosition(new Vector3(0, 2.4f, 12), new Vector3(0, 1.2f, 0), Vector3.Up);
+        await Wait(0.2);
+        await Shoot($"{name}_far");
+        showing.Clear();
+        stage.QueueFree();
+    }
+
+    // How wide a monster is with everything it does, so that none covers the next one.
+    private float Room(EnemyKind kind)
+        => kind switch
+        {
+            EnemyKind.Darter => 2.2f,
+            EnemyKind.Brood => 3.2f,
+            EnemyKind.Longjaw => 3.6f,
+            EnemyKind.Toller => 3.2f,
+            EnemyKind.Magpie => 5,
+            EnemyKind.Sack => 2.8f,
+            _ => 1.5f
+        };
+
+    private async Task ShowPack()
     {
         Node3D stage = new();
         main.AddChild(stage);
@@ -495,46 +960,116 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Shoot("monsters_back");
         showing.Clear();
         stage.QueueFree();
-        (Node3D backdrop, Camera3D _) = Backdrop();
+    }
 
-        foreach (EnemyKind kind in new[] { EnemyKind.Lancer, EnemyKind.Regent })
+    // The film strips of one monster: walking, struck, falling and each of its attacks.
+    private async Task ShowDeeds(Node3D backdrop, EnemyKind kind)
+    {
+        EnemyDefinition foe = main.Content.Enemies[kind];
+        string name = $"monsters_{kind.ToString().ToLowerInvariant()}";
+        float gap = Room(kind);
+
+        await ShowStrip(backdrop, $"{name}_walk", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
         {
-            EnemyDefinition foe = main.Content.Enemies[kind];
-            string name = $"monsters_{kind.ToString().ToLowerInvariant()}";
+            Vector3 step = Heading.Forward(yaw) * foe.Speed * SimTime.Delta;
 
-            await ShowStrip(backdrop, $"{name}_walk", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
+            for (int index = 60 + (int)(share * 60); index >= 0; index--)
             {
-                Vector3 step = Heading.Forward(yaw) * foe.Speed * SimTime.Delta;
-
-                for (int index = 60 + (int)(share * 60); index >= 0; index--)
-                {
-                    view.Show(new EnemyState { Kind = kind, Action = EnemyAction.Roam }, place - (step * index), yaw, 0, SimTime.Delta);
-                }
-            });
-
-            await ShowStrip(backdrop, $"{name}_struck", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
-            {
-                for (int tick = -12; tick <= (int)(share * 47); tick++)
-                {
-                    view.Show(new EnemyState { Kind = kind, Action = tick < 0 ? EnemyAction.Roam : EnemyAction.Stagger, ActionEnd = 48 }, place, yaw, tick, SimTime.Delta);
-                }
-            });
-
-            for (int index = 0; index < foe.Attacks.Count; index++)
-            {
-                EnemyAttackDefinition attack = foe.Attacks[index];
-                int place = index;
-
-                await ShowStrip(backdrop, $"{name}_{attack.Name.ToLowerInvariant()}", () => main.Views.Enemy(kind), (view, spot, yaw, share) =>
-                {
-                    for (int tick = 0; tick <= (int)(share * (attack.Duration - 1)); tick++)
-                    {
-                        (EnemyAction action, int start, int end) = tick < attack.Windup ? (EnemyAction.Windup, 0, attack.Windup) : tick < attack.Windup + attack.Strike ? (EnemyAction.Strike, attack.Windup, attack.Windup + attack.Strike) : (EnemyAction.Recover, attack.Windup + attack.Strike, attack.Duration);
-                        view.Show(new EnemyState { Kind = kind, Action = action, Attack = place, ActionStart = start, ActionEnd = end }, spot, yaw, tick, SimTime.Delta);
-                    }
-                });
+                view.Show(new EnemyState { Kind = kind, Action = EnemyAction.Roam }, place - (step * index), yaw, 0, SimTime.Delta);
             }
+        }, gap);
+
+        await ShowStrip(backdrop, $"{name}_struck", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
+        {
+            for (int tick = -12; tick <= (int)(share * 47); tick++)
+            {
+                view.Show(new EnemyState { Kind = kind, Action = tick < 0 ? EnemyAction.Roam : EnemyAction.Stagger, ActionEnd = 48 }, place, yaw, tick, SimTime.Delta);
+            }
+        }, gap);
+
+        int fall = foe.FallTicks > 0 ? foe.FallTicks : 44;
+
+        await ShowStrip(backdrop, $"{name}_falling", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
+        {
+            for (int tick = -12; tick <= (int)(share * (fall - 1)); tick++)
+            {
+                view.Show(new EnemyState { Kind = kind, Action = tick < 0 ? EnemyAction.Roam : EnemyAction.Dying, ActionEnd = fall }, place, yaw, tick, SimTime.Delta);
+            }
+        }, gap);
+
+        if (foe.Parry > 0)
+        {
+            await ShowStrip(backdrop, $"{name}_parry", () => main.Views.Enemy(kind), (view, place, yaw, share) =>
+            {
+                for (int tick = -12; tick <= (int)(share * 24); tick++)
+                {
+                    if (tick == 0)
+                    {
+                        view.Ward();
+                    }
+
+                    view.Show(new EnemyState { Kind = kind, Action = EnemyAction.Roam }, place, yaw, tick, SimTime.Delta);
+                }
+            });
         }
+
+        for (int index = 0; index < foe.Attacks.Count; index++)
+        {
+            EnemyAttackDefinition attack = foe.Attacks[index];
+            int place = index;
+
+            await ShowStrip(backdrop, $"{name}_{attack.Name.ToLowerInvariant().Replace(' ', '_')}", () => main.Views.Enemy(kind), (view, spot, yaw, share) =>
+            {
+                for (int tick = 0; tick <= (int)(share * (attack.Duration - 1)); tick++)
+                {
+                    (EnemyAction action, int start, int end) = tick < attack.Windup ? (EnemyAction.Windup, 0, attack.Windup) : tick < attack.Windup + attack.Strike ? (EnemyAction.Strike, attack.Windup, attack.Windup + attack.Strike) : (EnemyAction.Recover, attack.Windup + attack.Strike, attack.Duration);
+                    float height = attack.Style == EnemyAttackStyle.Leap && action == EnemyAction.Strike ? attack.Flight(tick - start).Height : 0;
+                    view.Show(new EnemyState { Kind = kind, Action = action, Attack = place, ActionStart = start, ActionEnd = end }, spot + new Vector3(0, height, 0), yaw, tick, SimTime.Delta);
+                }
+            }, gap);
+        }
+    }
+
+    // Those of the story who take up a weapon, standing side by side, from the front, the side and behind.
+    private async Task ShowFighters(Node3D backdrop)
+    {
+        if (Skips("monsters_people"))
+        {
+            return;
+        }
+
+        Node3D row = new();
+        backdrop.AddChild(row);
+        EnemyKind[] kinds = [EnemyKind.Cas, EnemyKind.Vell, EnemyKind.Outsider, EnemyKind.Tipper];
+
+        for (int index = 0; index < kinds.Length * 3; index++)
+        {
+            EnemyKind kind = kinds[index % kinds.Length];
+            EnemyView view = main.Views.Enemy(kind);
+            row.AddChild(view);
+            Vector3 place = new((index % kinds.Length * 1.5f) + (index / kinds.Length * 6.4f) - 8.7f, 0, 0);
+            float yaw = index / kinds.Length * MathF.PI * 0.5f;
+            showing.Add(delta => view.Show(new EnemyState { Kind = kind, Action = EnemyAction.Roam }, place, yaw, 0, delta));
+        }
+
+        Camera3D camera = GetViewport().GetCamera3D();
+        Camera3D.ProjectionType projection = camera.Projection;
+        Transform3D stand = camera.GlobalTransform;
+        float fov = camera.Fov;
+        camera.Projection = Camera3D.ProjectionType.Perspective;
+        camera.Fov = 24;
+        camera.LookAtFromPosition(new Vector3(0, 1.5f, 25), new Vector3(0, 1.05f, 0), Vector3.Up);
+        await Wait(0.8);
+        await Shoot("monsters_people");
+        camera.LookAtFromPosition(new Vector3(-6.4f, 1.6f, 9), new Vector3(-6.4f, 1, 0), Vector3.Up);
+        await Wait(0.2);
+        await Shoot("monsters_people_near");
+        showing.Clear();
+        camera.Projection = projection;
+        camera.Fov = fov;
+        camera.GlobalTransform = stand;
+        backdrop.RemoveChild(row);
+        row.QueueFree();
     }
 
     // The title screen and each of its pages, with a match hosted beside it so that the list of matches has something in it.
@@ -556,6 +1091,16 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                 await Dress(menu);
             }
         }
+
+        // The pack belongs to the story, but needs nothing of it to be looked at.
+        HeroRecord hero = new Shortcut().To(StoryBeat.End, WeaponId.Pole).Hero;
+        PackScreen pack = new(new UiKit(), main.Content);
+        CanvasLayer above = new() { Layer = 5 };
+        above.AddChild(pack);
+        main.AddChild(above);
+        pack.Open(new PlayerState { Kit = hero.Kit, Weapon = hero.Weapon, Charms = (int)hero.FirstCharm | ((int)hero.SecondCharm << 8), Dress = ActionSim.Dress.TravelingCoat, Skill = SkillId.Riposte, Energy = hero.Energy, Bread = hero.Bread, Jam = hero.Jam }, true);
+        await Wait(0.4);
+        await Shoot("menu_pack");
     }
 
     // A few choices made on the page of the hero the way a player makes them. The scenario runs on the player's own settings, so their hero is put back afterwards.
@@ -633,6 +1178,47 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         }
 
         GD.Print(main.Game is { } game ? $"Match: phase {game.World.Match.Phase}, round {game.World.Match.Round}, ping {game.Client.Stats.Ping:0} ms, corrections {game.Client.Prediction?.Corrections} over {game.Client.Prediction?.Drift:0.0} m" : "The match closed early.");
+    }
+
+    // One monster, the Magpie unless another is named, against a hero who has nothing but a blade and a block, with a picture every second.
+    private async Task PlayDuel()
+    {
+        EnemyDefinition foe = main.Content.Enemies[options.Foe ?? EnemyKind.Magpie];
+        BotInput bot = new(3) { IsPlain = true, IsIdle = true };
+        main.Host(options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, options.Port ?? 27983, (uint)(options.Seed ?? 11), bot);
+        await Wait(1.5);
+
+        main.Game?.Host?.Change(server =>
+        {
+            World world = server.World;
+            world.Clear();
+
+            // What is no foe ends no round, so it hangs in the lobby.
+            if (foe.IsFoe)
+            {
+                world.Match.Round = 1;
+                world.Match.Phase = MatchPhase.Fight;
+            }
+
+            Enemy enemy = world.SpawnEnemy(foe.Kind, world.Players[0].State.Position.LimitLength(8) + new Vector3(foe.IsRooted ? 3 : 0, 0, foe.IsRooted ? 0 : 7));
+
+            // The blade of the plaza does about three times the harm of the tools the story begins with.
+            enemy.State.MaxHealth *= foe.IsFoe ? 3 : 1;
+            enemy.State.Health = enemy.State.MaxHealth;
+        });
+        await Wait(0.4);
+        bot.IsIdle = false;
+
+        int seconds = options.Seconds ?? 45;
+        string name = foe.Kind.ToString().ToLowerInvariant();
+
+        for (int shot = 0; shot < seconds && main.Game?.World.Match.Phase is MatchPhase.Lobby or MatchPhase.Fight; shot++)
+        {
+            await Wait(1);
+            await Shoot($"duel_{name}_{shot:00}");
+        }
+
+        GD.Print(main.Game?.World.Self is { } self ? $"Duel: phase {main.Game.World.Match.Phase}, health {self.Health}, falls {self.Falls}" : "The duel closed early.");
     }
 
     // Every spell and both forms, shown at the training post of the lobby.
@@ -715,6 +1301,56 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         GD.Print(main.Game is { } game ? $"Joined: status {game.Client.Status}, phase {game.World.Match.Phase}, players {game.World.Scores.Count}, ping {game.Client.Stats.Ping:0} ms" : $"Could not join: the game is back at the menu.");
     }
 
+    // The story from one of its parts on, with a picture every few seconds and one more of every conversation, every shot of the camera and every new part.
+    private async Task PlayStory()
+    {
+        StoryInput player = new(main.Content, options.Tool ?? WeaponId.Knife, SkillId.Roll);
+        Shortcut shortcut = new();
+        int port = options.Port ?? 27985;
+        main.Tell(shortcut.To(options.Beat ?? StoryBeat.BreadRound, options.Tool ?? WeaponId.Knife), null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, player);
+        (string Name, WeaponId Tool, SkillId Skill)[] friends = [("Ben", WeaponId.Pole, SkillId.Riposte), ("Cyd", WeaponId.Mallet, SkillId.SpringUp)];
+        await Wait(1);
+
+        for (int index = 0; index < Math.Clamp(options.Bots ?? 0, 0, 2); index++)
+        {
+            StoryInput input = new(main.Content, friends[index].Tool, friends[index].Skill);
+            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), friends[index].Name, main.Wardrobe.Shuffle(new Random(index + 30)), null, shortcut.To(options.Beat ?? StoryBeat.BreadRound, friends[index].Tool).Hero), input);
+            input.Client = guest;
+            guests.Add(guest);
+        }
+
+        int seconds = options.Seconds ?? 60;
+        double pause = Math.Max(2, seconds / 24.0);
+        Rid screen = main.GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(screen, true);
+        double sincePicture = 0;
+        int shot = 0;
+        string last = "";
+
+        for (double time = 0; time < seconds && main.Game is { } game; time += 0.25)
+        {
+            await Wait(0.25);
+            sincePicture += 0.25;
+
+            if (game.World is not { Story: { } story, Self: { } self })
+            {
+                continue;
+            }
+
+            string moment = story.Shot != ShotId.None ? $"{story.Beat}_shot_{story.Shot}" : self.Action == PlayerAction.Talk ? $"{story.Beat}_talk_{(TalkId)self.Param}" : $"{story.Beat}_{story.Objective}";
+
+            if (moment != last || sincePicture >= pause)
+            {
+                // A new conversation or shot is seen best a moment after it has begun.
+                await Wait(moment != last ? 0.6 : 0);
+                last = moment;
+                sincePicture = 0;
+                GD.Print($"{time:0} s: {moment}, {player.Aim}, at {self.Position:0.0}, {Performance.GetMonitor(Performance.Monitor.TimeFps)} pictures a second, {RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen):0.0} ms to draw, {RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen):0.0} ms to order, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms to think, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} calls");
+                await Shoot($"story_{shot++:000}_{moment}");
+            }
+        }
+    }
+
     private void Invite(string name, Appearance look, int port, int seed)
     {
         BotInput bot = new(seed);
@@ -723,11 +1359,20 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         guests.Add(guest);
     }
 
+    private bool Skips(string name)
+        => options.Only is { } only && !name.Contains(only, StringComparison.Ordinal);
+
     private async Task Wait(double seconds)
         => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
 
     private async Task Shoot(string name)
     {
+        // Without a display there is nothing to see, but what the game costs besides can be measured.
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
         await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
         string path = $"{options.Out}/{name}.png";
         Error result = GetViewport().GetTexture().GetImage().SavePng(path);

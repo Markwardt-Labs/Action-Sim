@@ -49,6 +49,26 @@ internal sealed class ProjectileBook
             Lifetime = 300,
             IsReflectable = true,
             Hit = new() { Start = 0, End = 0, Radius = 0.6f, Power = 13, Push = 6, Stun = 20 }
+        },
+
+        // Its blow counts as a finisher, so that a bell reels from its own sound when a block sends it back.
+        new()
+        {
+            Kind = ProjectileKind.TollRing,
+            Speed = 9,
+            TurnRate = 0.9f,
+            Lifetime = 220,
+            IsReflectable = true,
+            Hit = new() { Start = 0, End = 0, Radius = 0.65f, Power = 9, Push = 5, Stun = 22, Flags = HitFlags.Finisher }
+        },
+        new()
+        {
+            Kind = ProjectileKind.GlitterScrap,
+            Speed = 12,
+            TurnRate = 0.25f,
+            Lifetime = 110,
+            IsReflectable = true,
+            Hit = new() { Start = 0, End = 0, Radius = 0.4f, Power = 6, Push = 3, Stun = 16 }
         }
     ];
 

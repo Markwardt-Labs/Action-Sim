@@ -6,6 +6,7 @@ internal sealed class CombatResolver(World world)
     private readonly float juggleLift = 3;
     private readonly float revengeLimit = 10;
     private readonly int revengeSafeTicks = 50;
+    private readonly int braceTicks = SimTime.Ticks(5);
     private readonly int riseTicks = 30;
     private readonly int recoilTicks = 44;
     private readonly int alertTicks = SimTime.Ticks(8);
@@ -73,12 +74,13 @@ internal sealed class CombatResolver(World world)
         bool isMagic = flags.HasFlag(HitFlags.Magic);
         bool isHelpless = state.Action is EnemyAction.Stagger or EnemyAction.Launched or EnemyAction.Down;
         Vector3 toward = Heading.Toward(state.Position, from, Heading.Forward(state.Yaw));
+        bool isParried = definition.Parry > 0 && state.Action == EnemyAction.Roam && !isMagic && !isReaction && Heading.Forward(state.Yaw).Dot(toward) > frontArc && world.Random.NextSingle() < definition.Parry;
         bool isDeflected = definition.FrontArmor < 1 && !enemy.IsToppled && !isHelpless && !isMagic && !isReaction && Heading.Forward(state.Yaw).Dot(toward) > frontArc;
         float scale = !isDeflected ? 1 : isFinisher ? (definition.FrontArmor + 1) * 0.5f : definition.FrontArmor;
-        int damage = power > 0 ? Math.Max(1, (int)MathF.Round(power * scale)) : 0;
+        int damage = power > 0 && !isParried ? Math.Max(1, (int)MathF.Round(power * scale)) : 0;
 
         // A boss only falls to a finisher, to magic or to a reaction, and the training post never falls.
-        if ((definition.Weight == EnemyWeight.Boss && !(isFinisher || isMagic || isReaction)) || !definition.IsFoe)
+        if ((definition.Weight == EnemyWeight.Boss && !(isFinisher || isMagic || isReaction)) || !definition.IsFoe || definition.IsUnbeatable)
         {
             damage = Math.Min(damage, state.Health - 1);
         }
@@ -95,13 +97,13 @@ internal sealed class CombatResolver(World world)
             Credit(attacker, damage, flags);
         }
 
-        world.Emit(isDeflected ? GameEventKind.Deflected : GameEventKind.Hit, attacker?.Id ?? 0, enemy.Id, damage, (int)flags, contact);
+        world.Emit(isDeflected || isParried ? GameEventKind.Deflected : GameEventKind.Hit, attacker?.Id ?? 0, enemy.Id, damage, (int)flags, contact);
 
         if (state.Health <= 0)
         {
             Fell(enemy, attacker);
         }
-        else
+        else if (!isParried)
         {
             Shake(enemy, hit, -toward, isHelpless, isDeflected);
         }
@@ -140,7 +142,7 @@ internal sealed class CombatResolver(World world)
         Player? rival = world.FindPlayer(source);
         HitFlags flags = hit.Flags;
         bool isBlockable = !flags.HasFlag(HitFlags.Unblockable);
-        power *= rival is null ? 1 : Tuning.RivalHarm;
+        power *= world.Story is { IsHarmless: true } ? 0 : rival is null ? 1 : Tuning.RivalHarm;
 
         if (isBlockable && world.Fields.DomeOf(player.Id) is { } dome)
         {
@@ -152,7 +154,7 @@ internal sealed class CombatResolver(World world)
         Vector3 toward = Heading.Toward(state.Position, from, Heading.Forward(state.Yaw));
         int time = world.Tick - state.ActionStart;
 
-        if (isBlockable && state.Action == PlayerAction.Guard && time >= Tuning.GuardStart && time < Tuning.GuardEnd && Heading.Forward(state.Yaw).Dot(toward) > guardArc)
+        if (isBlockable && state.Action == PlayerAction.Guard && time >= Tuning.GuardStart && time < GuardEnd(state) && Heading.Forward(state.Yaw).Dot(toward) > guardArc)
         {
             state.GuardedTick = world.Tick;
             state.Velocity = -toward * 2.5f;
@@ -161,7 +163,7 @@ internal sealed class CombatResolver(World world)
             return StrikeOutcome.Guarded;
         }
 
-        int damage = Math.Min(state.Health, power > 0 ? Math.Max(1, (int)MathF.Round(power * world.Content.Forms[state.Form].HarmScale)) : 0);
+        int damage = Math.Min(state.Health, power > 0 ? Math.Max(1, (int)MathF.Round(power * world.Content.Forms[state.Form].HarmScale * (state.Wears(CharmId.GlassChip) ? Tuning.ChipHarm : 1))) : 0);
         state.Health -= damage;
         state.HurtBy = source;
         world.Emit(GameEventKind.Hit, source, player.Id, damage, (int)flags, contact);
@@ -177,7 +179,7 @@ internal sealed class CombatResolver(World world)
             return StrikeOutcome.Landed;
         }
 
-        if (hit.Stun <= 0)
+        if (hit.Stun <= 0 || (IsBraced(state) && (flags & (HitFlags.Tumble | HitFlags.Launch | HitFlags.Slam)) == 0))
         {
             return StrikeOutcome.Landed;
         }
@@ -225,7 +227,7 @@ internal sealed class CombatResolver(World world)
         state.Param = 1;
         state.ActionStart = world.Tick;
         state.ActionEnd = world.Tick + riseTicks;
-        state.Health = Tuning.MaxHealth;
+        state.Health = state.MaxHealth;
         state.Magic = Tuning.MaxMagic;
         state.MagicChargeEnd = 0;
         state.RespawnAt = 0;
@@ -244,6 +246,16 @@ internal sealed class CombatResolver(World world)
         state.ActionStart = world.Tick;
         state.ActionEnd = world.Tick + (enemy.Definition.Weight == EnemyWeight.Boss ? recoilTicks / 2 : recoilTicks);
         enemy.Velocity = away * (enemy.Definition.Weight >= EnemyWeight.Heavy ? 1.5f : 4);
+    }
+
+    private int GuardEnd(PlayerState state)
+        => world.Content.Weapons[state.Weapon].GuardEnd + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
+
+    // Small blows do not stop a blow that is being held back, nor the one it is let go as.
+    private bool IsBraced(PlayerState state)
+    {
+        WeaponDefinition weapon = world.Content.Weapons[state.Weapon];
+        return state.Action == PlayerAction.Charge || (state.Action == PlayerAction.Move && state.Param != 0 && ((MoveId)state.Param == weapon.ChargeHalf || (MoveId)state.Param == weapon.ChargeFull));
     }
 
     private void Credit(Player attacker, int damage, HitFlags flags)
@@ -268,7 +280,7 @@ internal sealed class CombatResolver(World world)
 
         int time = world.Tick - state.ActionStart;
         int start = state.ActionStart;
-        float scale = world.Content.Forms[state.Form].PowerScale;
+        float scale = world.Content.Forms[state.Form].PowerScale * (state.Wears(CharmId.BentNail) ? Tuning.NailPower : 1);
 
         for (int index = 0; index < move.Hits.Count; index++)
         {
@@ -287,6 +299,8 @@ internal sealed class CombatResolver(World world)
                 continue;
             }
 
+            world.Story?.Strike(player, move, start, index, middle, hit.Radius);
+
             foreach (Enemy enemy in world.Enemies)
             {
                 if (Touches(middle, hit.Radius, enemy.State.Position, enemy.Definition.Radius, enemy.Definition.Height, out Vector3 contact)
@@ -300,7 +314,7 @@ internal sealed class CombatResolver(World world)
 
             foreach (Player rival in world.Players)
             {
-                if (rival == player
+                if (!world.AreRivals(player, rival)
                     || !rival.State.IsAlive
                     || !Touches(middle, hit.Radius, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
                     || !player.Hits.Mark(start, index, rival.Id))
@@ -389,22 +403,38 @@ internal sealed class CombatResolver(World world)
         {
             enemy.Revenge += !wasHelpless ? 0 : flags.HasFlag(HitFlags.Magic) ? 0.5f : 1;
 
-            if (enemy.Revenge >= revengeLimit)
+            if (enemy.Revenge >= (definition.Poise > 0 ? definition.Poise : revengeLimit))
             {
                 enemy.Revenge = 0;
+                enemy.BracedUntil = definition.Poise > 0 ? world.Tick + braceTicks : 0;
                 enemy.SafeUntil = world.Tick + revengeSafeTicks;
                 enemy.Velocity = Vector3.Zero;
                 enemy.NextThink = world.Tick + 30;
                 state.Action = EnemyAction.Roam;
                 state.ActionStart = world.Tick;
                 state.ActionEnd = world.Tick;
-                world.SpawnZone(ZoneKind.RevengeBurst, Heading.Flat(state.Position), enemy.Id, true);
+                world.SpawnZone(definition.Revenge, world.Foot(state.Position), enemy.Id, true);
                 world.Emit(GameEventKind.Revenge, enemy.Id, position: enemy.Center);
                 return;
             }
         }
 
-        bool yields = definition.Weight != EnemyWeight.Heavy || isFinisher || isReaction || enemy.IsToppled || wasHelpless;
+        // A heavy one with poise shakes itself free when it is struck too often in a row, or a quick weapon could hold it helpless until it falls.
+        if (definition.Weight == EnemyWeight.Heavy && definition.Poise > 0 && wasHelpless && !enemy.IsToppled && ++enemy.Revenge >= definition.Poise)
+        {
+            enemy.Revenge = 0;
+            enemy.BracedUntil = world.Tick + braceTicks;
+            enemy.Velocity = Vector3.Zero;
+            enemy.NextThink = world.Tick + riseTicks;
+            state.Action = EnemyAction.Roam;
+            state.ActionStart = world.Tick;
+            state.ActionEnd = world.Tick;
+            world.Emit(GameEventKind.Revenge, enemy.Id, position: enemy.Center);
+            return;
+        }
+
+        bool isBraced = world.Tick < enemy.BracedUntil && !isReaction;
+        bool yields = !isBraced && (definition.Weight != EnemyWeight.Heavy || isFinisher || isReaction || enemy.IsToppled || wasHelpless);
 
         if (!yields || (isArmored && !isReaction) || (isDeflected && !isFinisher) || hit.Stun <= 0)
         {
@@ -453,11 +483,17 @@ internal sealed class CombatResolver(World world)
     {
         EnemyDefinition definition = enemy.Definition;
         bool isBoss = definition.Weight == EnemyWeight.Boss;
-        End(enemy, isBoss ? 170 : 44);
+        End(enemy, definition.FallTicks > 0 ? definition.FallTicks : isBoss ? 170 : 44);
         Reward(enemy, attacker);
         Drop(OrbKind.Health, definition.HealthOrbs, enemy.Center);
-        Drop(OrbKind.Magic, definition.MagicOrbs, enemy.Center);
-        Drop(OrbKind.Surge, definition.SurgeOrbs, enemy.Center);
+
+        // In the story nobody knows any magic or takes a form.
+        if (world.Story is null)
+        {
+            Drop(OrbKind.Magic, definition.MagicOrbs, enemy.Center);
+            Drop(OrbKind.Surge, definition.SurgeOrbs, enemy.Center);
+        }
+
         world.Emit(GameEventKind.Defeated, attacker?.Id ?? 0, enemy.Id, definition.Score, (int)definition.Kind, enemy.Center);
 
         if (!isBoss)
@@ -532,7 +568,7 @@ internal sealed class CombatResolver(World world)
         state.Param = 0;
         state.ActionStart = world.Tick;
         state.ActionEnd = world.Tick;
-        state.RespawnAt = world.Tick + Tuning.RespawnTicks;
+        state.RespawnAt = world.Story is null ? world.Tick + Tuning.RespawnTicks : 0;
         state.Falls++;
         state.Form = FormId.Base;
         state.FormEnd = 0;
@@ -550,7 +586,7 @@ internal sealed class CombatResolver(World world)
             rival.State.Score += Tuning.KnockoutScore;
         }
 
-        foreach (OrbKind kind in Enum.GetValues<OrbKind>())
+        foreach (OrbKind kind in world.Story is null ? Enum.GetValues<OrbKind>() : [])
         {
             Drop(kind, Tuning.KnockoutOrbs, state.Center);
         }

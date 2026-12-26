@@ -1,6 +1,6 @@
 # Interface
 
-`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
+`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match, `StoryHud` those over the story, and `PackScreen` is the hero's bag; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
 
 ## From buttons to input
 
@@ -24,10 +24,18 @@ Every `HudPanel` covers the screen, ignores the mouse and redraws itself each fr
 
 What is drawn over the world is projected through the camera each frame and left out when it lies behind it or beside the picture: a golden mark on the locked target, a faint white one on the target the motor picked by itself, and the health of rivals above their heads. The banner reads the round and the phase from the match state of every snapshot and times its announcements from the moment it sees the phase change, so it needs no event and a player who joins in the middle is told the round at once. The feed is given its lines by `EventDirector` as events arrive.
 
+## Over the story
+
+The panels of `StoryHud` read the same context and `StoryState`. They show one thing each: the task and the way to it, what can be done with what the hero stands before, a talk, a call in passing, a lesson, a thing just found, the friends. The gauges, the command menu and the scores stay away as long as the story has no use for them, so that the first morning is a town and not a dashboard.
+
+A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike.
+
+`PackScreen` changes nothing by itself: it asks the host with a `RequestKind` and shows what the next snapshot says.
+
 ## Menus
 
-`MenuScreen` is the title screen with a page each for hosting, joining, the hero, the controls and the settings; the hero stands beside it on the plaza.
+`MenuScreen` is the title screen with a page each for the journeys, joining a friend's story, battle mode with its hosting and joining, the hero, the controls and the settings; the hero stands beside it on the plaza.
 
-The hero's page is a column of `LookPicker`s, one for every choice of the look: a line of names to step through, or a row of colors to pick from, changed with left and right while the line has the focus or by a click. Under the hair and under the outfit stands a line for the color of each of their parts, so the page is rebuilt when either changes, and keeps the focus where it was. A choice goes into the settings at once, and the hero beside the page wears it as soon as it is built, a moment later, seen from close by, and from closer still while a line about its head has the focus. The page holds no look of its own: `Wardrobe` says what there is and what a choice does. The list of matches on the join page is a `LanBrowser`, asked of `IMatchmaker`, that only runs while that page is open. `PauseMenu` lies over a match without stopping it, since the match is everyone's; while it is open the controls give the host an empty input, so the hero stands still but can still be struck.
+The hero's page is a column of `LookPicker`s, one for every choice of the look: a line of names to step through, or a row of colors to pick from, changed with left and right while the line has the focus or by a click. Under the hair and under the outfit stands a line for the color of each of their parts, so the page is rebuilt when either changes, and keeps the focus where it was. A choice goes into the settings at once, and the hero beside the page wears it as soon as it is built, a moment later, seen from close by, and from closer still while a line about its head has the focus. The page holds no look of its own: `Wardrobe` says what there is and what a choice does. The lists of matches and of stories are a `LanBrowser`, asked of `IMatchmaker`, that only runs while such a page is open. `PauseMenu` lies over a match or the story without stopping it, since either is everyone's; while it is open the controls give the host an empty input, so the hero stands still but can still be struck.
 
 `SettingsStore` keeps name, look, port, last address, volumes, camera speed and tilt, and fullscreen in `user://settings.cfg`. The title screen changes them in memory as the player types or drags, and writes them when a slider is let go, a switch is flipped, a match is hosted or joined and when the screen closes. A volume is applied to its bus while the slider moves.

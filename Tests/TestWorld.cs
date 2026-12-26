@@ -9,11 +9,12 @@ internal sealed class TestWorld
     /// <summary>Makes a world.</summary>
     /// <param name="isQuiet">Whether the match is held still, so that nothing enters and nothing is restored on its own.</param>
     /// <param name="seed">The seed of everything left to chance.</param>
-    public TestWorld(bool isQuiet = true, uint seed = 7)
+    /// <param name="journey">How far the story has come, or null for a match.</param>
+    public TestWorld(bool isQuiet = true, uint seed = 7, JourneyRecord? journey = null)
     {
-        World = new World(Content, seed);
+        World = new World(Content, seed, journey);
 
-        if (isQuiet)
+        if (isQuiet && journey is null)
         {
             Run(30);
             World.Match.Phase = MatchPhase.Intro;

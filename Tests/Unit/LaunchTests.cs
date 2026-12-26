@@ -8,7 +8,7 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OptionsAreRead()
     {
-        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--look=01020304", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--join=10.0.0.5:4001", "-x"]);
+        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--look=01020304", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--only=_strip", "--join=10.0.0.5:4001", "-x"]);
         options.IsServer.ShouldBeTrue();
         options.IsHost.ShouldBeFalse();
         options.Port.ShouldBe(4000);
@@ -19,6 +19,7 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
         options.Bots.ShouldBe(3);
         options.Seconds.ShouldBe(20);
         options.Out.ShouldBe("/tmp/shots");
+        options.Only.ShouldBe("_strip");
         options.Join.ShouldBe("10.0.0.5:4001");
     }
 
@@ -34,11 +35,29 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
         options.Look.ShouldBeNull();
         options.Join.ShouldBeNull();
         options.Auto.ShouldBeNull();
+        options.Only.ShouldBeNull();
         options.Name.ShouldBe("a=b");
         options.Out.ShouldBe("user://shots");
         new LaunchOptions([]).IsHost.ShouldBeFalse();
         new LaunchOptions(["--look=who knows"]).Look.ShouldBe(Appearance.Plain);
         new LaunchOptions(["--look"]).Look.ShouldBe(Appearance.Plain);
+    }
+
+    /// <summary>A journey can be gone on with at once, and a scripted scenario told where to begin, with which tool and about which monster.</summary>
+    [Test]
+    public void TheStoryIsAskedFor()
+    {
+        LaunchOptions options = new(["--story=2", "--beat=magpie", "--tool=Mallet", "--foe=toller"]);
+        options.Story.ShouldBe(2);
+        options.Beat.ShouldBe(StoryBeat.Magpie);
+        options.Tool.ShouldBe(WeaponId.Mallet);
+        options.Foe.ShouldBe(EnemyKind.Toller);
+        new LaunchOptions(["--story"]).Story.ShouldBe(1);
+        LaunchOptions none = new(["--beat=nowhere", "--tool=99", "--foe=-1"]);
+        none.Story.ShouldBeNull();
+        none.Beat.ShouldBeNull();
+        none.Tool.ShouldBeNull();
+        none.Foe.ShouldBeNull();
     }
 
     /// <summary>An option given twice counts as given last.</summary>

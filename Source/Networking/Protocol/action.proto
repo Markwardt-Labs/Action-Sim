@@ -42,6 +42,8 @@ message JoinRequest {
   reserved 4;
   // What the player's hero looks like: one byte for each choice, in the order of LookPart.
   bytes look = 5;
+  // What the player's hero brings to the story, as HeroRecord writes it. A match ignores it.
+  bytes hero = 6;
 }
 
 message Challenge {
@@ -79,6 +81,8 @@ message ServerInfo {
   uint32 capacity = 4;
   // The round being played, or zero in the lobby.
   uint32 round = 5;
+  // The part of the story being told, counted from one, or zero for a match.
+  uint32 beat = 6;
 }
 
 // The inputs of consecutive ticks, repeated until a snapshot shows that the host has simulated them. Each column holds the
@@ -108,10 +112,17 @@ message ClientCommand {
   oneof body {
     // Starts the match out of the lobby, or returns to the lobby after a match. Only the leader is obeyed.
     StartMatch start = 2;
+    StoryRequest request = 3;
   }
 }
 
 message StartMatch {}
+
+// Something a player does in the story that is not part of the fight: an answer, a change of tool, charm or clothes.
+message StoryRequest {
+  uint32 kind = 1;
+  uint32 value = 2;
+}
 
 message Snapshot {
   uint32 tick = 1;

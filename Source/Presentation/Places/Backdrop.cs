@@ -1,0 +1,131 @@
+namespace Markwardt.ActionSim;
+
+/// <summary>What a match or the story happens in front of: the plaza under its sky, or the places of the story, each built beside the game before the picture comes back.</summary>
+/// <param name="kit">The shapes and materials.</param>
+/// <param name="views">Makes the places.</param>
+/// <param name="places">The plans of the places.</param>
+internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBook places) : Node3D
+{
+    private readonly Dictionary<SceneId, SceneView> scenes = [];
+    private readonly List<Node3D> plaza = [];
+    private StorySky? sky;
+    private SceneId shown;
+
+    /// <summary>Whether everything of the place that is shown is there.</summary>
+    public bool IsReady => sky is null ? plaza.Count > 0 : scenes.TryGetValue(shown, out SceneView? scene) && scene.IsReady;
+
+    /// <summary>The ground of the place that is shown, or null on the plaza, which is open to all sides.</summary>
+    public Ground? Ground => sky is null ? null : places.Ground(shown);
+
+    /// <summary>The room that is shown, or null in the open.</summary>
+    public Aabb? Room => sky is null ? null : places.Plan(shown)?.Room;
+
+    /// <summary>Shows the plaza.</summary>
+    public void ShowPlaza()
+    {
+        if (plaza.Count == 0)
+        {
+            Clear();
+            Part(Vector3.Zero, Vector4.Zero);
+            plaza.Add(new Atmosphere(kit));
+            plaza.Add(new ArenaView(kit));
+
+            foreach (Node3D part in plaza)
+            {
+                AddChild(part);
+            }
+        }
+    }
+
+    /// <summary>Shows the place the story is in.</summary>
+    /// <param name="story">How far the story is.</param>
+    /// <param name="tick">The tick that is shown, with its fraction.</param>
+    /// <param name="step">The seconds since the last frame.</param>
+    /// <param name="eye">Where the camera is.</param>
+    /// <param name="focus">What the camera is on, with how wide that is as the fourth number.</param>
+    public void Show(StoryState story, float tick, float step, Vector3 eye, Vector4 focus)
+    {
+        // Until the story has begun it is nowhere yet.
+        if (places.Plan(story.Scene) is null)
+        {
+            return;
+        }
+
+        if (sky is null)
+        {
+            Clear();
+            sky = views.Sky();
+            AddChild(sky);
+        }
+
+        shown = story.Scene;
+
+        foreach (SceneId ahead in Ahead(story))
+        {
+            Find(ahead);
+        }
+
+        // The town comes back again and again and takes the longest to build, so it is kept.
+        foreach (SceneId gone in scenes.Keys.Where(id => id != shown && id != SceneId.Town && !Ahead(story).Contains(id)).ToArray())
+        {
+            scenes[gone].QueueFree();
+            scenes.Remove(gone);
+        }
+
+        foreach ((SceneId id, SceneView view) in scenes)
+        {
+            view.Visible = id == shown;
+        }
+
+        sky.Show(story, step, eye);
+        SceneView scene = Find(shown);
+        scene.Show(story, tick, step, eye);
+        Part(eye, focus);
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree()
+        => Part(Vector3.Zero, Vector4.Zero);
+
+    // Whatever stands between the camera and what it is on parts, so that nothing hides it. All shaders of places and pieces ask for the same two numbers.
+    private void Part(Vector3 eye, Vector4 focus)
+    {
+        RenderingServer.GlobalShaderParameterSet("eye_place", eye);
+        RenderingServer.GlobalShaderParameterSet("eye_goal", focus);
+    }
+
+    // The places the party may go to next, which are built while it is still where it is.
+    private IReadOnlyList<SceneId> Ahead(StoryState story)
+        => story.Beat switch
+        {
+            StoryBeat.Defeat or StoryBeat.Halt => [SceneId.FoldedPlanks, SceneId.DryMere, SceneId.LongRise],
+            StoryBeat.FoldedPlanks or StoryBeat.DryMere or StoryBeat.LongRise => [SceneId.Town],
+            StoryBeat.Magpie or StoryBeat.Departure => [SceneId.Train],
+            _ => []
+        };
+
+    private SceneView Find(SceneId id)
+    {
+        if (!scenes.TryGetValue(id, out SceneView? scene))
+        {
+            scene = views.Scene(places.Plan(id)!);
+            scenes.Add(id, scene);
+            AddChild(scene);
+        }
+
+        return scene;
+    }
+
+    private void Clear()
+    {
+        foreach (Node3D part in plaza.Concat(scenes.Values))
+        {
+            part.QueueFree();
+        }
+
+        sky?.QueueFree();
+        sky = null;
+        plaza.Clear();
+        scenes.Clear();
+    }
+}

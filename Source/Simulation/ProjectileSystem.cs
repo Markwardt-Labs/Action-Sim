@@ -71,7 +71,7 @@ internal sealed class ProjectileSystem(World world)
         state.Velocity = velocity;
         state.Position = position;
 
-        if (position.Y < 0.05f || Heading.Flat(position).Length() > Tuning.ArenaRadius + 3)
+        if (world.Ground.Holds(position, 0.05f) || (world.Ground.Radius > 0 && Heading.Flat(position).Length() > world.Ground.Radius + 3))
         {
             projectile.IsSpent = true;
             return;
@@ -105,6 +105,7 @@ internal sealed class ProjectileSystem(World world)
 
             if (!victim.IsAlive
                 || player.Id == state.Owner
+                || (!state.IsHostile && !world.AreRivals(world.FindPlayer(state.Owner), player))
                 || projectile.Struck.Contains(player.Id)
                 || !world.Combat.Touches(state.Position, hit.Radius, victim.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact))
             {

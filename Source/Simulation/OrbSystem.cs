@@ -78,7 +78,7 @@ internal sealed class OrbSystem(World world)
         switch (orb.State.Kind)
         {
             case OrbKind.Health:
-                state.Health = Math.Min(Tuning.MaxHealth, state.Health + Tuning.HealthPerOrb);
+                state.Health = Math.Min(state.MaxHealth, state.Health + Tuning.HealthPerOrb);
                 break;
 
             case OrbKind.Magic when state.IsCharging:

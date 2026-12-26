@@ -58,5 +58,29 @@ internal enum GameEventKind
     Revenge,
 
     /// <summary>An item was used. The value is the command.</summary>
-    Used
+    Used,
+
+    /// <summary>Somebody fell into the water.</summary>
+    Splashed,
+
+    /// <summary>A fallen friend was helped up.</summary>
+    Raised,
+
+    /// <summary>A task of the story was done. The value is the objective.</summary>
+    Finished,
+
+    /// <summary>A player came by something to keep. The value is what, as a flag of <see cref="Kit"/>, or zero for food.</summary>
+    Found,
+
+    /// <summary>Somebody said something in passing. The value is the line, the flags say who.</summary>
+    Barked,
+
+    /// <summary>A prop was struck. The value is what is left of it.</summary>
+    Struck,
+
+    /// <summary>A sound of the story. The value is the sound.</summary>
+    Sounded,
+
+    /// <summary>A bout of tipping was won. The value is the points of the one who won it.</summary>
+    Scored
 }

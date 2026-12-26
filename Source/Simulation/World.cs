@@ -6,6 +6,9 @@ internal sealed class World
     /// <summary>The entity of the match itself.</summary>
     public static readonly int MatchId = 1;
 
+    /// <summary>The entity of the story, where one is told.</summary>
+    public static readonly int StoryId = 15;
+
     /// <summary>The entity of the first player. The others follow.</summary>
     public static readonly int FirstPlayerId = 2;
 
@@ -15,7 +18,8 @@ internal sealed class World
     /// <summary>Makes a world in its lobby.</summary>
     /// <param name="content">The game content.</param>
     /// <param name="seed">The seed of everything left to chance.</param>
-    public World(IGameContent content, uint seed = 1)
+    /// <param name="journey">How far the story has come, to tell it from there, or null for a match.</param>
+    public World(IGameContent content, uint seed = 1, JourneyRecord? journey = null)
     {
         Content = content;
         Random = new Random((int)seed);
@@ -28,6 +32,7 @@ internal sealed class World
         Fields = new ZoneSystem(this);
         Prizes = new OrbSystem(this);
         Scout = new ReactionScout(this);
+        Story = journey is null ? null : new StoryDirector(this, journey);
     }
 
     private readonly PlayerMotor motor;
@@ -78,6 +83,21 @@ internal sealed class World
     /// <summary>Offers reaction commands.</summary>
     public ReactionScout Scout { get; }
 
+    /// <summary>Tells the story, or null in a match.</summary>
+    public StoryDirector? Story { get; }
+
+    /// <summary>The most players there is room for.</summary>
+    public int Capacity => Story is null ? Tuning.MaxPlayers : Tuning.PartySize;
+
+    /// <summary>The place the fight is in. Everyone is always in the same one.</summary>
+    public SceneId Scene { get; private set; }
+
+    /// <summary>The ground of the place.</summary>
+    public Ground Ground => Content.Places.Ground(Scene);
+
+    /// <summary>The stretch of the place nobody can leave, counted from one, or zero.</summary>
+    public int Fence { get; private set; }
+
     /// <summary>The players.</summary>
     public IReadOnlyList<Player> Players => players;
 
@@ -93,16 +113,20 @@ internal sealed class World
     /// <summary>The orbs.</summary>
     public IReadOnlyList<Orb> Orbs => orbs;
 
+    /// <summary>Whether players strike each other.</summary>
+    public bool IsRivalry => Story?.State.IsRivalry ?? true;
+
     /// <summary>The players still standing.</summary>
     public IEnumerable<Player> Standing => players.Where(player => player.State.IsAlive);
 
     /// <summary>Adds a player.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
+    /// <param name="hero">What the player's hero brings to the story.</param>
     /// <returns>The player, or null when the match is full.</returns>
-    public Player? Add(string name, Appearance look)
+    public Player? Add(string name, Appearance look, HeroRecord? hero = null)
     {
-        int id = Enumerable.Range(FirstPlayerId, Tuning.MaxPlayers).FirstOrDefault(candidate => players.All(player => player.Id != candidate));
+        int id = Enumerable.Range(FirstPlayerId, Capacity).FirstOrDefault(candidate => players.All(player => player.Id != candidate));
 
         if (id == 0)
         {
@@ -122,6 +146,7 @@ internal sealed class World
             Match.Leader = id;
         }
 
+        Story?.Admit(player, hero ?? new HeroRecord());
         Emit(GameEventKind.Joined, id, text: name);
         return player;
     }
@@ -148,7 +173,16 @@ internal sealed class World
     public void Step()
     {
         Tick++;
-        Director.Step();
+
+        if (Story is null)
+        {
+            Director.Step();
+        }
+        else
+        {
+            Story.Step();
+        }
+
         Scout.Step();
 
         // Every motor is told of the bodies as the last tick left them, whichever player moves first: a client that predicts its player knows them no later than that either.
@@ -159,6 +193,7 @@ internal sealed class World
             motor.Step(player.State, player.Input, Tick, BodiesFor(player));
         }
 
+        Story?.Follow();
         Watcher.Step();
         Brain.Step();
         Shots.Step();
@@ -208,8 +243,14 @@ internal sealed class World
             entities[orb.Id] = new EntityRecord(EntityType.Orb, StateCodec<OrbState>.Write(orb.State));
         }
 
+        Story?.Capture(entities);
         return new WorldFrame(Tick, entities);
     }
+
+    /// <summary>Takes a number for a new entity.</summary>
+    /// <returns>A number that no other entity has had.</returns>
+    public int NewId()
+        => nextId++;
 
     /// <summary>Notes that something happened, for every player to be told.</summary>
     /// <param name="kind">What happened.</param>
@@ -261,20 +302,30 @@ internal sealed class World
     public Enemy SpawnEnemy(EnemyKind kind, Vector3 position)
     {
         EnemyDefinition definition = Content.Enemies[kind];
-        Enemy enemy = new(nextId++, definition) { Home = Heading.Flat(position), NextThink = Tick + definition.SpawnTicks + Random.Next(10, 50), StrafeSign = Random.Next(2) == 0 ? 1 : -1 };
+        Enemy enemy = new(nextId++, definition) { Home = Heading.Flat(position), Haunt = Heading.Flat(position), NextThink = Tick + definition.SpawnTicks + Random.Next(10, 50), StrafeSign = Random.Next(2) == 0 ? 1 : -1 };
         float scale = 1 + ((definition.Weight == EnemyWeight.Boss ? 0.6f : 0.3f) * Math.Max(players.Count - 1, 0));
         EnemyState state = enemy.State;
         state.MaxHealth = (int)MathF.Round(definition.Health * (definition.IsFoe ? scale : 1));
         state.Health = state.MaxHealth;
-        state.Position = position with { Y = definition.Hover };
-        state.Yaw = Heading.Of(-position);
+        enemies.Add(enemy);
+        Place(enemy, position);
+        return enemy;
+    }
+
+    /// <summary>Lets an enemy appear somewhere, a new one or one that was lost.</summary>
+    /// <param name="enemy">The enemy.</param>
+    /// <param name="position">Where.</param>
+    public void Place(Enemy enemy, Vector3 position)
+    {
+        EnemyState state = enemy.State;
+        enemy.Velocity = Vector3.Zero;
+        state.Position = Foot(position) + new Vector3(0, enemy.Definition.Hover, 0);
+        state.Yaw = Heading.Of(Story is not null && players.MinBy(player => Heading.FlatDistance(player.State.Position, position)) is { } near ? near.State.Position - position : -position);
         state.Action = EnemyAction.Spawn;
         state.ActionStart = Tick;
-        state.ActionEnd = Tick + definition.SpawnTicks;
+        state.ActionEnd = Tick + enemy.Definition.SpawnTicks;
         StateCodec<EnemyState>.Round(state);
-        enemies.Add(enemy);
-        Emit(GameEventKind.Spawned, enemy.Id, value: (int)kind, position: state.Position);
-        return enemy;
+        Emit(GameEventKind.Spawned, enemy.Id, value: (int)enemy.Definition.Kind, position: state.Position);
     }
 
     /// <summary>Lets projectiles fly in a fan.</summary>
@@ -335,13 +386,12 @@ internal sealed class World
     {
         float angle = Random.NextSingle() * MathF.Tau;
         Vector3 rest = Heading.Flat(origin) + (new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)) * (0.6f + (Random.NextSingle() * 1.6f)));
-        float edge = Tuning.ArenaRadius - 0.6f;
-        rest = rest.Length() > edge ? rest.Normalized() * edge : rest;
+        rest = Foot(Ground.Move(Foot(origin), rest with { Y = Foot(origin).Y }, 0.6f, 0.6f, 0.5f, true, Fence));
         Orb orb = new(nextId++);
         OrbState state = orb.State;
         state.Kind = kind;
         state.Origin = origin;
-        state.Position = rest with { Y = 0.45f };
+        state.Position = rest with { Y = rest.Y + 0.45f };
         state.StartTick = Tick;
         StateCodec<OrbState>.Round(state);
         orbs.Add(orb);
@@ -356,6 +406,40 @@ internal sealed class World
     /// <param name="orb">The orb.</param>
     public void Remove(Orb orb)
         => orbs.Remove(orb);
+
+    /// <summary>Tells whether the blows of one player land on another.</summary>
+    /// <param name="striker">Who strikes.</param>
+    /// <param name="victim">Who might be struck.</param>
+    /// <returns>Whether they do.</returns>
+    public bool AreRivals(Player? striker, Player victim)
+        => IsRivalry && striker != victim;
+
+    /// <summary>Takes everyone to another place.</summary>
+    /// <param name="scene">Which place.</param>
+    public void Go(SceneId scene)
+    {
+        Clear();
+        Scene = scene;
+        Enclose(0);
+    }
+
+    /// <summary>Raises or takes down the fence around a stretch of the place.</summary>
+    /// <param name="fence">The stretch, counted from one, or zero for none.</param>
+    public void Enclose(int fence)
+    {
+        Fence = fence;
+
+        foreach (Player player in players)
+        {
+            player.State.Fence = fence;
+        }
+    }
+
+    /// <summary>Finds the ground below a place.</summary>
+    /// <param name="position">The place.</param>
+    /// <returns>The nearest place on the ground below it, or as it was when there is no ground.</returns>
+    public Vector3 Foot(Vector3 position)
+        => Ground.Settle(position);
 
     /// <summary>Takes out every enemy, projectile, zone and orb.</summary>
     public void Clear()
@@ -439,20 +523,27 @@ internal sealed class World
         {
             EnemyState state = enemy.State;
             bool isThere = state.IsTargetable && Tick >= enemy.SafeUntil;
-            surveyed.Add(new BodyInfo(enemy.Id, BodyKind.Enemy, state.Position, enemy.Definition.Radius, enemy.Definition.Height, isThere, isThere, enemy.Velocity));
+            surveyed.Add(new BodyInfo(enemy.Id, BodyKind.Enemy, state.Position, enemy.Definition.Radius, enemy.Definition.Height, isThere, isThere, enemy.Velocity, Ground.Floor(state.Position, 0.5f)));
         }
 
         foreach (Player player in players)
         {
             bool isThere = player.State.IsAlive;
-            surveyed.Add(new BodyInfo(player.Id, BodyKind.Player, player.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, isThere, isThere, player.State.Velocity));
+            surveyed.Add(new BodyInfo(player.Id, BodyKind.Player, player.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, isThere && IsRivalry, isThere, player.State.Velocity, Ground.Floor(player.State.Position, 0.5f)));
         }
+
+        Story?.Survey(surveyed);
     }
 
     private void Sweep()
     {
         projectiles.RemoveAll(projectile => projectile.IsSpent);
         zones.RemoveAll(zone => Tick >= zone.State.EndTick);
+
+        if (Story is not null)
+        {
+            return;
+        }
 
         foreach (Player player in players)
         {

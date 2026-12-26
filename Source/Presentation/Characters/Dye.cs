@@ -73,5 +73,20 @@ internal enum Dye
     Brown,
 
     /// <summary>A light brown.</summary>
-    Tan
+    Tan,
+
+    /// <summary>A grayish green, as of old wool.</summary>
+    Moss,
+
+    /// <summary>A faded orange brown.</summary>
+    Rust,
+
+    /// <summary>A washed-out gray blue.</summary>
+    Mist,
+
+    /// <summary>The pale brown of linen nobody bleached.</summary>
+    Oat,
+
+    /// <summary>A dull yellow, as of waxed cloth.</summary>
+    Ochre
 }

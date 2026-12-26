@@ -257,6 +257,146 @@ internal sealed class Tailor(Fitting fit, Anatomy anatomy)
         return fit.Sculpt.Wrap(new Shell(strap, 0, 1, 2, around, paint) { Thickness = 0.006f }).Light((_, along, _) => (0.15f * Bell((along - 0.6f) / 0.3f)) - (0.4f * Bell(along / 0.12f)) - (0.4f * Bell((along - 1) / 0.12f)));
     }
 
+    /// <summary>Lays a flat strap onto the trunk that runs over places of its own: a sling, the loop of an apron, a border sewn on aslant.</summary>
+    /// <param name="paint">Its paint.</param>
+    /// <param name="way">The places it runs over in order: where around the trunk and how high each is.</param>
+    /// <param name="width">How wide it is.</param>
+    /// <param name="ease">How far it stands off what is worn beneath it.</param>
+    /// <returns>Its sheet, on which places along run from zero at its first place to one at its last.</returns>
+    public Sheet Sling(Paint paint, IReadOnlyList<(float Turn, float Height)> way, float width = 0.03f, float ease = 0.006f)
+    {
+        Limb trunk = Trunk;
+        Profile turns = new([.. way.Select((place, index) => ((float)index / (way.Count - 1), place.Turn))]);
+        Profile heights = new([.. way.Select((place, index) => ((float)index / (way.Count - 1), place.Height))]);
+        int steps = Math.Max((way.Count - 1) * 6, 8);
+
+        // What it lies on is measured once at every step, and evened out so that it runs smoothly over hems.
+        float[] beneath = [.. Enumerable.Range(0, steps + 1).Select(step => (float)step / steps).Select(share => Worn(heights[share], turns[share]))];
+        float[] off = [.. beneath.Select((_, step) => ease + Enumerable.Range(Math.Max(step - 1, 0), Math.Min(step + 1, steps) - Math.Max(step - 1, 0) + 1).Max(near => beneath[near]))];
+
+        Vector3 Facing(float share)
+        {
+            (float turn, float height) = (turns[share], heights[share]);
+            Vector3 around = trunk.At(height, turn + 0.01f) - trunk.At(height, turn - 0.01f);
+            Vector3 upward = trunk.At(height + 0.006f, turn) - trunk.At(height - 0.006f, turn);
+            return around.Cross(upward).Normalized();
+        }
+
+        Vector3 On(float share)
+        {
+            float held = Math.Clamp(share, 0, 1) * steps;
+            int from = Math.Min((int)held, steps - 1);
+            return trunk.At(heights[share], turns[share]) + (Facing(share) * Mathf.Lerp(off[from], off[from + 1], held - from));
+        }
+
+        Limb strap = new(
+            (along, turn, extra) =>
+            {
+                Vector3 outward = Facing(along);
+                Vector3 heading = (On(MathF.Min(along + 0.02f, 1)) - On(MathF.Max(along - 0.02f, 0))).Normalized();
+                Vector3 side = outward.Cross(heading).Normalized();
+                return On(along) + (side * ((2 * turn) - 1) * width * 0.5f) + (side.Cross(heading) * -(extra + (0.0015f * MathF.Sin(turn * MathF.PI))));
+            },
+            (along, _) => trunk.Bind(heights[along], turns[along]));
+        return fit.Sculpt.Wrap(new Shell(strap, 0, 1, steps, 3, paint) { Span = _ => (0, 1), Thickness = 0.005f }).Light((_, _, turn) => (0.14f * Bell((turn - 0.5f) / 0.3f)) - (0.3f * Bell(turn / 0.12f)) - (0.3f * Bell((turn - 1) / 0.12f)));
+    }
+
+    /// <summary>Winds a scarf around the neck, with one end that lies on the chest.</summary>
+    /// <param name="paint">Its paint.</param>
+    /// <param name="girth">How thick a coil of it is.</param>
+    /// <param name="side">The side its end hangs on: one for the left, minus one for the right.</param>
+    /// <param name="length">How long the end is.</param>
+    /// <returns>The sheets of the coils, on which places along run once around the neck, and of the end, on which they are heights above the ground.</returns>
+    public (Sheet Coils, Sheet End) Scarf(Paint paint, float girth = 0.03f, int side = 1, float length = 0.24f)
+    {
+        float foot = Measures.Collar;
+        float beneath = Worn(foot - 0.02f) * 0.5f;
+        Sheet? coils = null;
+        Limb? outer = null;
+
+        // Two coils that cross each other, the lower one lying on the shoulders.
+        foreach ((float rise, float tilt, float size, float off) in new[] { (0.002f, 0.012f * side, 1.08f, 0.012f), (0.026f, -0.014f * side, 0.94f, 0.004f) })
+        {
+            Vector3 Around(float along)
+            {
+                float turn = along + 0.5f;
+                float ahead = MathF.Cos(turn * MathF.Tau);
+                float height = foot + rise + (tilt * MathF.Sin(turn * MathF.Tau)) - (0.018f * MathF.Max(ahead, 0)) + (0.012f * MathF.Max(-ahead, 0));
+                return Trunk.At(height, turn, (girth * 0.62f) + off + beneath);
+            }
+
+            Limb coil = Limb.Path(Around, along => girth * size * (1 + (0.09f * MathF.Sin(along * 23)) + (0.05f * MathF.Sin(along * 41))), along => Bind.To(BodyBone.UpperChest).Mix(Bind.To(BodyBone.Neck), rise > 0.01f ? 0.5f : 0.2f), Vector3.Up, 0.86f);
+            coils = fit.Sculpt.Wrap(new Shell(coil, 0, 1, 34, 12, paint) { Sheet = coils });
+            outer ??= coil;
+        }
+
+        fit.Surround(foot + 0.026f + (girth * 0.9f), turn => outer!.At(Mathf.PosMod(turn - 0.5f, 1), 0.25f, 0.004f) with { Y = foot });
+
+        foreach ((float turn, float strength) in new[] { (0.06f, 0.45f), (0.2f, -0.45f), (0.34f, 0.4f), (0.55f, -0.4f), (0.72f, 0.4f), (0.88f, -0.45f) })
+        {
+            for (int fold = 0; fold < 5; fold++)
+            {
+                float from = (fold * 0.2f) + (turn * 0.16f);
+                coils!.Crease(turn, new Vector2(-0.014f, from), new Vector2(0.014f, from + 0.2f), 0.008f, strength, 0.004f);
+            }
+        }
+
+        coils!.Light((_, _, turn) => -0.4f * Bell((MathF.Abs(Mathf.PosMod(turn + 0.5f, 1) - 0.5f) - 0.5f) / 0.14f));
+
+        // The end lies on the chest rather than swinging, so that it never goes through it.
+        float middle = side * 0.055f;
+        (float low, float high) = (foot - 0.012f - length, foot - 0.012f);
+        float lift = Enumerable.Range(0, 9).Max(step => Worn(Mathf.Lerp(low, high, step / 8f), middle)) + 0.006f;
+        float half = girth * 1.15f / Girth(Measures.Bust, lift);
+        Sheet end = fit.Sculpt.Wrap(new Shell(Trunk, low, high, 12, 6, paint)
+        {
+            Span = height =>
+            {
+                float wide = half * Mathf.Lerp(1.12f, 0.72f, Mathf.SmoothStep(low, high, height));
+                float place = middle + (side * 0.014f * Mathf.InverseLerp(high, low, height));
+                return (place - wide, place + wide);
+            },
+            Ease = (height, turn) => lift + (0.012f * Mathf.SmoothStep(high - 0.05f, high, height)) + (0.004f * MathF.Cos((turn - middle) / half * MathF.PI)),
+            Thickness = 0.011f
+        });
+        end.Crease(middle, new Vector2(-0.012f, high), new Vector2(-0.016f, low), 0.012f, 0.4f, 0.004f).Crease(middle, new Vector2(0.01f, high), new Vector2(0.014f, low), 0.012f, -0.36f, -0.004f);
+        end.Shadow(high - 0.03f, high - 0.11f, 0.7f);
+        return (coils, end);
+    }
+
+    /// <summary>Folds cuffs over the ends of sleeves, trousers or boots: a ring around both arms or both legs that stands off them.</summary>
+    /// <param name="paint">Their paint.</param>
+    /// <param name="from">Where along the arm or the leg they start.</param>
+    /// <param name="to">Where they end.</param>
+    /// <param name="ease">How far they stand off.</param>
+    /// <param name="isLeg">Whether they are around the legs.</param>
+    /// <param name="flare">How much further they stand off where they end.</param>
+    /// <returns>Their sheet, on which places along are shares of the arm or the leg.</returns>
+    public Sheet Cuffs(Paint paint, float from, float to, float ease, bool isLeg = false, float flare = 0)
+    {
+        Sheet? sheet = null;
+
+        foreach (int side in new[] { 1, -1 })
+        {
+            // A hem stays with the shin while the foot turns inside it.
+            Limb limb = isLeg ? fit.Body.Leg(side) : fit.Body.Arm(side);
+            Limb held = new(limb.At, (along, turn) => limb.Bind(isLeg ? MathF.Min(along, 0.94f) : along, turn));
+            sheet = fit.Sculpt.Wrap(new Shell(held, from, to, 4, isLeg ? 24 : 18, paint)
+            {
+                Sheet = sheet,
+                Thickness = 0.009f,
+                Ease = (along, _) =>
+                {
+                    float share = Mathf.InverseLerp(from, to, along);
+                    return ease + (flare * share) - (0.004f * MathF.Pow(MathF.Abs((2 * share) - 1), 3));
+                }
+            });
+        }
+
+        float edge = 0.12f * (to - from);
+        return sheet!.Light((_, along, _) => (0.16f * Bell((along - Mathf.Lerp(from, to, 0.5f)) / (0.3f * (to - from)))) - (0.4f * Bell((along - from) / edge)) - (0.4f * Bell((along - to) / edge)));
+    }
+
     /// <summary>Stands a collar around the neck.</summary>
     /// <param name="paint">Its paint.</param>
     /// <param name="lining">The paint of its inside.</param>
@@ -558,8 +698,9 @@ internal sealed class Tailor(Fitting fit, Anatomy anatomy)
     /// <param name="pleats">How many folds run down it; zero for smooth cloth.</param>
     /// <param name="ease">How far it stands off what is worn beneath it at the top.</param>
     /// <param name="fall">Gets how much lower the hem is at a place around it, or null for a level one.</param>
+    /// <param name="reach">For an apron, which covers the front alone: how far it reaches to either side at its top and at its hem, as shares of the way around. Null for one that hangs all around.</param>
     /// <returns>Its sheet, on which places along run from zero at the top to one at the hem.</returns>
-    public Sheet Skirt(Paint paint, Paint lining, float top, float hem, float flare = 0.06f, (float Top, float Hem)? gap = null, int pleats = 0, float ease = 0.01f, Func<float, float>? fall = null)
+    public Sheet Skirt(Paint paint, Paint lining, float top, float hem, float flare = 0.06f, (float Top, float Hem)? gap = null, int pleats = 0, float ease = 0.01f, Func<float, float>? fall = null, (float Top, float Hem)? reach = null)
     {
         float off = Worn(top) + ease;
         Profile beneath = Beneath(hem, top);
@@ -567,13 +708,14 @@ internal sealed class Tailor(Fitting fit, Anatomy anatomy)
             => MathF.Max(beneath[height], off + (flare * MathF.Pow(along, 0.8f)));
         float Low(float turn)
             => hem - (fall?.Invoke(turn) ?? 0);
+        Func<float, float, Bind> follow = reach is null ? Trunk.Bind : Lap();
         Limb drape = new(
             (along, turn, extra) => Trunk.At(Mathf.Lerp(top, Low(turn), along), turn, Loose(Mathf.Lerp(top, Low(turn), along), along) + extra),
-            (along, turn) => Trunk.Bind(Mathf.Lerp(top, Low(turn), along), turn));
+            (along, turn) => follow(Mathf.Lerp(top, Low(turn), along), turn));
         Sheet sheet = fit.Sculpt.Wrap(new Shell(drape, 0, 1, Math.Max((int)MathF.Round((top - hem) / 0.03f), 4), pleats > 0 ? pleats * 5 : around, paint)
         {
             Ease = pleats > 0 ? (along, turn) => 0.013f * MathF.Pow(along, 0.7f) * MathF.Cos(turn * MathF.Tau * pleats) : null,
-            Span = gap is { } open ? along => (Mathf.Lerp(open.Top, open.Hem, along), 1 - Mathf.Lerp(open.Top, open.Hem, along)) : null,
+            Span = reach is { } front ? along => (-Mathf.Lerp(front.Top, front.Hem, along), Mathf.Lerp(front.Top, front.Hem, along)) : gap is { } open ? along => (Mathf.Lerp(open.Top, open.Hem, along), 1 - Mathf.Lerp(open.Top, open.Hem, along)) : null,
             Thickness = 0.007f,
             Lining = lining
         });
@@ -686,13 +828,14 @@ internal sealed class Tailor(Fitting fit, Anatomy anatomy)
     /// <param name="width">How wide it is at the shoulders.</param>
     /// <param name="spread">How much wider it is at its lower edge.</param>
     /// <param name="aside">How far to the left its middle is, for a cape over one shoulder.</param>
+    /// <param name="heft">How heavy its cloth is: the heavier, the closer it hangs to its wearer.</param>
     /// <returns>Its sheet, on which places along run from zero at the shoulders to one at its lower edge and the way around from its right edge at zero to its left edge at one.</returns>
-    public Sheet Cape(Paint paint, Paint lining, float length = 0.6f, float width = 0.26f, float spread = 0.16f, float aside = 0)
+    public Sheet Cape(Paint paint, Paint lining, float length = 0.6f, float width = 0.26f, float spread = 0.16f, float aside = 0, float heft = 1)
     {
         Vector3 top = new(aside, Measures.Collar - 0.03f, Measures.TrunkBack[Measures.Collar - 0.04f] - Worn(Measures.Collar - 0.1f, 0.5f) - 0.014f);
         int joints = Math.Max((int)MathF.Round(length / 0.2f), 2);
         Vector3 fall = new Vector3(0, -1, -0.16f).Normalized();
-        Func<float, Bind> bind = fit.Sculpt.Tail(BodyBone.UpperChest, [.. Enumerable.Range(0, joints + 1).Select(joint => top + (fall * length * joint / joints))], 0.55f, 0.22f, 0.35f);
+        Func<float, Bind> bind = fit.Sculpt.Tail(BodyBone.UpperChest, [.. Enumerable.Range(0, joints + 1).Select(joint => top + (fall * length * joint / joints))], 0.55f * heft, 0.22f * MathF.Sqrt(heft), 0.35f * heft);
         Limb cloth = new(
             (along, turn, ease) =>
             {
@@ -879,6 +1022,19 @@ internal sealed class Tailor(Fitting fit, Anatomy anatomy)
                 Bind right = Leg(BodyBone.RightUpperLeg, BodyBone.RightLowerLeg, height);
                 return trunk.Bind(MathF.Max(height, Measures.Crotch), turn).Mix(left.Mix(right, 0.5f - (0.5f * Math.Clamp(across * 2.2f, -1, 1))), legs);
             });
+    }
+
+    // Cloth that covers the front of the legs has bones of its own, or a knee that is lifted would come through it.
+    private Func<float, float, Bind> Lap()
+    {
+        Bind left = fit.Sculpt.Lap(BodyBone.LeftUpperLeg, fit.Body.Joint(BodyBone.LeftUpperLeg, 1), fit.Body.Joint(BodyBone.LeftLowerLeg, 1));
+        Bind right = fit.Sculpt.Lap(BodyBone.RightUpperLeg, fit.Body.Joint(BodyBone.RightUpperLeg, 1), fit.Body.Joint(BodyBone.RightLowerLeg, 1));
+        return (height, turn) =>
+        {
+            float across = Math.Clamp(MathF.Sin(turn * MathF.Tau) * 2.4f, -1, 1);
+            float aside = 0.5f * Mathf.SmoothStep(0.15f, 0.27f, MathF.Abs(turn));
+            return fit.Body.Trunk.Bind(MathF.Max(height, Measures.Crotch), turn).Mix(left.Mix(right, 0.5f - (0.5f * across)), (1 - aside) * Mathf.SmoothStep(Measures.Crotch + 0.1f, Measures.Crotch - 0.06f, height));
+        };
     }
 
     // How far cloth hangs off the hips below the belt.

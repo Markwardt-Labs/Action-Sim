@@ -1,6 +1,6 @@
 # Battle mode
 
-A side feature: self-contained fights that are set up, played and scored, apart from the story.
+A side feature: self-contained fights that are set up, played and scored, apart from the story. It is chosen from the main menu, beside story mode.
 
 ## Monster rounds
 
@@ -8,7 +8,6 @@ Players meet in a lobby, where moves can be tried out, until the leader starts. 
 
 ## Planned
 
-- Battle mode is chosen from the main menu, beside story mode.
 - It has several kinds of battle, among them:
   - **Free for all:** every player for themselves.
   - **Tournament:** players meet in turn until one is left as champion.

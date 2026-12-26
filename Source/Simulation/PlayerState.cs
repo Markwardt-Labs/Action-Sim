@@ -72,6 +72,24 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The round trip of the player in milliseconds.</summary>
     public int Ping { get; set; }
 
+    /// <summary>The place the player is in, which says what ground there is to stand on.</summary>
+    public SceneId Scene { get; set; }
+
+    /// <summary>What the player fights with.</summary>
+    public WeaponId Weapon { get; set; }
+
+    /// <summary>The full health.</summary>
+    public int MaxHealth { get; set; } = Tuning.MaxHealth;
+
+    /// <summary>What the player carries in both arms, or nothing. Whoever carries something neither fights nor climbs.</summary>
+    public PropKind Carry { get; set; }
+
+    /// <summary>The punt the player stands in and poles along, or zero.</summary>
+    public int Riding { get; set; }
+
+    /// <summary>What the hero wears over what the player chose.</summary>
+    public Dress Dress { get; set; }
+
     /// <summary>The velocity.</summary>
     public Vector3 Velocity { get; set; }
 
@@ -129,6 +147,42 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The direction a dodge or a vault travels in.</summary>
     public float MoveYaw { get; set; }
 
+    /// <summary>What the hero can do beyond what everyone can.</summary>
+    public Talents Talents { get; set; } = Talents.Battle;
+
+    /// <summary>The bread left.</summary>
+    public int Bread { get; set; }
+
+    /// <summary>The jam left.</summary>
+    public int Jam { get; set; }
+
+    /// <summary>The two charms carried, the second one eight bits up.</summary>
+    public int Charms { get; set; }
+
+    /// <summary>Everything the hero owns, as the bits of <see cref="Kit"/>.</summary>
+    public Kit Kit { get; set; }
+
+    /// <summary>What the player can use, talk to or pick up right now, or zero.</summary>
+    public int Focus { get; set; }
+
+    /// <summary>The line of the talk the player is in.</summary>
+    public int TalkLine { get; set; }
+
+    /// <summary>The echo energy the hero can hold.</summary>
+    public int Energy { get; set; }
+
+    /// <summary>The skill the hero has trained.</summary>
+    public SkillId Skill { get; set; }
+
+    /// <summary>The stretch of the place the player cannot leave, counted from one, or zero.</summary>
+    public int Fence { get; set; }
+
+    /// <summary>The first charm carried.</summary>
+    public CharmId FirstCharm => (CharmId)(Charms & 0xFF);
+
+    /// <summary>The second charm carried.</summary>
+    public CharmId SecondCharm => (CharmId)((Charms >> 8) & 0xFF);
+
     /// <summary>Whether the player is still standing.</summary>
     public bool IsAlive => Action != PlayerAction.Fallen;
 
@@ -166,6 +220,12 @@ internal sealed class PlayerState : IEntityState
         Falls = stream.Whole(Falls);
         Damage = stream.Whole(Damage);
         Ping = stream.Whole(Ping);
+        Scene = (SceneId)stream.Whole((int)Scene);
+        Weapon = (WeaponId)stream.Whole((int)Weapon);
+        MaxHealth = stream.Whole(MaxHealth);
+        Carry = (PropKind)stream.Whole((int)Carry);
+        Riding = stream.Whole(Riding);
+        Dress = (Dress)stream.Whole((int)Dress);
         stream.MarkPrivate();
         Velocity = stream.Vector(Velocity, 64);
         ActionEnd = stream.Whole(ActionEnd);
@@ -186,7 +246,23 @@ internal sealed class PlayerState : IEntityState
         Ethers = stream.Whole(Ethers);
         HurtBy = stream.Whole(HurtBy);
         MoveYaw = stream.Angle(MoveYaw);
+        Talents = (Talents)stream.Whole((int)Talents);
+        Bread = stream.Whole(Bread);
+        Jam = stream.Whole(Jam);
+        Charms = stream.Whole(Charms);
+        Kit = (Kit)stream.Whole((int)Kit);
+        Focus = stream.Whole(Focus);
+        TalkLine = stream.Whole(TalkLine);
+        Energy = stream.Whole(Energy);
+        Skill = (SkillId)stream.Whole((int)Skill);
+        Fence = stream.Whole(Fence);
     }
+
+    /// <summary>Tells whether the hero carries a charm.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it is one of the two.</returns>
+    public bool Wears(CharmId charm)
+        => charm != CharmId.None && (FirstCharm == charm || SecondCharm == charm);
 
     /// <summary>Copies the player.</summary>
     /// <returns>A copy that shares nothing with this one.</returns>

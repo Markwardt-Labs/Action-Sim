@@ -37,3 +37,7 @@ Taking a form is an action of its own during which nothing touches the player; a
 ## Falling and returning
 
 A player without health lies fallen, leaves three orbs of each kind, and returns after five seconds at a place away from everyone with full health and magic, untouchable for two and a half seconds.
+
+## What a weapon changes
+
+A `WeaponDefinition` says which chain a tool of the story fights with, how far it reaches, how it guards and how it steps aside, so that the three tools play differently without code of their own. The mallet's first blow, held, becomes the action `Charge`: the hero walks slowly while it builds up and lets go of a half or a full swing, which the motor decides from the ticks alone. In the story nothing the heroes do touches a friend, monsters leave orbs of health only and the fallen leave none, nobody returns by themselves, and what one is capable of beyond the tool (a roll, a riposte, a leap up) comes from the flags in `Talents` that the hero's skill and charms set.

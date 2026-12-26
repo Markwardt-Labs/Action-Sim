@@ -2,7 +2,11 @@
 
 ## An original game in a familiar genre
 
-The game takes the kind of fight that lock-on action RPGs are known for: a target to lock on to, combos that end in finishers, a guard and a dodge, magic from a command menu, forms bought with a gauge, and reaction commands that answer what an enemy does. Everything that carries it is made here: the Warden and the monsters, the plaza, the display, the names, the sounds and the music. Copying the characters or the look of an existing game was rejected, since those belong to their makers and mechanics do not.
+The game takes the kind of fight that lock-on action RPGs are known for: a target to lock on to, combos that end in finishers, a guard and a dodge, magic from a command menu, forms bought with a gauge, and reaction commands that answer what an enemy does. Everything that carries it is made here: the heroes, the people and the monsters, the town and the plaza, the display, the names, the sounds and the music. Copying the characters or the look of an existing game was rejected, since those belong to their makers and mechanics do not.
+
+## Two modes, one world
+
+Story mode is the adventure the game is built around, and battle mode holds the matches of rounds. Both run in the same `World`, with the same motor, combat, snapshots and prediction, and differ in who leads: a `StoryDirector` or a `Director`. A mode of its own for the story, or a story that runs on each machine by itself, was rejected, since every fight rule would then exist twice and friends could not be in the same scene.
 
 ## The host decides everything
 
@@ -12,7 +16,7 @@ A hosting player joins their own host through the loopback address like everyone
 
 ## The simulation knows nothing of the engine
 
-`Source/Simulation/` and `Source/Content/` are plain C# with Godot's math types and collision of their own: a round floor, upright bodies and balls that strike them. The host runs them on a thread of its own at 60 ticks per second, whatever the frame rate, and tests play whole matches in moments. Godot's physics was rejected because the client has to repeat many ticks of its own player within one frame, exactly as the host computed them, and the engine's physics step can neither be repeated nor run apart from the scene.
+`Source/Simulation/`, `Source/Story/` and `Source/Content/` are plain C# with Godot's math types and collision of their own: ground (a round floor, or a town with heights, walls, decks and water), upright bodies and balls that strike them. The host runs them on a thread of its own at 60 ticks per second, whatever the frame rate, and tests play whole matches in moments. Godot's physics was rejected because the client has to repeat many ticks of its own player within one frame, exactly as the host computed them, and the engine's physics step can neither be repeated nor run apart from the scene.
 
 Chance (which monsters come, where they enter, what they decide) is drawn on the host alone and reaches the players as state like everything else, so nothing but the player's own motor has to give the same result on two machines.
 
@@ -36,9 +40,13 @@ Protobuf carries it all. Its variable length integers make small differences one
 
 Every attack is a record of ticks: when it can strike, how it carries the player, what may interrupt it, what follows. Combos, finishers, counters and reaction commands are links between such records, and spells, forms, monsters, their attacks and the rounds are records too. A script per move was rejected since it could not be predicted and tested in one way.
 
+## A town made of plans
+
+A place is a plan: where its lanes run, what stands on each plot, where a deck lies and how high. From the same plan the simulation builds what one stands on and runs into, the display builds what one sees, and the scripts find where to put people. A scene file from the editor was rejected because the host needs the ground without an engine, and a second description of the same town would sooner or later disagree with the first.
+
 ## Monsters and rivals in one fight
 
-A match is neither a pure duel nor a pure hunt: monsters are drawn at random for every wave and attack whoever they notice, and every blow and spell of a player also strikes the other players. Blows between players do two fifths of their damage and stagger for half a second at most, so that a combo meant to juggle a monster does not finish a rival in one go, and the scoreboard counts both kinds of victory. Teams were left out to keep one rule: everyone else is a target.
+A match is neither a pure duel nor a pure hunt: monsters are drawn at random for every wave and attack whoever they notice, and every blow and spell of a player also strikes the other players. Blows between players do two fifths of their damage and stagger for half a second at most, so that a combo meant to juggle a monster does not finish a rival in one go, and the scoreboard counts both kinds of victory. Teams were left out to keep one rule: everyone else is a target. In the story, which is played together, nobody can harm a friend.
 
 ## Bodies are built, not modeled
 

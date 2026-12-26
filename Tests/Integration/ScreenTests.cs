@@ -76,7 +76,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = [.. driver.Below(menu).OfType<Button>()];
-        choices.Select(button => button.Text).ShouldBe(["Host Match", "Join Match", "Hero", "Controls", "Settings", "Quit"]);
+        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Hero", "Controls", "Settings", "Quit"]);
         driver.Below(menu).OfType<PlayerView>().Count().ShouldBe(1);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
@@ -105,7 +105,9 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         invert.ButtonPressed = false;
         Settings.Sensitivity = 1;
 
-        driver.Press(menu, "Host Match");
+        driver.Press(menu, "Battle Mode");
+        await driver.Frames(2);
+        driver.Press(menu, "Host a match");
         await driver.Frames(2);
         LineEdit name = driver.Below(menu).OfType<LineEdit>().First();
         name.Text = "Ada";
@@ -126,7 +128,10 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         driver.Press(menu, "Start hosting");
         hosted.ShouldBe(28123);
 
-        driver.Press(menu, "Join Match");
+        driver.Press(menu, "Battle Mode");
+        await driver.Frames(2);
+        driver.Press(menu, "Join a match");
+        await driver.Frames(2);
         LineEdit address = driver.Below(menu).OfType<LineEdit>().Single(field => field.PlaceholderText.Contains("192.168", StringComparison.Ordinal));
         address.Text = "10.1.2.3:4567";
         address.EmitSignal(LineEdit.SignalName.TextChanged, address.Text);
@@ -145,6 +150,73 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         saves = Settings.Saves;
         await Strike(menu);
         Settings.Saves.ShouldBe(saves + 1);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The story page tells how far each of the player's journeys has come, begins the one that is chosen, and gives one up only when asked twice.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheStoryPageKeepsTheJourneys()
+    {
+        watch.Found.Clear();
+        FakeJourneys journeys = backstage.Journeys;
+        Shortcut shortcut = new();
+        journeys.Write(0, new JourneyRecord());
+        journeys.Write(1, shortcut.To(StoryBeat.Tipping, WeaponId.Knife));
+        journeys.Write(2, shortcut.To(StoryBeat.Magpie, WeaponId.Mallet));
+        journeys.Last = 1;
+        MenuScreen menu = Show(Made.Menu(""));
+        List<int> begun = [];
+        menu.Begun += begun.Add;
+        driver.Press(menu, "Story Mode");
+        await driver.Frames(3);
+        StoryWords words = new();
+        Button[] rows = [.. driver.Below(menu).OfType<Button>().Where(button => button.Text.Length > 2 && button.Text[1] == '.')];
+        rows.Select(row => row.Text).ShouldBe(["1.  New journey", $"2.  {words.Beat(StoryBeat.Tipping)}", $"3.  {words.Beat(StoryBeat.Magpie)}"]);
+        rows[1].HasFocus().ShouldBeTrue();
+        rows[2].TooltipText.ShouldBe("Charms: 6 of 6");
+        rows[2].EmitSignal(BaseButton.SignalName.Pressed);
+        begun.ShouldBe([2]);
+        journeys.Last.ShouldBe(2);
+
+        Button[] erasers = [.. driver.Below(menu).OfType<Button>().Where(button => button.Text == "Erase")];
+        erasers.Length.ShouldBe(2);
+        erasers[0].EmitSignal(BaseButton.SignalName.Pressed);
+        erasers[0].Text.ShouldBe("Really erase?");
+        journeys.Read(1).IsBegun.ShouldBeTrue();
+        erasers[0].EmitSignal(BaseButton.SignalName.Pressed);
+        journeys.Read(1).ShouldBe(new JourneyRecord());
+        await driver.Frames(3);
+        driver.Below(menu).OfType<Button>().Count(button => button.Text == "Erase").ShouldBe(1);
+        await Strike(menu);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A friend's story is listed where stories are looked for and a match is not, and the hero of the chosen journey comes along.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task AFriendsStoryIsFound()
+    {
+        watch.Found.Clear();
+        using ServerRunner story = matchmaker.Serve("Bob's story", 0, 5, out string problem, new Shortcut().To(StoryBeat.Reeds, WeaponId.Knife)).ShouldNotBeNull(problem);
+        Settings.Port = story.Port;
+        MenuScreen menu = Show(Made.Menu(""));
+        (string Address, int Slot)? asked = null;
+        menu.Accompanied += (address, slot) => asked = (address, slot);
+        menu.Open(MenuTab.Join);
+        await driver.Wait(1);
+        driver.Below(menu).OfType<ItemList>().Single().GetItemText(0).ShouldNotContain("story");
+        menu.Open(MenuTab.Company);
+        ItemList list = driver.Below(menu).OfType<ItemList>().Single();
+        (await driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).StartsWith("Bob's story", StringComparison.Ordinal))).ShouldBeTrue();
+        list.GetItemText(0).ShouldContain($"0/{Tuning.PartySize} players, {new StoryWords().Beat(StoryBeat.Reeds).ToLowerInvariant()}");
+        OptionButton pick = driver.Below(menu).OfType<OptionButton>().Single();
+        pick.Select(2);
+        pick.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+        list.EmitSignal(ItemList.SignalName.ItemSelected, 0);
+        driver.Press(menu, "Join");
+        asked.ShouldBe(($"127.0.0.1:{story.Port}", 2));
+        await Strike(menu);
         watch.Found.ShouldBeEmpty();
     }
 
@@ -222,7 +294,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Screens own = backstage.Screens(matchmaker);
         SceneTree tree = TestScene.GetTree();
         bool accepts = tree.AutoAcceptQuit;
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = backstage.Journeys, Screens = own });
         tree.AutoAcceptQuit.ShouldBeFalse();
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
@@ -283,6 +355,58 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
         driver.Below(main.Menu.ShouldNotBeNull()).OfType<Label>().ShouldContain(label => label.Text == "The host ended the match.");
 
+        own.Sounds.Hush();
+        await driver.Wait(0.2);
+        await Strike(main);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A journey that is begun from the title screen is told and kept as it goes on, a friend can come along with the hero of a journey of their own, and leaving leads back to the title.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task AJourneyIsToldAndKept()
+    {
+        watch.Found.Clear();
+        FakeJourneys journeys = backstage.Journeys;
+        JourneyRecord journey = new Shortcut().To(StoryBeat.Memories, WeaponId.Mallet);
+        journeys.Write(0, journey);
+        journeys.Write(1, new Shortcut().To(StoryBeat.Tipping, WeaponId.Knife));
+        Screens own = backstage.Screens(matchmaker);
+        SceneTree tree = TestScene.GetTree();
+        bool accepts = tree.AutoAcceptQuit;
+        Settings.Port = 0;
+        Settings.Look = backstage.Wardrobe.Starter;
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        tree.AutoAcceptQuit = accepts;
+        await driver.Frames(3);
+        main.Tell(0, "Ada", backstage.Wardrobe.Starter, 0);
+        GameScreen told = main.Game.ShouldNotBeNull();
+        (await driver.Until(() => told.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
+        told.World.Story.ShouldNotBeNull().Beat.ShouldBe(StoryBeat.Memories);
+        told.World.Self.ShouldNotBeNull().Weapon.ShouldBe(WeaponId.Mallet);
+        told.Host.ShouldNotBeNull().Port.ShouldBeGreaterThan(0);
+        journeys.Read(0).Hero.Dress.ShouldNotBe(Dress.Oilskin);
+        told.Client.Ask(RequestKind.Dress, (int)Dress.Oilskin);
+        (await driver.Until(() => told.World.Self?.Dress == Dress.Oilskin)).ShouldBeTrue();
+        await driver.Tap(Key.Escape);
+        driver.Press(told, "Leave the story");
+        (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
+        journeys.Read(0).Beat.ShouldBe(StoryBeat.Memories);
+        journeys.Read(0).Hero.Weapon.ShouldBe(WeaponId.Mallet);
+        journeys.Read(0).Hero.Dress.ShouldBe(Dress.Oilskin);
+
+        using ServerRunner friend = matchmaker.Serve("Bob's story", 0, 5, out string problem, new Shortcut().To(StoryBeat.Memories, WeaponId.Knife)).ShouldNotBeNull(problem);
+        main.Accompany($"127.0.0.1:{friend.Port}", 1, "Ada", backstage.Wardrobe.Starter);
+        GameScreen joined = main.Game.ShouldNotBeNull();
+        (await driver.Until(() => joined.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
+        joined.Host.ShouldBeNull();
+        joined.World.Story.ShouldNotBeNull().Beat.ShouldBe(StoryBeat.Memories);
+        friend.Dispose();
+        (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
+        journeys.Read(1).Beat.ShouldBe(StoryBeat.Tipping, "a friend's story does not carry the own one along");
+
+        main.Accompany("1:2:3", 1, "Ada", backstage.Wardrobe.Starter);
+        driver.Below(main.Menu.ShouldNotBeNull()).OfType<Label>().ShouldContain(label => label.Text == "'1:2:3' is not an address a match can be found at.");
         own.Sounds.Hush();
         await driver.Wait(0.2);
         await Strike(main);

@@ -15,7 +15,7 @@ internal sealed partial class TargetPanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Target is not { } target)
+        if (Target is not { } target || Hud.World.Story is { } story && (!story.Signs.HasFlag(Signs.Gauges) || story.Shot != ShotId.None))
         {
             return;
         }
@@ -60,6 +60,9 @@ internal sealed partial class TargetPanel(HudContext hud) : HudPanel(hud)
     protected override void Advance(float delta)
     {
         int wanted = Hud.Controls.Target != 0 ? Hud.Controls.Target : Hud.World.Self?.Target ?? 0;
+
+        // A great foe of the story is shown whether anybody strikes at it or not.
+        wanted = wanted == 0 || Hud.World.Targets.All(target => target.Id != wanted) ? Hud.World.Story?.Boss ?? wanted : wanted;
         Target = null;
 
         foreach (TargetInfo candidate in Hud.World.Targets)

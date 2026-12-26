@@ -5,16 +5,16 @@ namespace Markwardt.ActionSim;
 internal sealed class LocalMatchmaker(IMatchmaker real) : IMatchmaker
 {
     /// <inheritdoc />
-    public ServerRunner? Serve(string title, int port, uint? seed, out string problem)
-        => real.Serve(title, port, seed, out problem);
+    public ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null)
+        => real.Serve(title, port, seed, out problem, journey);
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem)
-        => real.Host(name, look, port, seed, out problem);
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null)
+        => real.Host(name, look, port, seed, out problem, journey);
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, Appearance look, out string problem)
-        => real.Join(address, name, look, out problem);
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null)
+        => real.Join(address, name, look, out problem, hero);
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)
