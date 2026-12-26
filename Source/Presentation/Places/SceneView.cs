@@ -8,6 +8,7 @@ internal sealed partial class SceneView : Node3D
     private readonly SceneBuilder builder;
     private readonly List<(Node3D Node, Fixture Fixture)> pieces = [];
     private readonly Dictionary<string, Node3D> groups = [];
+    private readonly Dictionary<(Facets Faces, PaintKind Paint), ArrayMesh> shapes = [];
     private readonly DayTrack track = new(new DayBook());
     private readonly double patience = 0.0045;
     private readonly IReadOnlyList<Fixture> globes;
@@ -47,7 +48,7 @@ internal sealed partial class SceneView : Node3D
 
         globes = [.. stands.Where(fixture => fixture.Kind == FixtureKind.Globe)];
         horizon = new Horizon(plan);
-        builder = new SceneBuilder(plan, kit.Places.Extents, stands);
+        builder = new SceneBuilder(plan, kit.Places, stands);
         builder.Start();
     }
 
@@ -82,7 +83,7 @@ internal sealed partial class SceneView : Node3D
         }
 
         float line = MathF.Min(30, eye.X - 62);
-        paints.Show(light, plan.Water ?? 0, line);
+        paints.Show(light, plan.Water ?? 0, line, eye);
         lateEye = lateEye.DistanceTo(eye) > 30 ? eye : lateEye.Lerp(eye, 1 - MathF.Exp(-step * 0.8f));
         ringsFrom = light.Rings < 0.01f ? tick : ringsFrom;
         paints.Mere.SetShaderParameter("late_eye", lateEye);
@@ -162,7 +163,7 @@ internal sealed partial class SceneView : Node3D
             paints = kit.Places.Mix();
 
             // Where there is no land there is no end of it to hide.
-            paints.Enclose(plan.Terrain is null ? plan.Bounds.Grow(2000) : plan.Bounds, plan.Bounds.Size.X > 200 ? 46 : 26);
+            paints.Enclose(plan.Terrain is null ? plan.Bounds.Grow(2000) : plan.Haze ?? plan.Bounds, plan.Bounds.Size.X > 200 ? 46 : 26);
             Light();
 
             foreach (Fixture globe in globes)
@@ -256,13 +257,38 @@ internal sealed partial class SceneView : Node3D
 
     private void Take(ScenePart part)
     {
-        ArrayMesh mesh = new();
-        part.Faces.Commit(mesh, Paint(part.Paint));
+        if ((System.Environment.GetEnvironmentVariable("SKIP") ?? "").Split(',').Contains($"{part.Paint}{(part.Crowd is null ? "" : "Crowd")}")) { return; }
+        // Many crowds are made of the same shape.
+        if (!shapes.TryGetValue((part.Faces, part.Paint), out ArrayMesh? mesh))
+        {
+            mesh = new ArrayMesh();
+            part.Faces.Commit(mesh, Paint(part.Paint));
+
+            if (part.Crowd is not null)
+            {
+                shapes.Add((part.Faces, part.Paint), mesh);
+            }
+        }
+
         GeometryInstance3D shown = part.Crowd is { } crowd
             ? new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = crowd.Count, Buffer = crowd.Numbers() } }
             : new MeshInstance3D { Mesh = mesh };
         shown.CastShadow = part.HasShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         shown.VisibilityRangeEnd = part.Reach;
+
+        if (part.Span.Z > 0)
+        {
+            // Each one of a crowd comes and goes by its own distance. The crowd as a whole is only left out where all of them are.
+            float room = (part.Crowd?.Extent ?? 0) + 3;
+            shown.SetInstanceShaderParameter("span", part.Span);
+            shown.VisibilityRangeBegin = part.IsNear ? 0 : MathF.Max(part.Span.X - part.Span.Z - room, 0);
+            shown.VisibilityRangeEnd = part.Span.Y > 0 ? part.Span.Y + room : 0;
+        }
+
+        if (part.Paint == PaintKind.Crowns)
+        {
+            shown.ExtraCullMargin = 8;
+        }
 
         if (part.Paint == PaintKind.Mist)
         {
@@ -296,6 +322,7 @@ internal sealed partial class SceneView : Node3D
             PaintKind.Soil => paints!.Soil,
             PaintKind.Foliage => paints!.Foliage,
             PaintKind.Grass => paints!.Grass,
+            PaintKind.Crowns => paints!.Crowns,
             PaintKind.Mere => paints!.Mere,
             PaintKind.Stream => paints!.Stream,
             PaintKind.Globe => paints!.Globe,

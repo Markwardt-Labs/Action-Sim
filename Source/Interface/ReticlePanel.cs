@@ -74,6 +74,14 @@ internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
                     ui.Slab(this, box, ui.Ink with { A = 0.8f }, 0);
                     ui.Slab(this, new Rect2(box.Position, new Vector2(width * Math.Clamp(target.Health / (float)Math.Max(target.MaxHealth, 1), 0, 1), 7)), new Color(1, 0.4f, 0.4f), 0);
                     ui.Edge(this, box, ui.Paper with { A = 0.8f }, 1.5f, 0);
+
+                    // Below it stands what is left of a guard that has taken something.
+                    if (target.Guard < 1)
+                    {
+                        Rect2 guard = new(box.Position + new Vector2(0, 9), new Vector2(width, 3));
+                        ui.Slab(this, guard, ui.Ink with { A = 0.8f }, 0);
+                        ui.Slab(this, new Rect2(guard.Position, new Vector2(width * MathF.Max(target.Guard, 0), 3)), new Color(0.6f, 0.86f, 1), 0);
+                    }
                 }
             }
         }

@@ -14,6 +14,8 @@ Every second tick the host captures a `WorldFrame`, in which each entity (the ma
 
 With more than eight players in a match, `PeerView` picks what each of them is told: players and monsters farther than 17 meters are taken from the frame before two times out of three, at different ticks for each, so that they cost nothing in the difference, and events beyond 26 meters are left out unless they concern the player or everyone. The center is whoever the player follows while they watch. Since every player then knows a frame of their own, `PeerView` also keeps what it told, and differences are made against that. A full lobby comes to less than 24 kilobytes a second for each player.
 
+In a story, `PeerView` tells a player of the people who only live in the town while they are within 95 meters, and goes on until 103, so that nobody at the edge comes and goes. Those beyond 40 meters are taken from the frame before five times out of six, and `WorldView` lets them glide from one word to the next. By day they come to about two to three kilobytes a second for each player, and to five at the fair, when all 48 are out. Everybody and everything else in a story is always told, since a party is three at most.
+
 The fields after `MarkPrivate` (velocity, buffered input, combo step, items and the like) only go to the owner of a player. A packet longer than 1200 bytes is split into fragments, since longer datagrams would be split by the network and lost as a whole more often.
 
 ## What must arrive
@@ -34,7 +36,7 @@ The clock runs on real time (`FrameClock`) rather than on the engine's frame tim
 
 The other bodies, which the own hero collides with and lunges at, are only known as of the newest snapshot, some ticks before the tick being predicted. `BodyReader` works out how each one moved between the last two snapshots and `ClientPrediction.Others` moves it on by that, for a quarter of a second at most and never through the floor, to where it was one tick before the tick predicted, because that is what the host shows its own motors. Without it, whoever runs at a monster that walks aims at where it no longer is and is corrected with every snapshot. Two players who run into each other give way by half of their overlap each, since both motors run in the same tick without seeing the other move.
 
-What cannot be predicted still costs corrections: a blow that lands on the player, a target thrown by the player's own hit, and the start of a round.
+What cannot be predicted still costs corrections: a blow that lands on the player, a target thrown by the player's own hit, the wear of the player's guard, and the start of a round.
 
 ## The time others are shown at
 

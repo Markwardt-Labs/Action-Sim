@@ -103,6 +103,34 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>Whoever stops before a door sees what there is to see at it, and no longer once they turn away. A door that is gone has nothing to say.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ADoorTellsOfItsHouse()
+    {
+        GameScreen screen = await Enter(StoryBeat.Tipping);
+        DoorPanel panel = Find<DoorPanel>(screen);
+        Player hero = matchmaker.Game.PlayerOf(screen.Client);
+        (await driver.Until(() => Find<VeilPanel>(screen).Darkness < 0.05f && screen.World.Self is not null, 90)).ShouldBeTrue();
+        panel.Text.ShouldBeEmpty();
+        Before(12, 0);
+        (await driver.Until(() => panel.Text == new DoorWords()[12])).ShouldBeTrue();
+        Before(12, MathF.PI);
+        (await driver.Until(() => panel.Text.Length == 0)).ShouldBeTrue();
+        Told.State.Signs.ShouldBe(Signs.NoDoor);
+        Before(21, 0);
+        await driver.Wait(1.5);
+        panel.Text.ShouldBeEmpty();
+        watch.Found.ShouldBeEmpty();
+
+        void Before(int number, float turn)
+        {
+            Building house = backstage.Content.Places.Plan(SceneId.Town)!.Buildings.Single(building => building.Number == number);
+            Vector3 inward = house.Doorstep(-0.8f) - house.Doorstep(0.7f);
+            Told.Rescue.Put(hero, house.Doorstep(0.7f), MathF.Atan2(inward.X, inward.Z) + turn);
+        }
+    }
+
     /// <summary>The pack shows what the hero has, asks the host for whatever is chosen, tells when nothing can be changed, and closes when somebody speaks to the hero.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -241,7 +269,7 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
         shown.Add(screen);
         TestScene.AddChild(screen);
         driver.EachFrame = matchmaker.Game.KeepPace;
-        (await driver.Until(() => screen.Client.Status == ClientStatus.Playing && screen.World is { Self: not null, Story: not null })).ShouldBeTrue();
+        (await driver.Until(() => screen.Client.Status == ClientStatus.Playing && screen.World is { Self: not null, Story: not null }, 60)).ShouldBeTrue();
         return screen;
     }
 

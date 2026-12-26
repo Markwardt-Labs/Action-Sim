@@ -33,13 +33,19 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
                 Loose(here, deck, slope, random);
                 break;
 
-            case DeckKind.Steps:
+            case DeckKind.Steps or DeckKind.Flight:
                 Steps(here, deck, slope, random);
                 Rails(here, deck, slope, random);
+                Kerbs(here, deck, slope, random);
                 break;
 
             case DeckKind.Stone:
                 Flags(here, deck, slope, random);
+                Kerbs(here, deck, slope, random);
+                break;
+
+            case DeckKind.Landing:
+                Landing(here, deck, random);
                 break;
 
             case DeckKind.Bridge:
@@ -293,7 +299,7 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
 
     private void Steps(Site here, Deck deck, Slope slope, Random random)
     {
-        bool isWood = plan.Terrain is null;
+        bool isWood = plan.Terrain is null || deck.Kind == DeckKind.Flight;
         int count = Math.Max((int)MathF.Round(MathF.Abs(slope.Rise) / 0.135f), 2);
         float run = slope.Length / count;
         float half = deck.Width * 0.5f;
@@ -328,13 +334,6 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
             if (isWood)
             {
                 here.Main.Beam(new Brush(Coating.Wood, colors.Pile).Varied(random), new Vector3(side * (half + 0.05f), slope.At(-0.1f) - 0.05f, -0.1f), new Vector3(side * (half + 0.05f), slope.At(slope.Length + 0.1f) - 0.05f, slope.Length + 0.1f), 0.32f, 0.08f, new Vector3(side, 0, 0), random.Next(999), 0.02f);
-                continue;
-            }
-
-            // Kerbs of rough stone hold the flight on both sides.
-            for (float along = 0; along < slope.Length; along += 0.62f)
-            {
-                here.Main.Lump(new Brush(Coating.Rock, colors.Rubbles[random.Next(4)].Lightened(0.08f), 0, 0.08f).Varied(random), new Vector3(side * (half + 0.13f), slope.At(along) - 0.04f, along + 0.3f), new Vector3(0.2f, 0.2f + (random.NextSingle() * 0.07f), 0.34f), 0.16f, random.Next(999), 7);
             }
         }
 
@@ -351,11 +350,12 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
         Brush stone = new Brush(Coating.Stone, colors.Stone).Varied(random, 0.05f);
         float rim = deck.Length > 8 ? 0.42f : 0;
         int columns = Math.Max((int)(deck.Length / 2), 1);
+        bool isLaid = rim > 0 || deck.HasKerb;
 
-        // A platform is laid with flagstones, row by row, no two of the same length.
-        if (rim > 0)
+        // It is laid with flagstones, row by row, no two of the same length.
+        if (isLaid)
         {
-            int rows = 4;
+            int rows = rim > 0 ? 4 : 3;
             float deep = (half - rim) * 2 / rows;
 
             for (int row = 0; row < rows; row++)
@@ -371,7 +371,7 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
             }
         }
 
-        here.Main.Sheet(rim > 0 ? stone.Lit(-0.55f) : stone, 2, columns, (u, v) => new Vector3(((u * 2) - 1) * (half - rim), slope.At(v * slope.Length) - (rim > 0 ? 0.05f : 0), v * slope.Length), Vector3.Up, (u, v) => new Vector2(u * deck.Width, v * slope.Length), (u, v) => 0.1f * weave.At(u * 3, v * deck.Length * 0.4f, 64, 64));
+        here.Main.Sheet(isLaid ? stone.Lit(-0.55f) : stone, 2, columns, (u, v) => new Vector3(((u * 2) - 1) * (half - rim), slope.At(v * slope.Length) - (isLaid ? 0.05f : 0), v * slope.Length), Vector3.Up, (u, v) => new Vector2(u * deck.Width, v * slope.Length), (u, v) => 0.1f * weave.At(u * 3, v * deck.Length * 0.4f, 64, 64));
 
         foreach (int side in new[] { -1, 1 })
         {
@@ -392,6 +392,62 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
         }
     }
 
+    // Hewn blocks stand on edge along both sides, deep enough to hold the way where the land falls off beside it.
+    private void Kerbs(Site here, Deck deck, Slope slope, Random random)
+    {
+        if (!deck.HasKerb)
+        {
+            return;
+        }
+
+        Basis tilt = new(Vector3.Right, -MathF.Atan2(slope.Rise, slope.Length));
+        float deep = 0.42f;
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            for (float along = 0; along < slope.Length - 0.02f;)
+            {
+                float next = along + 0.55f + (random.NextSingle() * 0.4f);
+                next = slope.Length - next < 0.35f ? slope.Length : next;
+                Brush block = new Brush(Coating.Stone, colors.Stone.Lerp(colors.Rubbles[random.Next(4)], 0.45f), 0, 0.05f).Varied(random, 0.1f);
+                here.Main.Slab(block, new Vector3(side * ((deck.Width + deck.Kerb) * 0.5f), slope.At((along + next) * 0.5f) + deck.KerbHeight - deep - (random.NextSingle() * 0.015f), (along + next) * 0.5f), new Vector3(deck.Kerb * 0.5f, deep, ((next - along) * 0.5f) - 0.006f), 0.035f, tilt, 0.014f, random.Next(9999), Hidden.Below);
+                along = next;
+            }
+        }
+    }
+
+    // A round landing is laid in rings around one stone, and its outer ring is its edge.
+    private void Landing(Site here, Deck deck, Random random)
+    {
+        float radius = deck.Width * 0.5f;
+        Vector3 middle = new(0, 0, radius);
+        Brush stone = new Brush(Coating.Stone, colors.Stone).Varied(random, 0.05f);
+        here.Main.Turned(stone.Lit(-0.5f), middle, [new(radius - 0.05f, -deck.Depth - 0.3f), new(radius - 0.05f, -0.05f), new(0, -0.05f)], 26);
+        here.Main.Turned(stone.Varied(random, 0.12f).Lit(0.04f), middle, [new(0.34f, -0.2f), new(0.35f, -0.02f), new(0.33f, 0), new(0, 0)], 9);
+
+        foreach ((float inner, float outer, int count) in new[] { (0.36f, 0.92f, 7), (0.93f, 1.5f, 13), (1.51f, radius, 19) })
+        {
+            float shift = random.NextSingle();
+
+            for (int index = 0; index < count; index++)
+            {
+                float from = (index + shift + (random.NextSingle() * 0.16f)) * MathF.Tau / count;
+                float to = (index + shift + 1 - 0.02f + (random.NextSingle() * 0.12f)) * MathF.Tau / count;
+                float drop = random.NextSingle() * 0.012f;
+                Brush flag = stone.Varied(random, 0.16f).Lit((random.NextSingle() * 0.12f) - 0.05f);
+                Vector3 At(float turn, float far, float height)
+                    => middle + new Vector3(MathF.Sin(turn) * far, height, MathF.Cos(turn) * far);
+
+                here.Main.Sheet(flag, 3, 1, (u, v) => At(Mathf.Lerp(from, to, u), Mathf.Lerp(inner, outer, v), -drop), Vector3.Up, (u, v) => new Vector2(Mathf.Lerp(from, to, u) * outer, v * (outer - inner)));
+
+                if (outer >= radius)
+                {
+                    here.Main.Sheet(flag.Lit(-0.12f), 3, 1, (u, v) => At(Mathf.Lerp(from, to, u), radius, -drop - (v * 0.34f)), At((from + to) * 0.5f, 1, 0) - middle, (u, v) => new Vector2(Mathf.Lerp(from, to, u) * radius, v * 0.34f), (_, v) => -0.2f * v);
+                }
+            }
+        }
+    }
+
     // A bridge is three pieces in the plan, up, over and down, and one arch below all of them.
     private void Bridge(Site here, Deck deck, Slope slope, Random random, int number)
     {
@@ -399,7 +455,7 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
         float before = Enumerable.Range(1, place).Sum(back => plan.Decks[number - back].Length);
         float whole = plan.Decks.Skip(number - place).Take(3).Sum(part => part.Length);
         float reach = (whole * 0.5f) - 0.9f;
-        float crown = plan.Decks[number - place + 1].From.Y;
+        float crown = MathF.Min(plan.Decks[number - place + 1].From.Y, plan.Decks[number - place + 1].To.Y);
         float half = deck.Width * 0.5f;
         float spring = plan.Water ?? 0;
         spring = MathF.Min(crown - 1.9f, spring - 0.4f);

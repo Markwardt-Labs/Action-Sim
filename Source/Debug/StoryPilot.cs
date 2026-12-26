@@ -141,14 +141,14 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 
         if (foe.Action == EnemyAction.Windup && gap < 6 && sight.Tick > guardUntil + 24)
         {
-            guardUntil = sight.Tick + (random.Next(3) == 0 ? 0 : 9);
+            guardUntil = sight.Tick + (random.Next(3) == 0 ? 45 : 0);
         }
 
         if (sight.Tick < guardUntil || (foe.Action == EnemyAction.Strike && gap < 4))
         {
             // Half the blows it stands up to and half it goes around, as a player who has listened to Maud would.
             bool steps = id % 2 == 0 && foe.Action == EnemyAction.Strike;
-            return PlayerInput.From(isOdd ? InputButtons.Guard : InputButtons.None, steps ? toward.Rotated(Vector3.Up, 1.5f) : Vector3.Zero, id);
+            return PlayerInput.From(isOdd || !steps ? InputButtons.Guard : InputButtons.None, steps ? toward.Rotated(Vector3.Up, 1.5f) : Vector3.Zero, id);
         }
 
         if (sight.Story.Objective == ObjectiveId.TipPosy)
@@ -197,7 +197,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
             case SkillId.Riposte:
                 return self.Action == PlayerAction.Guard && self.GuardedTick >= self.ActionStart && self.GuardedTick > 0
                     ? PlayerInput.From(sight.Tick % 4 < 2 ? InputButtons.Attack : InputButtons.None, Vector3.Zero)
-                    : sack.Action is EnemyAction.Windup or EnemyAction.Strike && gap < 4 ? PlayerInput.From(sight.Tick % 4 < 2 ? InputButtons.Guard : InputButtons.None, Vector3.Zero) : PlayerInput.From(sight.Tick % 40 < 2 && gap < 2.4f ? InputButtons.Attack : InputButtons.None, gap > 1.8f ? toward : Vector3.Zero);
+                    : sack.Action is EnemyAction.Windup or EnemyAction.Strike && gap < 4 ? PlayerInput.From(InputButtons.Guard, Vector3.Zero) : PlayerInput.From(sight.Tick % 40 < 2 && gap < 2.4f ? InputButtons.Attack : InputButtons.None, gap > 1.8f ? toward : Vector3.Zero);
 
             default:
                 return PlayerInput.From((self.Action == PlayerAction.Down && sight.Tick % 4 < 2) || (self.Action == PlayerAction.Idle && sight.Tick % 60 < 2 && gap < 2.4f) ? InputButtons.Attack : InputButtons.None, gap > 1.6f ? toward : Vector3.Zero);
@@ -417,6 +417,9 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
         }
 
         Vector3 toward = Heading.Toward(self.Position, place, Heading.Forward(self.Yaw));
-        return PlayerInput.From(tick < jumpUntil ? InputButtons.Jump : InputButtons.None, toward);
+
+        // Where the way goes straight on for a while without a leap, it sprints.
+        bool isStraight = next + 4 < way.Count && way.Skip(next).Take(5).All(step => !step.IsJump && Heading.Toward(self.Position, step.Place, toward).Dot(toward) > 0.9f);
+        return PlayerInput.From(tick < jumpUntil ? InputButtons.Jump : isStraight ? InputButtons.Sprint : InputButtons.None, toward);
     }
 }

@@ -3,6 +3,7 @@ render_mode cull_back, ambient_light_disabled, world_vertex_coords;
 
 #include "res://Shaders/Painted.gdshaderinc"
 #include "res://Shaders/Place.gdshaderinc"
+#include "res://Shaders/Span.gdshaderinc"
 
 // Everything built in a place: a picture out of a stack that says how a color changes and how much light is painted on, over a color of its own.
 uniform sampler2DArray pictures : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,6 +13,7 @@ varying vec3 world;
 varying flat float layer;
 varying float trait;
 varying float upward;
+varying vec2 there;
 
 void vertex() {
 	world = VERTEX;
@@ -23,10 +25,15 @@ void vertex() {
 		world = blown(world, -trait, 0.0);
 	}
 
-	VERTEX = folded(world);
+	there = span.z > 0.0 ? spanned(MODEL_MATRIX[3].xyz) : vec2(1.0);
+	VERTEX = there.x * there.y > 0.0 ? folded(world) : vec3(0.0);
 }
 
 void fragment() {
+	if (span.z > 0.0 && absent(there, FRAGCOORD.xy)) {
+		discard;
+	}
+
 	// The dark inside of a crown opens as wide as the leaves around it, but what has fallen from it stays on the ground.
 	float room = layer > 13.5 && layer < 14.5 ? 1.8 * smoothstep(-0.6, 0.4, world.y - eye_goal.y) : 0.0;
 

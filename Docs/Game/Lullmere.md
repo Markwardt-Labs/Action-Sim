@@ -42,16 +42,20 @@ The town looks as if it had taken three hundred years, and remembers every one o
 - **The Crook** has the well, Dot's bakery, the post and the board where the fair is announced. The heroes live around it, over shops and up side stairs.
 - **The Stair** drops straight from the Crook to Low Street, for people in a hurry. No two people count the same number of steps.
 - **The Backs** are the gardens, sheds, washing lines and low walls behind the houses. There is a gap in every hedge if you grew up here.
-- **Threadside** follows the stream, the Thread, up past the wash house and over small bridges to the pear orchard.
+- **Threadside** follows the stream, the Thread, up past the wash house to the pear orchard, with a bridge wherever a lane crosses it.
 - **The Rise** carries the windmill, which guards the town without anyone knowing it and can be seen from everywhere. The whole town, the mere and the mist can be seen from it.
 - **The Planks** are houses on stilts and walks at three or four different heights, no two built by the same person. The chandler's is at the very end, because it was once the end.
 - **The reeds,** to the west, are channels between beds taller than a person, with the hulk aground in the middle. It has been the friends' own place since they were small.
 - **The Halt** is a platform, a waiting room, a goods shed and the train. Its water tower was put up for engines that need water, which this one does not, so nobody minded when Posy moved in with a workbench. The trestle runs out over the mere and into the mist.
 
+## People about town
+
+Besides the people the heroes know, others have days of their own: washing taken to the stream, doorsteps swept, fish carried up from the quay, roofs looked at from below, a rail on the Planks leaned on. They go home and come out again, stop to talk when they meet, and carry a lantern at dusk. Each has a word for whoever speaks to them, about nothing much. None of them knows anything, needs anything or turns out to be anybody. They all come to the fair, and nobody sees them again after it.
+
 ## Getting around
 
 - From the hulk to the Halt is about three minutes at a run, and most errands take less than one.
-- There are always two or three ways: the lane, which is easy, the Stair or the Backs, which are quicker, and the roofs or the stream bed, for people who are up to something. A punt is poled by whoever stands in it.
+- There are always two or three ways: the lane, which is easy, the Stair or the Backs, which are quicker, and the roofs, for people who are up to something. A punt is poled by whoever stands in it.
 - Every way out comes back. Over Lane climbs past the last wall into the mist and comes down again by the orchard. A punt pushed out onto the mere slides back in through the reeds. The banks of the inlet go on until they are the banks of the inlet. Everyone in town could tell you this, and nobody has ever thought it odd.
 
 ## Slightly wrong

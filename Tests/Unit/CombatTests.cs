@@ -69,7 +69,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         Vector3 front = player.State.Position + Heading.Forward(player.State.Yaw);
         Vector3 back = player.State.Position - Heading.Forward(player.State.Yaw);
         test.Tap(player, InputButtons.Guard);
-        test.World.Combat.StrikePlayer(player, jab, jab.Power, 0, front, front).ShouldBe(StrikeOutcome.Guarded);
+        test.World.Combat.StrikePlayer(player, jab, jab.Power, 0, front, front).ShouldBe(StrikeOutcome.Parried);
         player.State.Health.ShouldBe(Tuning.MaxHealth);
         test.Tap(player, InputButtons.Attack);
         ((MoveId)player.State.Param).ShouldBe(MoveId.Counter);
@@ -191,7 +191,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Tap(attacker, InputButtons.Attack);
         test.Run(2);
         test.Tap(victim, InputButtons.Guard);
-        test.RunUntil(() => attacker.State.Action == PlayerAction.Flinch, Tuning.GuardEnd).ShouldBeTrue();
+        test.RunUntil(() => attacker.State.Action == PlayerAction.Flinch, 22).ShouldBeTrue();
         victim.State.Health.ShouldBe(Tuning.MaxHealth);
         victim.State.GuardedTick.ShouldBeGreaterThan(0);
         test.Tap(victim, InputButtons.Attack);
@@ -511,7 +511,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         Enemy mote = test.Spawn(EnemyKind.Mote, new Vector3(0, 0, -10.4f));
         mote.ReadyAt[1] = int.MaxValue;
         test.RunUntil(() => mote.State.Action == EnemyAction.Windup, 900).ShouldBeTrue();
-        test.Run(mote.Attack.ShouldNotBeNull().Windup - 8);
+        test.Run(mote.Attack.ShouldNotBeNull().Windup - 3);
         player.State.Yaw = Heading.Of(Heading.Flat(mote.State.Position - player.State.Position));
         test.Tap(player, InputButtons.Guard);
         test.RunUntil(() => test.Events.Any(happened => happened.Kind == GameEventKind.Guarded && happened.Target == player.Id), 40).ShouldBeTrue();

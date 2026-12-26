@@ -9,6 +9,15 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
     private float trail = 1;
     private float jolt;
     private int lastHealth = Tuning.MaxHealth;
+    private readonly float guardLinger = 0.7f;
+    private readonly float guardLow = 0.35f;
+    private readonly int shards = 9;
+    private float guardShown;
+    private float guardTrail = 1;
+    private float guardJolt;
+    private float guardBreak;
+    private int lastWear;
+    private bool wasBroken;
 
     /// <inheritdoc />
     public override void _Draw()
@@ -21,13 +30,20 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         // In the story there is no gauge until something hurts, and none while the camera goes its own way.
         StoryState? story = Hud.World.Story;
 
-        if (story is not null && (!story.Signs.HasFlag(Signs.Gauges) || story.Shot != ShotId.None || self.Action == PlayerAction.Talk))
+        if (story is not null && (story.Shot != ShotId.None || self.Action == PlayerAction.Talk))
         {
             return;
         }
 
         IUiKit ui = Hud.Ui;
         int tick = Hud.Client.Prediction?.Tick ?? 0;
+        Guard(self, tick, new Rect2(Size.X - 150 - healthWidth, Size.Y - 44 - 78, healthWidth, 11));
+
+        if (story is not null && !story.Signs.HasFlag(Signs.Gauges))
+        {
+            return;
+        }
+
         Appearance look = Hud.Client.Roster.TryGetValue(Hud.World.SelfId, out RosterName roster) ? roster.Look : Appearance.Plain;
         Vector2 shake = new(MathF.Sin(Clock * 90) * jolt * 7, MathF.Cos(Clock * 70) * jolt * 4);
         float right = Size.X - 150 + shake.X;
@@ -84,6 +100,83 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         lastHealth = self.Health;
         trail = health >= trail ? health : MathF.Max(health, trail - (delta * 0.35f));
         jolt = MathF.Max(0, jolt - (delta * 4));
+        int tick = Hud.Client.Prediction?.Tick ?? 0;
+        int strength = StrengthOf(self);
+        int wear = Math.Min(self.WearAt(tick), strength);
+        bool isBroken = self.IsAlive && self.IsGuardBroken(strength, tick);
+        float whole = 1 - (wear / (float)strength);
+        guardShown = self.IsAlive && (self.IsGuarding || wear > 0) ? MathF.Min(guardShown + (delta * 6), guardLinger) : MathF.Max(guardShown - delta, 0);
+        guardJolt = wear > lastWear + 4 ? 1 : MathF.Max(0, guardJolt - (delta * 5));
+        guardBreak = isBroken && !wasBroken ? 1 : MathF.Max(0, guardBreak - (delta * 1.4f));
+        guardTrail = whole >= guardTrail ? whole : MathF.Max(whole, guardTrail - (delta * 0.6f));
+        lastWear = wear;
+        wasBroken = isBroken;
+    }
+
+    private int StrengthOf(PlayerState self)
+        => Math.Max(Hud.Content.Weapons[self.Wielded].GuardOf(self), 1);
+
+    // What is left of the guard, right above the health it stands before. It is only there while there is something to tell: it cracks as it wears down, falls apart when it breaks, and shows from where on a broken one can be raised again.
+    private void Guard(PlayerState self, int tick, Rect2 box)
+    {
+        float alpha = Math.Clamp(guardShown / 0.3f, 0, 1);
+
+        if (alpha <= 0)
+        {
+            return;
+        }
+
+        IUiKit ui = Hud.Ui;
+        int strength = StrengthOf(self);
+        float whole = 1 - (Math.Min(self.WearAt(tick), strength) / (float)strength);
+        bool isBroken = self.IsGuardBroken(strength, tick);
+        float beat = 0.5f + (0.5f * MathF.Sin(Clock * 14));
+        Color steel = new(0.6f, 0.86f, 1);
+        Color fill = isBroken ? new Color(0.62f, 0.4f, 0.42f) : whole < guardLow ? steel.Lerp(new Color(1, 0.62f, 0.3f), beat) : steel;
+        Color frame = isBroken ? new Color(1, 0.45f, 0.35f).Lerp(ui.Paper, beat) : ui.Paper;
+        box.Position += new Vector2(MathF.Sin(Clock * 95) * guardJolt * 5, MathF.Cos(Clock * 80) * guardJolt * 2);
+        ui.Slab(this, new Rect2(box.Position + new Vector2(3, 3), box.Size), ui.Ink with { A = 0.5f * alpha });
+        ui.Slab(this, box, ui.Ink with { A = 0.86f * alpha });
+
+        if (guardTrail > whole && !isBroken)
+        {
+            ui.Slab(this, new Rect2(box.Position, new Vector2(box.Size.X * guardTrail, box.Size.Y)), Colors.White with { A = 0.8f * alpha });
+        }
+
+        if (whole > 0.002f)
+        {
+            ui.Slab(this, new Rect2(box.Position, new Vector2(box.Size.X * whole, box.Size.Y)), fill with { A = alpha });
+        }
+
+        // One crack for every fifth that is gone.
+        for (int crack = 1; crack < 5 && !isBroken; crack++)
+        {
+            if (1 - whole > crack * 0.2f)
+            {
+                Vector2 at = box.Position + new Vector2(box.Size.X * (((crack * 0.37f) % 1) * whole), 0);
+                DrawPolyline([at + new Vector2(2, 0), at + new Vector2(-3, 4), at + new Vector2(3, 6), at + new Vector2(-2, box.Size.Y)], ui.Ink with { A = 0.9f * alpha }, 2);
+            }
+        }
+
+        if (isBroken)
+        {
+            float ready = box.Position.X + (box.Size.X * Tuning.GuardReadyShare / 100);
+            DrawLine(new Vector2(ready + 2, box.Position.Y - 3), new Vector2(ready - 2, box.End.Y + 3), ui.Gold with { A = alpha }, 3);
+        }
+
+        ui.Edge(this, box, frame with { A = 0.9f * alpha }, 2);
+        ui.Write(this, ui.Bold, box.Position + new Vector2(isBroken ? -94 : -72, 12), isBroken ? "BROKEN" : "GUARD", 18, isBroken ? frame with { A = alpha } : ui.Paper with { A = alpha }, HorizontalAlignment.Left, -1, 4);
+
+        // The pieces fly apart and drop.
+        for (int shard = 0; shard < shards && guardBreak > 0; shard++)
+        {
+            float gone = 1 - guardBreak;
+            float side = ((shard + 0.5f) / shards) - 0.5f;
+            Vector2 at = box.Position + new Vector2((box.Size.X * (side + 0.5f)) + (side * 150 * gone), (-46 * gone * (1 + (shard % 3 * 0.5f))) + (150 * gone * gone));
+            Vector2 way = new Vector2(16, 0).Rotated(gone * 7 * (shard % 2 == 0 ? 1 : -1));
+            Vector2 rise = new Vector2(way.Y, -way.X) * 0.42f;
+            DrawPrimitive([at - way - rise, at + way - (rise * 0.4f), at + rise], [.. Enumerable.Repeat(steel.Lerp(Colors.White, guardBreak) with { A = MathF.Min(guardBreak * 2, 1) }, 3)], []);
+        }
     }
 
     // What a hero of the story has to eat, and the echo energy once there is any.

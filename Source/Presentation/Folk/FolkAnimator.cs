@@ -18,6 +18,7 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
     private readonly ArmPose waving = new(new Vector3(-0.8f, 0.34f, 0.24f), new Vector3(-0.2f, 0.96f, 0.16f), new Vector3(1, 0.1f, 0), 0.4f);
     private readonly ArmPose pointing = new(new Vector3(-0.3f, 0, 0.95f), new Vector3(-0.12f, 0.12f, 0.98f), new Vector3(0.6f, 0.8f, 0), 0.3f);
     private readonly Grasp shouldered = new(new(-0.24f, -0.07f, 0.25f), new(-0.24f, 0.56f, -0.8f), new(0, 0.85f, 0.5f), -0.3f, 0, 0, 0.6f);
+    private readonly bool[] lanternArm = [.. Enum.GetValues<BodyBone>().Select(bone => bone is >= BodyBone.RightShoulder and <= BodyBone.RightHand)];
     private readonly float seat = 0.45f;
     private readonly float seatThickness = 0.092f;
     private readonly float heroSize = 0.89f;
@@ -346,6 +347,12 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
                     Reach(side, new Vector3(side * 0.1f, -0.33f - (0.02f * push), 0.35f + (0.07f * push)), new Vector3(side * -0.9f, 0.2f, 0.35f), new Vector3(side * 0.2f, -0.3f, 1), false, still);
                 }
 
+                return null;
+
+            case FolkGesture.Lantern:
+                // On the way as well: the light is needed there most.
+                Loop("UAL2/Idle_Lantern", scratch);
+                target.Overlay(scratch, lanternArm, Ease(moving));
                 return null;
 
             case FolkGesture.Wave:

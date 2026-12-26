@@ -163,7 +163,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         Vector3 quay = Town.On(17, 8);
         Stage.Ask(ObjectiveId.GoDownLane, quay);
         Stage.Hint(Stage.Friends > 0 ? HintId.Raise : HintId.None);
-        Stage.Find(Townsfolk.Posy)?.Walk(6.2f, Town.On(-15.7f, -7.5f), Town.On(-6, -2.5f), Town.On(4, -1.5f), Town.On(12, 3.4f));
+        Stage.Find(Townsfolk.Posy)?.Walk(6.2f, Town.On(-15.7f, -7.5f), Town.On(-6, -2.5f), Town.OnPlanks(4, -1.5f), Town.OnPlanks(9.4f, -0.1f), Town.On(12.6f, 3));
         yield return Stage.Until(() => Stage.IsNear(quay, 9));
         Stage.Point(null);
         yield return Stage.Run(Stage.Fight("Landing", [EnemyKind.Mote, EnemyKind.Mote, EnemyKind.Mote, EnemyKind.Darter], [EnemyKind.Brood, EnemyKind.Mote, EnemyKind.Mote]));
@@ -360,8 +360,8 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
     private void Crowd()
     {
         Stage.Cast(Townsfolk.Dot, Town.On(-28.4f, -31.4f), -0.6f + MathF.PI, FolkGesture.Work, TalkId.DotFair);
-        Stage.Cast(Townsfolk.Ida, Town.On(-38.1f, -19.4f), 2.9f, FolkGesture.Sit, TalkId.IdaFair);
-        Stage.Cast(Townsfolk.Wystan, Town.On(-39.1f, -19.2f), 2.9f, FolkGesture.Sit, TalkId.IdaFair);
+        Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.FairBench, -0.45f), Town.FairBench.Yaw, FolkGesture.Sit, TalkId.IdaFair);
+        Stage.Cast(Townsfolk.Wystan, Town.SeatOn(Town.FairBench, 0.45f), Town.FairBench.Yaw, FolkGesture.Sit, TalkId.IdaFair);
         Stage.Cast(Townsfolk.Tace, Town.On(-35.2f, -29.4f), 0.2f, FolkGesture.Fiddle, TalkId.TaceFair);
         Stage.Cast(Townsfolk.Jory, Town.On(-42, -28.6f), 0.9f, FolkGesture.Stand, TalkId.JoryFair);
         Stage.Cast(Townsfolk.Nell, Town.On(-41, -30.2f), 0.7f, FolkGesture.Fold, TalkId.NellFair);

@@ -12,6 +12,7 @@ internal sealed class WeaponBook
             {
                 Id = WeaponId.Bare,
                 Name = "Bare Hands",
+                GuardStrength = 80,
                 Style = Style("Bare Hands", [], MoveId.None, MoveId.None, [])
             },
             new()
@@ -22,8 +23,7 @@ internal sealed class WeaponBook
                 Text = "Three quick cuts, one after another. Short, light and easy to break off.",
                 BattleScale = 1.55f,
                 Style = Style("Reed Knife", [MoveId.Knife1, MoveId.Knife2], MoveId.Knife3, MoveId.None, [MoveId.KnifeAir]),
-                GuardTicks = 26,
-                GuardEnd = 18,
+                GuardStrength = 85,
                 StepTicks = 20,
                 StepSpeed = 14.5f,
                 StepSafeTicks = 14
@@ -47,8 +47,7 @@ internal sealed class WeaponBook
                 Text = "Slow and heavy. Hold the swing back to let it build, and small blows will not stop it.",
                 BattleScale = 1.1f,
                 Style = Style("Boat Mallet", [MoveId.Mallet1], MoveId.Mallet2, MoveId.None, [MoveId.MalletAir]) with { SpeedScale = 0.94f },
-                GuardTicks = 36,
-                GuardEnd = 28,
+                GuardStrength = 130,
                 StepTicks = 27,
                 StepSpeed = 11,
                 ChargeFrom = MoveId.Mallet1,

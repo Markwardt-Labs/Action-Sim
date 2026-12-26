@@ -21,6 +21,21 @@ internal sealed record HouseStyle
     /// <summary>The color of its door.</summary>
     public required Color Door { get; init; }
 
+    /// <summary>What its roof is covered with.</summary>
+    public RoofCover Cover { get; init; }
+
+    /// <summary>How much smaller than usual the picture on its walls is, across and along.</summary>
+    public Vector2 Grain { get; init; } = Vector2.One;
+
+    /// <summary>Whether its door is round at the top.</summary>
+    public bool HasRoundDoor { get; init; }
+
+    /// <summary>Whether its shutters are closed.</summary>
+    public bool IsShut { get; init; }
+
+    /// <summary>The color of its curtains, or null where none can be seen.</summary>
+    public Color? Curtain { get; init; }
+
     /// <summary>Whether beams show on its walls.</summary>
     public bool IsFramed { get; init; }
 

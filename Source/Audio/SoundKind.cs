@@ -235,5 +235,8 @@ internal enum SoundKind
     Snap,
 
     /// <summary>A husk rattling as something spills out of it.</summary>
-    Spill
+    Spill,
+
+    /// <summary>A guard breaking.</summary>
+    GuardBreak
 }

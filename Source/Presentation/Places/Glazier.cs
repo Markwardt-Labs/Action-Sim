@@ -4,6 +4,7 @@ namespace Markwardt.ActionSim;
 internal sealed class Glazier
 {
     private readonly PlaceColors colors = new();
+    private readonly LetterBook letters = new();
     private readonly Vector3 outward = Vector3.Back;
 
     /// <summary>Sets a window into a wall, or rather onto it, so that the wall needs no hole.</summary>
@@ -31,7 +32,28 @@ internal sealed class Glazier
         here.Fine.Slab(frame.Lit(0.1f), new Vector3(0, 0, 0.035f), new Vector3(0.022f, y, 0.024f), 0.008f, hidden: Hidden.Back);
         here.Fine.Slab(frame.Lit(0.1f), new Vector3(0, y * 0.18f, 0.035f), new Vector3(x, 0.02f, 0.022f), 0.008f, hidden: Hidden.Back);
 
-        if (hasShutters)
+        if (style.Curtain is { } curtain)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                here.Main.Sheet(new Brush(Coating.Canvas, curtain, 0, 0.1f), 3, 1, (u, v) => new Vector3(side * x * (1 - (u * (0.42f + (0.12f * v)))), y - (v * size.Y), 0.03f + (0.012f * (int)(u * 3) % 2)), outward, null, (u, v) => (0.1f * MathF.Sin(u * 9)) - (v * 0.08f));
+            }
+        }
+
+        if (style.IsShut)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                Brush paint = new Brush(Coating.Boards, style.Shutter).Varied(random, 0.08f);
+                here.Main.Slab(paint, new Vector3(side * x * 0.5f, 0, 0.085f), new Vector3((x * 0.5f) - 0.008f, y + 0.02f, 0.02f), 0.01f, null, 0.006f, random.Next(999), hidden: Hidden.Back);
+
+                foreach (float high in new[] { -0.6f, 0.6f })
+                {
+                    here.Fine.Slab(paint.Lit(0.16f), new Vector3(side * x * 0.5f, high * y, 0.112f), new Vector3(x * 0.44f, 0.045f, 0.012f), 0.006f, hidden: Hidden.Back);
+                }
+            }
+        }
+        else if (hasShutters)
         {
             foreach (int side in new[] { -1, 1 })
             {
@@ -75,8 +97,16 @@ internal sealed class Glazier
         Site here = site.In(new Vector3(at, 0, style.Wall.Coating == Coating.Plaster ? 0.055f : 0));
         Brush leaf = new Brush(Coating.Boards, style.Door, 0, 0.02f).Varied(random, 0.06f);
         (float half, float tall) = (0.55f, 2.02f);
-        here.Main.Slab(leaf, new Vector3(0, tall * 0.5f, 0.03f), new Vector3(half, tall * 0.5f, 0.035f), 0.012f, hidden: Hidden.Back);
-        Frame(here, half, tall, style, random);
+
+        if (style.HasRoundDoor)
+        {
+            Arch(here, half, tall, leaf, style, random);
+        }
+        else
+        {
+            here.Main.Slab(leaf, new Vector3(0, tall * 0.5f, 0.03f), new Vector3(half, tall * 0.5f, 0.035f), 0.012f, hidden: Hidden.Back);
+            Frame(here, half, tall, style, random);
+        }
 
         foreach (float high in new[] { 0.36f, 1.62f })
         {
@@ -244,6 +274,54 @@ internal sealed class Glazier
         }
     }
 
+    /// <summary>Hangs up a board with the name of a house on it.</summary>
+    /// <param name="site">The frame of the wall, with its origin at the middle of the board.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="rows">In how many lines it is written at most.</param>
+    /// <param name="paint">The color of its rim.</param>
+    public void NameBoard(Site site, string name, int rows, Color paint)
+    {
+        string[] words = name.Split(' ');
+        int split = Enumerable.Range(1, words.Length).MinBy(count => Math.Max(string.Join(' ', words[..count]).Length, string.Join(' ', words[count..]).Length));
+        string[] lines = rows > 1 && words.Length > 1 ? [string.Join(' ', words[..split]), string.Join(' ', words[split..])] : [name];
+        float tall = MathF.Min(0.125f, (rows > 1 ? 0.78f : 1.5f) / (lines.Max(line => line.Length) * 0.7f));
+        float wide = MathF.Max(lines.Max(line => line.Length) * tall * 0.7f * 0.5f, 0.2f) + 0.05f;
+        float high = (lines.Length * tall * 0.5f) + 0.03f;
+        site.Main.Slab(new Brush(Coating.Wood, paint.Darkened(0.1f)), new Vector3(0, 0, 0.012f), new Vector3(wide + 0.035f, high + 0.035f, 0.02f), 0.012f, hidden: Hidden.Back);
+
+        for (int line = 0; line < lines.Length; line++)
+        {
+            Write(site.In(new Vector3(0, (((lines.Length - 1) * 0.5f) - line) * tall, 0.036f)), lines[line], tall, wide * 2, new Color(0.9f, 0.84f, 0.68f));
+        }
+    }
+
+    /// <summary>Writes a line on a strip of its own color.</summary>
+    /// <param name="site">The frame of whatever it is written on, with its origin at the middle of the line.</param>
+    /// <param name="text">What is written.</param>
+    /// <param name="tall">How tall the strip is.</param>
+    /// <param name="wide">How wide it is.</param>
+    /// <param name="ground">Its color.</param>
+    public void Write(Site site, string text, float tall, float wide, Color ground)
+    {
+        float cell = tall * 0.7f;
+        float reach = text.Length * cell * 0.5f;
+        Brush brush = new(Coating.Letters, ground, 0, 0.08f);
+
+        for (int index = 0; index < text.Length; index++)
+        {
+            Strip((index * cell) - reach, ((index + 1) * cell) - reach, letters.Part(text[index]));
+        }
+
+        if (wide * 0.5f > reach + 0.01f)
+        {
+            Strip(-wide * 0.5f, -reach, letters.Part(' '));
+            Strip(reach, wide * 0.5f, letters.Part(' '));
+        }
+
+        void Strip(float left, float right, Rect2 part)
+            => site.Main.Plate(brush, new Vector3(left, tall * 0.5f, 0), new Vector3(right, tall * 0.5f, 0), new Vector3(right, -tall * 0.5f, 0), new Vector3(left, -tall * 0.5f, 0), outward, part);
+    }
+
     /// <summary>Paints a figure on a wall.</summary>
     /// <param name="site">The frame of the wall.</param>
     /// <param name="middle">Its middle.</param>
@@ -268,6 +346,33 @@ internal sealed class Glazier
         {
             float high = -0.015f - (index * 0.17f);
             site.Main.Slab(new Brush(Coating.Stone, colors.Stone.Darkened(0.05f), 0, 0.03f).Varied(random), new Vector3(0, high - 0.15f, 0.27f + (index * 0.13f)), new Vector3(0.78f + (index * 0.08f), 0.15f, 0.3f + (index * 0.14f)), 0.03f, new Basis(Vector3.Up, (random.NextSingle() - 0.5f) * 0.05f), 0.015f, random.Next(999), hidden: Hidden.Below);
+        }
+    }
+
+    // A door that is round at the top, in a frame of wedges.
+    private void Arch(Site site, float half, float tall, Brush leaf, HouseStyle style, Random random)
+    {
+        float spring = tall - half;
+        site.Main.Sheet(leaf, 10, 1, (u, v) =>
+        {
+            float x = ((u * 2) - 1) * half;
+            return new Vector3(x, v * (spring + MathF.Sqrt(MathF.Max((half * half) - (x * x), 0))), 0.06f);
+        }, outward, (u, v) => new Vector2(u * half * 2, -v * tall), (_, v) => 0.05f - (0.2f * (1 - v)));
+        Brush frame = style.HasQuoins ? new Brush(Coating.Stone, colors.Stone, 0, 0.04f) : style.Beam;
+
+        for (int wedge = 0; wedge < 9; wedge++)
+        {
+            float turn = ((wedge + 0.5f) / 9 * MathF.PI) - (MathF.PI * 0.5f);
+            Vector3 way = new(MathF.Sin(turn), MathF.Cos(turn), 0);
+            site.Main.Slab(frame.Varied(random), new Vector3(0, spring, 0.045f) + (way * (half + 0.09f)), new Vector3(0.108f, 0.1f, wedge == 4 ? 0.1f : 0.075f), 0.018f, new Basis(outward, -turn), 0.006f, random.Next(999), hidden: Hidden.Back);
+        }
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            for (int stone = 0; stone < 4; stone++)
+            {
+                site.Main.Slab(frame.Varied(random), new Vector3(side * (half + 0.09f), (stone + 0.5f) * spring / 4, 0.045f), new Vector3(0.1f, (spring / 8) - 0.007f, 0.075f), 0.018f, null, 0.006f, random.Next(999), hidden: Hidden.Back);
+            }
         }
     }
 

@@ -29,7 +29,12 @@ internal sealed class Waller(Gardener gardener, IReadOnlyList<Vector2> stream)
         {
             case RunKind.Quay:
                 Quay(here, length, down, run.Thickness * 0.5f, random);
-                Outfall(here, near, far, run.Thickness * 0.5f, random);
+                Outfall(here, near, far, run.Thickness * 0.5f, -here.Main.Frame.Origin.Y - 0.3f, 0.98f, random);
+                break;
+
+            case RunKind.Headwall:
+                Quay(here, length, down, run.Thickness * 0.5f, random);
+                Outfall(here, near, far, run.Thickness * 0.5f, 0.55f - down, 0.6f, random);
                 break;
 
             case RunKind.Hedge:
@@ -38,6 +43,10 @@ internal sealed class Waller(Gardener gardener, IReadOnlyList<Vector2> stream)
 
             case RunKind.Fence:
                 Fence(site, near, far, run.Height, random, index + 2 == run.Points.Count);
+                break;
+
+            case RunKind.Rail:
+                Rail(site, near, far, run.Height, random);
                 break;
 
             default:
@@ -124,8 +133,8 @@ internal sealed class Waller(Gardener gardener, IReadOnlyList<Vector2> stream)
         }
     }
 
-    // Where the stream comes to the quay it runs out below it through an arch.
-    private void Outfall(Site here, Vector3 near, Vector3 far, float half, Random random)
+    // Where the stream meets a wall it runs in or out below it through an arch.
+    private void Outfall(Site here, Vector3 near, Vector3 far, float half, float level, float reach, Random random)
     {
         (Vector2 from, Vector2 to) = (new Vector2(near.X, near.Z), new Vector2(far.X, far.Z));
 
@@ -139,8 +148,6 @@ internal sealed class Waller(Gardener gardener, IReadOnlyList<Vector2> stream)
             }
 
             float at = from.DistanceTo(met.AsVector2());
-            float level = -here.Main.Frame.Origin.Y - 0.3f;
-            float reach = 0.98f;
             float face = half + 0.075f;
             here.Main.Turned(new Brush(Coating.Plain, new Color(0.13f, 0.14f, 0.19f), 0, -0.85f), new Vector3(at, level, face), [new(reach, 0), new(0, 0.01f)], 20, new Basis(Vector3.Right, MathF.PI * 0.5f));
 
@@ -152,6 +159,27 @@ internal sealed class Waller(Gardener gardener, IReadOnlyList<Vector2> stream)
             }
 
             return;
+        }
+    }
+
+    // Posts that reach down past the boards, an upper bar that lies on them and a lower one between.
+    private void Rail(Site site, Vector3 from, Vector3 to, float height, Random random)
+    {
+        Brush wood = new Brush(Coating.Wood, colors.Walk.Darkened(0.12f)).Varied(random);
+        int count = Math.Max((int)MathF.Round(from.DistanceTo(to) / 1.6f), 1);
+        Vector3 along = (to - from).Normalized() * 0.08f;
+
+        for (int index = 0; index <= count; index++)
+        {
+            Vector3 head = from.Lerp(to, index / (float)count);
+            site.Main.Rod(wood.Varied(random), [head - new Vector3(0, height + 0.34f, 0), head + new Vector3(0, 0.05f, 0)], share => 0.062f - (0.006f * share), 7);
+
+            if (index < count)
+            {
+                Vector3 next = from.Lerp(to, (index + 1) / (float)count);
+                site.Main.Rod(wood.Varied(random), [head - along - new Vector3(0, 0.03f, 0), head.Lerp(next, 0.5f) - new Vector3(0, 0.05f, 0), next + along - new Vector3(0, 0.03f, 0)], _ => 0.044f, 6);
+                site.Main.Rod(wood.Varied(random), [head - new Vector3(0, height * 0.5f, 0), next - new Vector3(0, height * 0.5f, 0)], _ => 0.032f, 5, false);
+            }
         }
     }
 

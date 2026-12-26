@@ -10,5 +10,14 @@ internal enum WallKind
     Timber,
 
     /// <summary>Weathered boards.</summary>
-    Boards
+    Boards,
+
+    /// <summary>Plaster over stone, down to the knee.</summary>
+    Plaster,
+
+    /// <summary>Bricks.</summary>
+    Brick,
+
+    /// <summary>Boards that stand upright, with laths over their joints.</summary>
+    Planks
 }

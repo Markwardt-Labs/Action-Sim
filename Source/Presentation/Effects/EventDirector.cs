@@ -61,11 +61,11 @@ internal sealed class EventDirector
 
         switch (happening.Kind)
         {
-            case GameEventKind.Hit or GameEventKind.Guarded or GameEventKind.Deflected or GameEventKind.Evaded or GameEventKind.Reflected when IsAside(happening):
+            case GameEventKind.Hit or GameEventKind.Guarded or GameEventKind.GuardBroken or GameEventKind.Deflected or GameEventKind.Evaded or GameEventKind.Reflected when IsAside(happening):
                 // In a crowd the blows of others are only hinted at, or nobody would see their own.
                 effects.Burst(place, world.EdgeOf(happening.Source), 4, 5, 0.25f, 0.08f, SparkShape.Star, 6);
                 world.Enemy(happening.Target)?.Hurt();
-                world.Player(happening.Target)?.Hurt();
+                Shake(world.Player(happening.Target), happening.Kind);
 
                 if (happening.Kind == GameEventKind.Hit)
                 {
@@ -99,12 +99,29 @@ internal sealed class EventDirector
                 camera.Shake(happening.Target == self ? (isHeavy ? 0.6f : 0.35f) : happening.Source == self ? (isHeavy ? 0.32f : 0.1f) : 0);
                 break;
 
+            case GameEventKind.Guarded when happening.Value == 0:
+                // Only a fresh guard rings out. One that stands takes the blow with a dull knock.
+                effects.Burst(place, steel, 7, 5.5f, 0.24f, 0.07f, SparkShape.Star, 12);
+                effects.Flash(place, steel, 0.5f, 0.1f);
+                world.Player(happening.Target)?.Jolt();
+                sounds.Play(SoundKind.Deflect, place, -1, 0.8f);
+                camera.Shake(happening.Target == self ? 0.16f : 0);
+                break;
+
             case GameEventKind.Guarded:
                 effects.Ring(place, steel, 0.2f, 1.5f, 0.25f, 0.7f, toEye);
                 effects.Burst(place, steel, 12, 8, 0.3f, 0.08f, SparkShape.Star, 10);
                 effects.Flash(place, Colors.White, 0.8f, 0.12f);
                 sounds.Play(SoundKind.Guard, place);
                 camera.Shake(happening.Target == self ? 0.22f : 0);
+                break;
+
+            case GameEventKind.GuardBroken:
+                effects.Shell(place, steel, 0.3f, 1.5f, 0.3f);
+                effects.Ring(place, new Color(1, 0.55f, 0.35f), 0.25f, 2.4f, 0.35f, 0.75f, toEye);
+                effects.Burst(place, steel, 26, 9, 0.6f, 0.13f, SparkShape.Star, 16, 1);
+                sounds.Play(SoundKind.GuardBreak, place, 1);
+                camera.Shake(happening.Target == self ? 0.5f : happening.Source == self ? 0.2f : 0);
                 break;
 
             case GameEventKind.Deflected:
@@ -321,6 +338,18 @@ internal sealed class EventDirector
             {
                 sounds.Play(SoundKind.RoundClear, -2);
             }
+        }
+    }
+
+    private void Shake(PlayerView? player, GameEventKind kind)
+    {
+        if (kind == GameEventKind.Guarded)
+        {
+            player?.Jolt();
+        }
+        else
+        {
+            player?.Hurt();
         }
     }
 

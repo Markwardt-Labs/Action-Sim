@@ -5,31 +5,114 @@ namespace Markwardt.ActionSim;
 internal sealed class Gardener(ScenePlan plan)
 {
     private readonly PlaceColors colors = new();
-    private readonly Color willow = new(0.62f, 0.65f, 0.34f);
+    private readonly TreeBook book = new();
+    private readonly Color willow = new(0.53f, 0.66f, 0.36f);
     private readonly Color reed = new(0.66f, 0.62f, 0.34f);
-    private readonly Color hedge = new(0.42f, 0.5f, 0.28f);
+    private readonly Color hedge = new(0.4f, 0.51f, 0.27f);
 
-    /// <summary>Grows a tree.</summary>
+    /// <summary>Tells what kind of tree one of the plan is: a willow by the water, a pear in the orchard, and among the others now and then a birch or a conifer.</summary>
+    /// <param name="tree">The tree.</param>
+    /// <returns>Its kind.</returns>
+    public PlantKind KindOf(TreePlan tree)
+        => plan.Water is { } water && tree.Place.Y < water + 2.4f && tree.Seed % 5 < 3 ? PlantKind.Willow
+            : IsOrchard(tree) ? PlantKind.Pear
+            : (tree.Seed % 9) switch { 2 => PlantKind.Birch, 5 => PlantKind.Spruce, 7 => PlantKind.Pine, _ => PlantKind.Broad };
+
+    /// <summary>Tells how a tree stands: where, how it is turned and leans, and how far its usual size is stretched.</summary>
+    /// <param name="tree">The tree.</param>
+    /// <returns>Its frame.</returns>
+    public Transform3D Stand(TreePlan tree)
+    {
+        PlantKind kind = KindOf(tree);
+        (float crown, float height) = book.Stature(kind);
+        Vector3 size = kind is PlantKind.Broad or PlantKind.Pear or PlantKind.Willow ? new Vector3(tree.Crown / crown, tree.Height / height, tree.Crown / crown) : Vector3.One * (0.5f + (tree.Crown * 0.19f));
+        return new Transform3D(Basis.FromEuler(new Vector3(tree.Lean.X, new Random(tree.Seed * 7919).NextSingle() * MathF.Tau, tree.Lean.Y)) * Basis.FromScale(size), tree.Place);
+    }
+
+    /// <summary>Gets the color of the leaves of a plant.</summary>
+    /// <param name="kind">Its kind.</param>
+    /// <param name="tint">Which of the five colors of autumn it has, when its kind has any.</param>
+    /// <param name="seed">What chance is taken from.</param>
+    /// <returns>The color.</returns>
+    public Color TintOf(PlantKind kind, int tint, int seed)
+    {
+        Random random = new(seed + 17);
+        float chance = random.NextSingle();
+        Color autumn = colors.Leaves[tint % colors.Leaves.Count];
+        Color color = kind switch
+        {
+            PlantKind.Willow => Mixed(willow, new Color(0.74f, 0.7f, 0.34f), chance * 0.6f),
+            PlantKind.Pear => Mixed(new Color(0.58f, 0.6f, 0.3f), colors.Leaves[4], chance * 0.5f),
+            PlantKind.Birch => Mixed(colors.Leaves[4], new Color(0.66f, 0.66f, 0.3f), chance * 0.8f),
+            PlantKind.Poplar => Mixed(colors.Leaves[4], colors.Leaves[2], 0.3f + (chance * 0.6f)),
+            PlantKind.Spruce => Mixed(new Color(0.27f, 0.41f, 0.33f), new Color(0.36f, 0.46f, 0.3f), chance),
+            PlantKind.Pine => Mixed(new Color(0.37f, 0.53f, 0.35f), new Color(0.47f, 0.57f, 0.33f), chance),
+            PlantKind.Shrub => chance < 0.3f ? Mixed(hedge, colors.Leaves[tint % 2 * 3], 0.45f) : Mixed(hedge, new Color(0.55f, 0.58f, 0.3f), chance),
+            PlantKind.Blossom => Mixed(hedge, new Color(0.36f, 0.48f, 0.32f), chance),
+            PlantKind.Bramble => Mixed(new Color(0.36f, 0.46f, 0.26f), new Color(0.62f, 0.38f, 0.26f), chance * 0.6f),
+            PlantKind.Fern => Mixed(new Color(0.43f, 0.55f, 0.27f), new Color(0.72f, 0.54f, 0.27f), chance * chance),
+            _ => autumn
+        };
+        return Mixed(color, color.Darkened(0.16f), random.NextSingle());
+    }
+
+    /// <summary>Grows a tree by itself, as fine as it is seen from nearby.</summary>
     /// <param name="site">Where it is built, in the frame of the scene.</param>
     /// <param name="tree">The tree.</param>
     public void Tree(Site site, TreePlan tree)
     {
-        Random random = new(tree.Seed * 7919);
-        Basis lean = Basis.FromEuler(new Vector3(tree.Lean.X, random.NextSingle() * MathF.Tau, tree.Lean.Y));
-        Site here = site.In(new Transform3D(lean, tree.Place));
-        bool isLow = plan.Water is { } water && tree.Place.Y < water + 2.4f;
+        PlantKind kind = KindOf(tree);
+        Color tint = TintOf(kind, tree.Tint, tree.Seed);
+        book.Grow(site.In(Stand(tree)), kind, tree.Seed, tint, Mixed(tint, colors.Leaves[(tree.Tint + 1) % colors.Leaves.Count], 0.4f), true);
+    }
 
-        if (isLow && tree.Seed % 5 < 3)
+    /// <summary>Plants a bush by itself.</summary>
+    /// <param name="site">Where it is built, in the frame of the scene.</param>
+    /// <param name="foot">Where it stands.</param>
+    /// <param name="size">How large it is, with one for a shrub as tall as a person.</param>
+    /// <param name="kind">Which of the four it is: a round shrub, a shrub in flower, a bramble with berries or a clump of ferns.</param>
+    /// <param name="seed">What chance is taken from.</param>
+    public void Bush(Site site, Vector3 foot, float size, int kind, int seed)
+    {
+        PlantKind plant = (kind & 3) switch { 0 => PlantKind.Shrub, 1 => PlantKind.Blossom, 2 => PlantKind.Bramble, _ => PlantKind.Fern };
+        Color tint = TintOf(plant, seed, seed);
+        book.Grow(site.In(new Transform3D(new Basis(Vector3.Up, seed * 2.4f).Scaled(Vector3.One * size), foot)), plant, seed % 5, tint, Mixed(tint, colors.Leaves[4], 0.35f), true);
+    }
+
+    /// <summary>Lays down what is in the way in a forest without growing there: a fallen trunk with stumps of its boughs and ferns on it, or a boulder with moss on top.</summary>
+    /// <param name="site">Where it is built, in the frame of the scene.</param>
+    /// <param name="plant">What it is.</param>
+    public void Obstacle(Site site, PlantPlan plant)
+    {
+        Random random = new(plant.Seed);
+
+        if (plant.Kind == PlantKind.Boulder)
         {
-            Willow(here, tree, random);
+            site.Main.Lump(new Brush(Coating.Rock, new Color(0.58f, 0.57f, 0.5f)).Varied(random), plant.Place + new Vector3(0, 0.25f * plant.Size, 0), new Vector3(1, 0.78f, 0.86f) * plant.Size, 0.22f, plant.Seed, 12, 0, new Basis(Vector3.Up, plant.Seed));
+            Leaves(site.Main, Spray.Clover, hedge, plant.Place + new Vector3(0.1f, 1.02f * plant.Size, 0), Vector3.Up, 0.4f * plant.Size, random, 0.05f, 0.01f);
+            return;
         }
-        else
+
+        Brush bark = new(Coating.Bark, colors.Bark);
+        Vector3 half = new(6.2f, 0.35f, 1.1f);
+        List<Vector3> way = [.. new[] { -1f, -0.5f, 0, 0.5f, 1 }.Select(share => plant.Place + (half * share) + new Vector3(0, 0.12f * share * share, 0))];
+        site.Main.Rod(bark, way, share => 0.52f - (0.16f * share), 10, true, share => 0.05f * MathF.Sin(share * 20));
+
+        for (int bough = 0; bough < 6; bough++)
         {
-            Broad(here, tree, random, IsOrchard(tree));
+            Vector3 start = way[0].Lerp(way[^1], 0.15f + (bough * 0.14f));
+            Vector3 aside = new Vector3((random.NextSingle() - 0.5f) * 0.8f, 0.5f + random.NextSingle(), (bough % 2 * 2) - 1).Normalized();
+            site.Main.Rod(bark, [start, start + (aside * 0.8f), start + (aside * (1.2f + random.NextSingle())) + new Vector3(0.3f, 0.2f, 0)], share => 0.14f * (1 - (share * 0.75f)), 5);
+        }
+
+        for (int tuft = 0; tuft < 9; tuft++)
+        {
+            Vector3 place = way[0].Lerp(way[^1], 0.06f + (tuft * 0.11f)) + new Vector3(0, 0.4f, (random.NextSingle() - 0.5f) * 0.4f);
+            Bush(site, place, 0.3f + (random.NextSingle() * 0.26f), tuft % 3 == 0 ? 2 : 3, tuft + 40);
         }
     }
 
-    /// <summary>Plants a hedge along a line.</summary>
+    /// <summary>Plants a clipped hedge along a line. It is one closed body that is painted with leaves itself, rounded off a little beyond both ends so that it closes with whatever comes next, and sprays that lie on it.</summary>
     /// <param name="site">Where it is built, in the frame of the scene.</param>
     /// <param name="from">The middle of its top at its one end.</param>
     /// <param name="to">The middle of its top at its other end.</param>
@@ -39,26 +122,98 @@ internal sealed class Gardener(ScenePlan plan)
     public void Hedge(Site site, Vector3 from, Vector3 to, float height, float thickness, int seed)
     {
         Random random = new(seed);
+        Weave weave = new(23);
         Vector3 along = to - from;
         float length = along.Length();
         Vector3 way = along / length;
         Vector3 side = way.Cross(Vector3.Up).Normalized();
-        site.Main.Beam(new Brush(Coating.Leaves, hedge.Darkened(0.35f), 0, -0.5f), from + new Vector3(0, -(height * 0.5f) - 0.12f, 0) - (way * 0.1f), to + new Vector3(0, -(height * 0.5f) - 0.12f, 0) + (way * 0.1f), height - 0.1f, thickness * 0.75f, side, seed, 0.12f);
+        float half = (thickness * 0.5f) + 0.13f;
+        float round = half * 0.9f;
+        float whole = length + (round * 2);
+        int columns = Math.Max((int)(whole / 0.42f), 4);
 
-        for (float at = 0; at < length; at += 0.3f)
+        // How far down it is from the line of its top to a little below the ground.
+        float Down(Vector3 line)
+            => plan.Terrain is { } terrain ? Math.Clamp(line.Y - terrain.Height(line.X, line.Z) + 0.12f, 0.3f, height) : height;
+
+        // Around the hedge from the foot of its one side over its top to that of the other, by the way one goes: across a top that is a little higher in the middle, around the edge and down. The points beside its line of growth are where the next stretch has them, too.
+        (Vector2 Off, Vector2 Way) Outline(float v, float down)
+        {
+            float edge = half * 0.62f;
+            (float flat, float arc) = (half - edge, edge * MathF.PI * 0.5f);
+            float gone = MathF.Abs((v * 2) - 1) * (flat + arc + down - edge);
+            float aside = v < 0.5f ? -1 : 1;
+
+            if (gone < flat)
+            {
+                return (new Vector2(aside * gone, 0.02f), new Vector2(aside * 0.2f, 1));
+            }
+
+            (float sine, float cosine) = MathF.SinCos(Math.Clamp((gone - flat) / edge, 0, MathF.PI * 0.5f));
+            float below = MathF.Max(gone - flat - arc, 0);
+            return (new Vector2(aside * (flat + (edge * sine) - (0.05f * below)), (edge * (cosine - 1)) - below), new Vector2(aside * sine, cosine + 0.12f));
+        }
+
+        Vector3 Body(float u, float v, float ease)
+        {
+            float at = (u * whole) - round;
+            float beyond = MathF.Max(MathF.Max(-at, at - length), 0) / round;
+            float shrink = MathF.Sqrt(MathF.Max(1 - (beyond * beyond), 0));
+            Vector3 line = from + (way * at);
+            (Vector2 off, Vector2 outward) = Outline(v, Down(line));
+            float bulge = ease + (0.06f * weave.At((line.X + line.Z) * 1.3f, (v * 5) + (line.X * 0.4f), 64, 64));
+            off += outward.Normalized() * bulge;
+            return line + (side * off.X * (0.3f + (0.7f * shrink))) + new Vector3(0, off.Y - (0.24f * (1 - shrink)), 0);
+        }
+
+        Vector3 Facing(float u, float v)
+        {
+            Vector2 outward = Outline(v, height).Way;
+            float at = (u * whole) - round;
+            float beyond = at < 0 ? at / round : at > length ? (at - length) / round : 0;
+            return ((side * outward.X) + new Vector3(0, outward.Y + 0.2f, 0) + (way * beyond * 1.4f)).Normalized();
+        }
+
+        float Light(float v)
+            => 0.24f - (0.62f * MathF.Pow(MathF.Abs((v * 2) - 1), 1.5f));
+
+        Color Tint(Vector3 place)
+            => Mixed(hedge, new Color(0.55f, 0.58f, 0.29f), 0.4f + (weave.Deep(place.X * 0.8f, (place.Z * 0.8f) + place.Y, 64, 64) * 0.7f));
+
+        site.Main.Quilt(Spray.Mass, new Vector2I(columns, 8), columns, 16, (u, v) => Body(u, v, 0), Facing, (u, v) => (Tint(Body(u, v, 0)), Light(v) - 0.1f), (_, v) => 0.015f * MathF.Sin(v * MathF.PI));
+
+        // Both ends are closed by a face as well, since they only shrink to a rib.
+        foreach (int end in new[] { 0, 1 })
+        {
+            site.Main.Quilt(Spray.Mass, new Vector2I(1, 2), 2, 6, (u, v) => Body(end, v * 0.5f, 0).Lerp(Body(end, 1 - (v * 0.5f), 0), u), (_, _) => way * ((end * 2) - 1), (_, v) => (Tint(Body(end, 0.5f, 0)), Light(v * 0.5f) - 0.12f));
+        }
+
+        int count = (int)(whole * ((Down((from + to) * 0.5f) * 2) + thickness) * 9.5f);
+
+        for (int index = 0; index < count; index++)
+        {
+            float u = (index * 0.61803f) % 1;
+            float v = 0.03f + (0.94f * ((index + random.NextSingle()) / count));
+            Vector3 place = Body(u, v, 0.015f + (random.NextSingle() * 0.03f));
+            float size = 0.2f + (random.NextSingle() * 0.09f);
+
+            if (place.Y < from.Lerp(to, u).Y - Down(from.Lerp(to, u)) + (size * 0.5f))
+            {
+                continue;
+            }
+
+            Leaves(site.Main, index % 5 == 0 ? Spray.Bunch : index % 2 == 0 ? Spray.Small : Spray.Hedge, Tint(place), place, Facing(u, v), size, random, Light(v) + 0.06f + ((random.NextSingle() - 0.5f) * 0.14f), 0.012f);
+        }
+
+        for (float at = 0; at < length; at += 0.32f)
         {
             foreach (int face in new[] { -1, 1 })
             {
-                for (float down = 0.12f; down < MathF.Min(height, 1.7f); down += 0.4f)
-                {
-                    Vector3 facing = ((side * face) + new Vector3(0, 0.45f - (down * 0.3f), 0)).Normalized();
-                    Vector3 middle = from + (way * (at + (random.NextSingle() * 0.25f))) + (side * face * ((thickness * 0.5f) + (random.NextSingle() * 0.05f))) + new Vector3(0, -down + (random.NextSingle() * 0.12f), 0);
-                    Leaves(site.Main, random.NextSingle() < 0.5f ? Spray.Hedge : Spray.Small, Mixed(hedge, colors.Leaves[1], random.NextSingle() * 0.35f), middle, facing, 0.33f, random, 0.18f - (down * 0.42f), 0.012f);
-                }
-            }
+                Vector3 foot = from + (way * (at + (random.NextSingle() * 0.2f))) + (side * face * (half + 0.04f + (random.NextSingle() * 0.12f))) - new Vector3(0, Down(from + (way * at)) - 0.12f, 0);
+                float turn = random.NextSingle() * MathF.Tau;
 
-            Vector3 top = from + (way * (at + (random.NextSingle() * 0.25f))) + new Vector3(0, (random.NextSingle() * 0.12f) - 0.02f, 0) + (side * (random.NextSingle() - 0.5f) * thickness);
-            Leaves(site.Main, Spray.Hedge, Mixed(hedge, colors.Leaves[4], random.NextSingle() * 0.4f), top, new Vector3((random.NextSingle() - 0.5f) * 0.7f, 1, (random.NextSingle() - 0.5f) * 0.7f).Normalized(), 0.32f, random, 0.3f, 0.015f);
+                site.Fine.Card(random.NextSingle() < 0.8f ? Spray.Turf : Spray.Weed, new Color(0.45f, 0.54f, 0.26f), foot + new Vector3(0, 0.13f, 0), new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * 0.3f, new Vector3(0, 0.17f, 0), Vector3.Up, 0.02f, 0, 0.03f, 0.35f);
+            }
         }
     }
 
@@ -105,138 +260,6 @@ internal sealed class Gardener(ScenePlan plan)
     /// <returns>The color.</returns>
     public Color ReedTint(Random random)
         => Mixed(reed, random.NextSingle() < 0.5f ? new Color(0.5f, 0.56f, 0.33f) : new Color(0.78f, 0.64f, 0.38f), random.NextSingle() * 0.8f);
-
-    /// <summary>Makes the shape of a tuft of grass, about half a meter tall.</summary>
-    /// <param name="carver">Carves it.</param>
-    public void Tuft(Carver carver)
-    {
-        for (int index = 0; index < 2; index++)
-        {
-            float yaw = (index * MathF.PI * 0.5f) + 0.4f;
-            carver.Card(Spray.Bunch, Colors.White, new Vector3(0, 0.2f, 0), new Vector3(MathF.Cos(yaw), 0, MathF.Sin(yaw)) * 0.3f, new Vector3(0, 0.23f, 0), Vector3.Up, 0.16f, 0, 0.05f, 0.4f);
-        }
-    }
-
-    /// <summary>Tells how far on the sheet of leaves the spray of a tuft is from that of its shape.</summary>
-    /// <param name="spray">The spray.</param>
-    /// <returns>The way, as shares of the sheet.</returns>
-    public Vector2 Shift(Spray spray)
-        => new Vector2((int)spray % 4, (int)spray / 4) * 0.25f;
-
-    private void Broad(Site site, TreePlan tree, Random random, bool isPear)
-    {
-        float crown = tree.Crown;
-        Color tint = isPear ? Mixed(new Color(0.58f, 0.6f, 0.3f), colors.Leaves[4], random.NextSingle() * 0.5f) : colors.Leaves[tree.Tint % colors.Leaves.Count];
-        Color other = colors.Leaves[(tree.Tint + 1 + (tree.Seed % 3)) % colors.Leaves.Count];
-        float middle = tree.Height - (crown * 0.82f);
-        Trunk(site, tree, random, middle);
-        int puffs = 5 + (int)(crown * 1.6f);
-
-        for (int index = 0; index < puffs; index++)
-        {
-            float turn = index * 2.39996f;
-            float up = puffs == 1 ? 0 : ((index + 0.5f) / puffs * 1.7f) - 0.62f;
-            float round = MathF.Sqrt(MathF.Max(1 - (up * up * 0.8f), 0.05f));
-            Vector3 off = new(MathF.Sin(turn) * round * 0.62f, up * 0.62f, MathF.Cos(turn) * round * 0.62f);
-            off += new Vector3(random.NextSingle() - 0.5f, (random.NextSingle() - 0.5f) * 0.6f, random.NextSingle() - 0.5f) * 0.3f;
-            float size = crown * (0.4f + (random.NextSingle() * 0.16f)) * (index == puffs - 1 ? 0.95f : 1);
-            Puff(site, new Vector3(0, middle, 0) + (off * crown), size, new Vector3(0, middle - (crown * 0.25f), 0), crown, Mixed(tint, other, (random.NextSingle() * 0.4f) + (up > 0.4f ? 0.12f : 0)), random, isPear);
-        }
-    }
-
-    // A round mass of leaves: a dark heart, and sprays that lie on its outside like shingles, with a few that stick out.
-    private void Puff(Site site, Vector3 middle, float size, Vector3 heart, float crown, Color tint, Random random, bool isPear)
-    {
-        site.Main.Lump(new Brush(Coating.Plain, tint.Darkened(0.2f), -0.03f, -0.36f), middle, new Vector3(size, size * 0.82f, size) * 0.74f, 0.2f, random.Next(1000), 7);
-        int count = 13 + (int)(size * 4);
-
-        for (int index = 0; index < count; index++)
-        {
-            float up = 1 - ((index + 0.5f) / count * 1.82f);
-            float round = MathF.Sqrt(MathF.Max(1 - (up * up), 0));
-            float turn = (index * 2.39996f) + (middle.X * 5);
-            Vector3 way = new(MathF.Sin(turn) * round, up, MathF.Cos(turn) * round);
-            Vector3 place = middle + (way * new Vector3(size, size * 0.86f, size) * (0.8f + (random.NextSingle() * 0.2f)));
-            Vector3 facing = ((place - heart).Normalized() + (way * 0.55f)).Normalized();
-            float height = (place.Y - heart.Y) / crown;
-            float light = (up * 0.34f) + (height * 0.24f) - 0.1f + ((random.NextSingle() - 0.5f) * 0.12f);
-            Color leaf = Mixed(tint, tint.Lightened(0.2f), Math.Clamp(up * 0.6f, 0, 0.5f));
-            Leaves(site.Main, index % 4 == 3 ? Spray.Bough : Spray.Bunch, leaf, place, way, size * (0.5f + (random.NextSingle() * 0.16f)), random, light, 0.05f + (size * 0.02f), facing);
-
-            // Sprays that stand out let the outline look leafy from every side.
-            if (index % 3 == 1)
-            {
-                Vector3 across = way.Cross(new Vector3(random.NextSingle() - 0.5f, 0.6f, random.NextSingle() - 0.5f)).Normalized();
-                float half = size * 0.42f;
-                site.Main.Card(Spray.Wisp, leaf, middle + (way * size * 1.02f), across * half, across.Cross(way).Normalized() * half, facing, light + 0.05f, 0.06f, 0.08f, 0);
-            }
-
-            if (isPear && index % 5 == 2 && up < 0.35f)
-            {
-                site.Fine.Turned(new Brush(Coating.Plain, new Color(0.82f, 0.68f, 0.26f), -0.04f, 0.08f), place + (way * 0.05f) - new Vector3(0, 0.2f, 0), [new(0, 0), new(0.062f, 0.02f), new(0.078f, 0.07f), new(0.05f, 0.13f), new(0.025f, 0.18f), new(0, 0.2f)], 6);
-            }
-        }
-    }
-
-    private void Trunk(Site site, TreePlan tree, Random random, float middle)
-    {
-        float girth = 0.15f + (tree.Crown * 0.05f);
-        Brush bark = new Brush(Coating.Bark, colors.Bark).Varied(random, 0.12f);
-        Vector3 bend = new((random.NextSingle() - 0.5f) * 0.5f, 0, (random.NextSingle() - 0.5f) * 0.5f);
-        List<Vector3> way = [new(0, -0.5f, 0), new(0, 0, 0), new(0, 0.35f, 0), (bend * 0.4f) + new Vector3(0, middle * 0.45f, 0), bend + new Vector3(0, middle * 0.8f, 0), (bend * 0.6f) + new Vector3(0, middle + (tree.Crown * 0.35f), 0)];
-        site.Main.Rod(bark, way, share => girth * (share < 0.15f ? 1.7f : share < 0.35f ? 1.3f : share < 0.5f ? 1.05f : Mathf.Lerp(1.02f, 0.3f, (share - 0.5f) * 2)), 7, false, share => (share * -0.5f) + 0.1f);
-
-        for (int root = 0; root < 4; root++)
-        {
-            float turn = (root * MathF.PI * 0.5f) + random.NextSingle();
-            Vector3 aside = new(MathF.Sin(turn), 0, MathF.Cos(turn));
-            site.Fine.Rod(bark, [(aside * girth * 0.8f) + new Vector3(0, 0.34f, 0), (aside * girth * 1.7f) + new Vector3(0, 0.08f, 0), (aside * girth * 3) + new Vector3(0, -0.1f, 0)], share => girth * 0.5f * (1 - (share * 0.6f)), 5, false);
-        }
-
-        for (int branch = 0; branch < 4; branch++)
-        {
-            float turn = (branch * MathF.PI * 0.5f) + (random.NextSingle() * 0.9f);
-            Vector3 aside = new(MathF.Sin(turn), 0, MathF.Cos(turn));
-            Vector3 start = (bend * 0.7f) + new Vector3(0, middle * (0.55f + (branch * 0.09f)), 0);
-            site.Main.Rod(bark, [start, start + (aside * tree.Crown * 0.25f) + new Vector3(0, tree.Crown * 0.2f, 0), start + (aside * tree.Crown * 0.6f) + new Vector3(0, tree.Crown * 0.45f, 0)], share => girth * 0.55f * (1 - (share * 0.7f)), 5, false, _ => -0.2f);
-        }
-    }
-
-    // A willow is a trunk with a tousled head from which curtains of leaves hang down almost to the ground.
-    private void Willow(Site site, TreePlan tree, Random random)
-    {
-        float crown = tree.Crown * 1.05f;
-        float top = tree.Height;
-        Color tint = Mixed(willow, colors.Leaves[4], random.NextSingle() * 0.45f);
-        Trunk(site, tree, random, top - (crown * 0.6f));
-        site.Main.Lump(new Brush(Coating.Leaves, tint.Darkened(0.4f), -0.03f, -0.5f), new Vector3(0, top - (crown * 0.62f), 0), new Vector3(crown * 0.72f, crown * 0.5f, crown * 0.72f), 0.16f, tree.Seed, 9);
-
-        for (int ring = 0; ring < 3; ring++)
-        {
-            float round = crown * (0.42f + (ring * 0.29f));
-            int count = 8 + (ring * 4);
-            float high = top - (ring * ring * crown * 0.12f) - (crown * 0.06f);
-
-            for (int index = 0; index < count; index++)
-            {
-                float turn = (index + (random.NextSingle() * 0.7f) + (ring * 0.4f)) * MathF.Tau / count;
-                Vector3 aside = new(MathF.Sin(turn), 0, MathF.Cos(turn));
-                float fall = ring == 0 ? crown * 0.5f : MathF.Min((high - 0.5f) * (0.62f + (random.NextSingle() * 0.34f)), 1.4f + (crown * 1.05f)) * (ring == 1 ? 0.8f : 1);
-                Vector3 across = new Vector3(aside.Z, 0, -aside.X) * (crown * 0.34f);
-                Vector3 down = new((aside.X * -0.06f * fall) - (aside.X * 0.08f), fall * 0.5f, (aside.Z * -0.06f * fall) - (aside.Z * 0.08f));
-                site.Main.Card(ring == 0 ? Spray.Bough : Spray.Willow, tint.Lightened(random.NextSingle() * 0.12f), (aside * round) + new Vector3(0, high - (fall * 0.5f), 0), across, down, (aside + new Vector3(0, 0.55f, 0)).Normalized(), 0.22f - (ring * 0.05f) + ((random.NextSingle() - 0.5f) * 0.14f), 0.2f, 0.03f, 0.34f);
-            }
-        }
-
-        for (int index = 0; index < 14; index++)
-        {
-            float turn = index * 2.4f;
-            float far = MathF.Sqrt(index / 14f);
-            Vector3 way = new Vector3(MathF.Sin(turn) * far, 1.05f - (far * 0.55f), MathF.Cos(turn) * far).Normalized();
-            Vector3 place = new Vector3(0, top - (crown * 0.6f), 0) + (way * new Vector3(crown * 0.8f, crown * 0.62f, crown * 0.8f));
-            Leaves(site.Main, Spray.Bunch, tint.Lightened(0.1f), place, way, crown * 0.36f, random, 0.28f, 0.05f);
-        }
-    }
 
     private bool IsOrchard(TreePlan tree)
         => !tree.IsDistant && plan.Trees.Count(other => other.Place.DistanceTo(tree.Place) < 9) > 4;

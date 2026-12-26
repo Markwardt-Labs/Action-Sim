@@ -73,5 +73,8 @@ internal enum Coating
     Panes,
 
     /// <summary>Nets.</summary>
-    Netting
+    Netting,
+
+    /// <summary>The letters on the boards beside the doors, six by six, on a ground of whatever color they are laid on.</summary>
+    Letters
 }

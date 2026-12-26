@@ -140,12 +140,12 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
             {
                 Daily();
                 Punts();
-                Stage.Cast(Townsfolk.Dot, Town.On(12.2f, 3.6f), 0.4f, FolkGesture.Work);
+                Stage.Cast(Townsfolk.Dot, Town.BreadStall.At(0, 0, -0.75f), Town.BreadStall.Yaw, FolkGesture.Work);
                 Stage.Cast(Townsfolk.Maud, Town.Slip, 0.6f, FolkGesture.Tar, TalkId.MaudDay);
-                Stage.Put(PropKind.Tray, Town.On(12.1f, 4.9f) + new Vector3(0, 0.98f, 0), 0.2f);
+                Stage.Put(PropKind.Tray, Town.BreadStall.At(-0.3f, 0.98f, 0.25f), Town.BreadStall.Yaw);
             });
         }));
-        Stage.Ask(ObjectiveId.ShareFood, Town.On(12.2f, 3.6f), 3);
+        Stage.Ask(ObjectiveId.ShareFood, Town.BreadStall.At(0, 0, 1.4f), 3);
         yield return Stage.Run(Stage.Meet(Townsfolk.Dot, TalkId.DotSharing));
         Stage.FeedAll(3);
 
@@ -261,8 +261,8 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
         Stage.Cast(Townsfolk.Osk, Town.Nets, Town.Look(Town.Nets, Town.On(32.4f, 11)), FolkGesture.Work, TalkId.OskDay);
         Stage.Cast(Townsfolk.Orrin, Town.Along(14, 0.2f), Town.PlatformYaw, FolkGesture.Sweep, TalkId.OrrinDay);
         Stage.Cast(Townsfolk.Dot, Town.Bakery, Town.House(HouseUse.Bakery).FacingYaw, FolkGesture.Work, TalkId.DotDay);
-        Stage.Cast(Townsfolk.Ida, Town.On(21, 11.9f), 0.4f, FolkGesture.Sit, TalkId.IdaDay);
-        Stage.Cast(Townsfolk.Wystan, Town.On(22, 11.4f), 0.4f, FolkGesture.Sit, TalkId.WystanDay);
+        Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.LandingBench, -0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.IdaDay);
+        Stage.Cast(Townsfolk.Wystan, Town.SeatOn(Town.LandingBench, 0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.WystanDay);
         Stage.Cast(Townsfolk.Jory, Town.On(-30.4f, 9.6f), -2.4f, FolkGesture.Garden, TalkId.JoryDay);
         Stage.Cast(Townsfolk.Tace, Town.On(-26.8f, -29.8f), -0.7f, FolkGesture.Fiddle, TalkId.TaceDay);
         Building doorless = Town.DoorlessHouse;

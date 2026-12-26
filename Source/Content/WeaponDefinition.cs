@@ -21,11 +21,8 @@ internal sealed record WeaponDefinition
     /// <summary>The moves the attack button gives, or null when they come from the form taken.</summary>
     public FormDefinition? Style { get; init; }
 
-    /// <summary>How long a block takes.</summary>
-    public int GuardTicks { get; init; } = Tuning.GuardTicks;
-
-    /// <summary>The tick of a block at which it no longer holds.</summary>
-    public int GuardEnd { get; init; } = Tuning.GuardEnd;
+    /// <summary>How much a block with it takes before it breaks.</summary>
+    public int GuardStrength { get; init; } = Tuning.GuardStrength;
 
     /// <summary>How long a side step takes.</summary>
     public int StepTicks { get; init; } = Tuning.DodgeTicks;
@@ -50,4 +47,10 @@ internal sealed record WeaponDefinition
 
     /// <summary>The blow let go once it is built up in full.</summary>
     public MoveId ChargeFull { get; init; }
+
+    /// <summary>Gets how much the block of somebody who holds it takes before it breaks.</summary>
+    /// <param name="holder">Who holds it, with their charms.</param>
+    /// <returns>The strength.</returns>
+    public int GuardOf(PlayerState holder)
+        => GuardStrength + (holder.Wears(CharmId.TwineKnot) ? Tuning.KnotStrength : 0);
 }

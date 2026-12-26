@@ -6,41 +6,27 @@ namespace Markwardt.ActionSim;
 /// </summary>
 internal sealed class LullmerePlan
 {
-    private readonly TownMap map = new();
+    /// <summary>Takes out the map.</summary>
+    public LullmerePlan()
+    {
+        map = new TownMap();
+        brook = new BrookPlan(map);
+        stair = new StairPlan(map);
+    }
+
+    private readonly TownMap map;
+    private readonly BrookPlan brook;
+    private readonly StairPlan stair;
     private readonly LandShaper land = new(new Vector2(-230, -200), new Vector2(460, 330), 1);
     private readonly float quayLevel = 1.25f;
     private readonly float crookLevel = 4.7f;
     private readonly float haltLevel = 2;
     private readonly float platformLevel = 2.95f;
     private readonly float haltYaw = -0.224f;
-    private readonly Dictionary<string, Vector3> planks = new()
-    {
-        ["shore west"] = new(-60, 1.15f, 27.4f),
-        ["west"] = new(-58.5f, 2.2f, 40.5f),
-        ["far west"] = new(-63, 3, 53),
-        ["south west"] = new(-58.5f, 3, 64.5f),
-        ["south"] = new(-48.5f, 3.6f, 72.5f),
-        ["end"] = new(-37.5f, 3.6f, 71),
-        ["middle"] = new(-43, 2.8f, 43.5f),
-        ["east"] = new(-26.5f, 2.2f, 40.5f),
-        ["shore middle"] = new(-27.5f, 1.15f, 25),
-        ["cross"] = new(-31, 3.6f, 51.5f),
-        ["south east"] = new(-27.5f, 3.6f, 65.5f),
-        ["high"] = new(-47.5f, 4.2f, 57.5f),
-        ["far east"] = new(-15.5f, 2.8f, 55.5f),
-        ["corner"] = new(-7.5f, 2.2f, 49),
-        ["low"] = new(-9.5f, 1.8f, 35.5f),
-        ["shore east"] = new(-13, 1.15f, 20.4f)
-    };
-
-    private readonly (string From, string To)[] walks =
-    [
-        ("shore west", "west"), ("west", "far west"), ("far west", "south west"), ("south west", "south"), ("south", "end"), ("shore middle", "east"), ("east", "cross"),
-        ("cross", "south east"), ("west", "middle"), ("middle", "east"), ("far west", "high"), ("high", "cross"), ("cross", "far east"), ("far east", "corner"), ("corner", "low"),
-        ("low", "shore east")
-    ];
-
-    private readonly int[] tall = [6, 7, 8, 9, 12, 19, 21, 24, 28, 33, 35, 41, 46];
+    private readonly float walkLevel = 1.9f;
+    private readonly float walkWidth = 5;
+    private readonly Vector2[] walk = [new(46.1f, 13.17f), new(50.5f, 11.8f), new(57, 8), new(63.4f, 1.6f), new(74.2f, 0.2f), new(81, -3.4f), new(87.4f, -7.4f)];
+    private readonly HouseBook homes = new();
 
     /// <summary>Draws the plan.</summary>
     /// <returns>The town with everything in it.</returns>
@@ -48,12 +34,19 @@ internal sealed class LullmerePlan
     {
         Shape();
         Terrain terrain = land.Finish();
-        List<Deck> decks = [.. Walks(), .. Bridges(terrain), .. Steps(terrain), .. LongWalk(), .. Halt()];
-        List<Building> buildings = [.. Houses(terrain, decks), .. Station()];
-        decks.AddRange(Porches(buildings));
-        decks.AddRange(RoofBoards(buildings));
-        List<Fixture> fixtures = [.. Landmarks(terrain), .. Lamps(terrain), .. Landing(terrain), .. Crook(terrain), .. Backs(terrain), .. Interiors(buildings), .. Platform(), .. ReedStands(terrain)];
-        List<Run> runs = [.. Walls(terrain)];
+        PierPlan pier = new(map, terrain);
+        List<Deck> planks = [.. pier.Walks()];
+        List<Building> houses = [.. Houses(terrain, pier, planks)];
+        List<Building> stilted = [.. houses.Where(house => house.IsOnStilts)];
+        List<Building> buildings = [.. houses, .. Station()];
+        List<Deck> bridges = [.. brook.Bridges(terrain)];
+        List<Deck> railed = [.. planks, .. pier.Porches(stilted, planks), .. LongWalk()];
+        List<Deck> decks = [.. railed, .. bridges, .. stair.Lay(terrain), .. Landings(terrain), .. Halt(), .. RoofBoards(buildings)];
+        List<Fixture> fixtures = [.. Landmarks(terrain), .. Lamps(terrain, pier, buildings, bridges), .. Landing(terrain), .. Crook(terrain), .. Backs(terrain), .. Interiors(buildings), .. new HomePlan(terrain).Furnish(houses), .. Platform(), .. ReedStands(terrain)];
+        List<Run> runs = [.. Walls(terrain), brook.Headwall(terrain), .. pier.Rails(railed, stilted)];
+        ClutterPlan clutter = new(map, terrain, Lanes, buildings, decks, runs, fixtures);
+        fixtures.AddRange([.. clutter.Scatter(), .. clutter.Afloat(pier)]);
+        ForestPlan forest = new(terrain, Lanes);
         return new ScenePlan
         {
             Id = SceneId.Town,
@@ -66,17 +59,18 @@ internal sealed class LullmerePlan
             Decks = decks,
             Runs = runs,
             Fixtures = fixtures,
-            Trees = [.. Trees(terrain, buildings, decks, fixtures)],
+            Trees = [.. forest.Thin(Trees(terrain, buildings, decks, fixtures)).Where(tree => !fixtures.Any(fixture => Heading.FlatDistance(fixture.Place, tree.Place) < 2))],
+            Forest = forest.Grow(),
+            Haze = forest.Haze,
             Lanes = Lanes,
             Stream = Stream,
             Rails = Rails,
             Fences = Fences(),
+            Extras = [.. brook.Banks(terrain, bridges, buildings)],
             Folds =
             [
-                new("over", new Vector3(-201, 8, -65), 6, new Vector3(-26, 14, -115.6f), 1.9f),
                 new("trestle", new Vector3(204, 2, 90), 6, new Vector3(130, 3.4f, -7), -1.35f),
-                new("stream", new Vector3(8, 6, -176), 5, new Vector3(-168, 2.4f, 20), -0.9f),
-                new("shore", new Vector3(-180, 1, 33), 4.5f, new Vector3(10.6f, 6, -164), 2.9f)
+                .. forest.Folds
             ],
             Arrival = new Vector3(-37, crookLevel, -22),
             ArrivalYaw = 0.4f
@@ -118,7 +112,7 @@ internal sealed class LullmerePlan
         Outline shore = new(map.Shore, true);
         Outline far = new(map.FarShore, true);
         Outline islet = new(map.Islet, true);
-        Profile bank = new((-40, -3.8f), (-14, -2.8f), (-5, -1.5f), (-1.5f, -0.5f), (0, 0.05f), (3, 0.7f), (8, 1.3f), (20, 1.9f), (50, 2.6f), (120, 3.4f));
+        Profile bank = new((-40, -3.8f), (-14, -2.8f), (-5, -1.5f), (-1.5f, -0.5f), (0, 0.05f), (3, 0.42f), (6, 0.8f), (10, 1.36f), (20, 1.9f), (50, 2.6f), (120, 3.4f));
         land.Shape((place, _) =>
         {
             float height = bank[MathF.Max(shore.Depth(place), MathF.Max(MathF.Min(far.Depth(place), 14), islet.Depth(place)))];
@@ -142,12 +136,15 @@ internal sealed class LullmerePlan
             land.Grade(new Outline(lane.Points, false), lane.Width * 0.5f, lane.Width * 0.9f, 7);
         }
 
-        land.Shape((place, height) => crook.Depth(place) > -0.5f ? crookLevel : height);
-        land.Grade(new Outline(map.Stair, false), 1.4f, 1.6f, 5);
+
+        // The square is level but for its rim, which meets whatever lies lower beside it in a slope instead of a bank.
+        land.Shape((place, height) => Mathf.Lerp(height, crookLevel, land.Ease((crook.Depth(place) + 0.5f) / 3.4f)));
+        stair.Grade(land);
         land.Level(new Vector2(112, -6), new Vector2(27, 13), haltYaw, haltLevel, 6);
+        Bed();
         land.Level(new Vector2(-76.5f, -98.5f), new Vector2(5.5f, 5.5f), 0, land.Height(new Vector2(-79, -94)), 5);
         Quay();
-        Carve();
+        brook.Carve(land);
         Sink();
         Cover(crook);
     }
@@ -205,26 +202,11 @@ internal sealed class LullmerePlan
         });
     }
 
-    // The Thread runs down to the mere and never up, whatever the land beside it does.
-    private void Carve()
+    // The Long Walk ends on land, which lies a little lower below it than around it.
+    private void Bed()
     {
-        Outline stream = new(map.Stream, false);
-        int count = (int)MathF.Ceiling(stream.Length) + 1;
-        float[] bed = new float[count];
-        float least = float.PositiveInfinity;
-
-        for (int index = 0; index < count; index++)
-        {
-            least = MathF.Min(least, land.Height(stream.At(index).Place) - 1.15f);
-            bed[index] = least;
-        }
-
-        land.Shape((place, height) =>
-        {
-            (float distance, float along) = stream.Nearest(place);
-            return distance > 4 ? height : MathF.Min(height, Mathf.Lerp(bed[Math.Clamp((int)along, 0, count - 1)], height, land.Ease((distance - 1.1f) / 2.1f)));
-        });
-        land.Pave(Surface.Wet, (place, _) => stream.Nearest(place).Distance < 1.5f);
+        Outline end = new([walk[4], walk[5], walk[5].Lerp(walk[6], 0.85f)], false);
+        land.Shape((place, height) => MathF.Min(height, Mathf.Lerp(walkLevel - 0.08f, height, land.Ease((end.Nearest(place).Distance - 2.8f) / 1.6f))));
     }
 
     // Under the floor of a house that can be gone into, and under steps and bridges, the land gives way.
@@ -256,100 +238,43 @@ internal sealed class LullmerePlan
     private Vector3 On(Terrain terrain, float x, float z)
         => new(x, terrain.Height(x, z), z);
 
-    private IEnumerable<Building> Houses(Terrain terrain, List<Deck> decks)
+    // What a house is like is decided by whoever lives in it.
+    private IEnumerable<Building> Houses(Terrain terrain, PierPlan pier, List<Deck> planks)
     {
-        int number = 0;
-
         for (int index = 0; index < map.Houses.Count; index++)
         {
             HousePlot plot = map.Houses[index];
+            Homestead home = homes.Find(homes.NumberOf(index)) ?? throw new InvalidOperationException($"Nobody lives in house {index}.");
             bool isOnStilts = plot.Middle.Y > 30;
             Vector2 before = Before(plot, 0.6f);
-            float level = isOnStilts ? Nearest(decks, before).Y + 0.02f : terrain.Height(before.X, before.Y) + 0.12f;
-            number++;
-
-            // One number is skipped, and nobody has ever said why.
-            number += number == 7 ? 1 : 0;
-            bool isTall = tall.Contains(index);
+            float level = isOnStilts ? pier.Nearest(planks, before).Y + 0.02f : terrain.Height(before.X, before.Y) + 0.12f;
             yield return new Building
             {
                 Use = plot.Use,
-                Place = new Vector3(plot.Middle.X, level, plot.Middle.Y),
+                Place = new Vector3(plot.Middle.X, level + home.Raise, plot.Middle.Y),
                 Yaw = plot.Yaw,
-                Half = plot.Half,
+                Half = home.Half ?? plot.Half,
+                Apron = plot.Half - (home.Half ?? plot.Half),
                 Front = FrontOf(plot),
-                Door = IsHollow(plot.Use) || plot.Half.X < 3.3f ? 0 : ((index % 3) - 1) * 1.1f,
-                Floors = isTall ? 2 : 1,
-                Storey = 2.7f + (index * 7 % 5 * 0.08f),
-                Pitch = plot.Half.Y * (0.86f + (index * 3 % 4 * 0.07f)),
+                Door = home.Door * FrontOf(plot),
+                Floors = home.Floors,
+                Storey = home.Storey,
+                Pitch = home.Pitch,
+                Shape = home.Shape,
+                Drop = home.Drop,
+                Overhang = home.Overhang,
+                Jetty = home.Jetty,
                 Roof = plot.Roof,
-                Walls = isOnStilts ? WallKind.Boards : isTall || index % 4 == 1 ? WallKind.Timber : WallKind.Stone,
-                Annex = plot.Use is HouseUse.WashHouse or HouseUse.Lodging ? null : plot.Annex,
+                Walls = home.Walls,
+                Wings = home.Wings,
+                Chimney = home.Chimney,
+                Home = home,
                 IsHollow = IsHollow(plot.Use),
                 IsOpenFronted = plot.Use == HouseUse.WashHouse,
                 IsOnStilts = isOnStilts,
-                Number = number,
+                Number = home.Number,
                 Seed = index + 1
             };
-        }
-    }
-
-    private Vector3 Nearest(List<Deck> decks, Vector2 place)
-    {
-        Vector3 best = Vector3.Zero;
-        float least = float.PositiveInfinity;
-
-        foreach (Deck deck in decks.Where(deck => deck.Kind == DeckKind.Boards))
-        {
-            Vector2 from = new(deck.From.X, deck.From.Z);
-            Vector2 way = new Vector2(deck.To.X, deck.To.Z) - from;
-            float share = Math.Clamp((place - from).Dot(way) / way.LengthSquared(), 0, 1);
-            Vector3 point = deck.From.Lerp(deck.To, share);
-            float distance = place.DistanceTo(new Vector2(point.X, point.Z));
-
-            if (distance < least)
-            {
-                least = distance;
-                best = point;
-            }
-        }
-
-        return best;
-    }
-
-    private IEnumerable<Deck> Walks()
-    {
-        foreach ((string from, string to) in walks)
-        {
-            yield return new Deck(planks[from], planks[to], 2.3f) { HasLeftRail = planks[from].Y > 2.5f && planks[to].Y > 2.5f };
-        }
-
-        foreach ((string name, Vector3 place) in planks)
-        {
-            float half = name.StartsWith("shore", StringComparison.Ordinal) ? 1.2f : 1.7f;
-            Vector3 way = new(0, 0, half);
-            yield return new Deck(place - way + new Vector3(0, 0.01f, 0), place + way + new Vector3(0, 0.01f, 0), half * 2);
-        }
-    }
-
-    // A house on stilts stands on a platform of its own, and a few boards lead from its door to the walk.
-    private IEnumerable<Deck> Porches(List<Building> buildings)
-    {
-        List<Deck> main = [.. Walks()];
-
-        foreach (Building house in buildings.Where(house => house.IsOnStilts))
-        {
-            float level = house.Place.Y - 0.02f;
-            Vector3 left = house.At(-house.Half.X - 0.7f, 0, house.Front * 0.45f) with { Y = level };
-            Vector3 right = house.At(house.Half.X + 0.7f, 0, house.Front * 0.45f) with { Y = level };
-            yield return new Deck(left, right, (house.Half.Y * 2) + 1.9f);
-            Vector3 door = house.Doorstep(1) with { Y = level };
-            Vector3 walk = Nearest(main, new Vector2(door.X, door.Z));
-
-            if (Heading.FlatDistance(door, walk) > 0.6f)
-            {
-                yield return new Deck(door, walk, 1.7f);
-            }
         }
     }
 
@@ -403,68 +328,37 @@ internal sealed class LullmerePlan
         return edge;
     }
 
-    private IEnumerable<Deck> Bridges(Terrain terrain)
-    {
-        foreach ((float x, float z, float turn, float width, float length, DeckKind kind) in new[]
-        {
-            (-8f, -92.2f, 20f, 2.4f, 8.6f, DeckKind.Boards), (1.5f, -32f, -8f, 2.4f, 8.6f, DeckKind.Boards), (-2.4f, -74.5f, 5f, 2.4f, 8.6f, DeckKind.Boards), (-2.5f, -116f, 0f, 2.4f, 8.6f, DeckKind.Boards),
-            (3.2f, -2.4f, -4f, 4.6f, 8.8f, DeckKind.Bridge), (9, 7.6f, 6f, 4.4f, 8.8f, DeckKind.Bridge)
-        })
-        {
-            Vector3 way = new Vector3(MathF.Cos(Mathf.DegToRad(turn)), 0, MathF.Sin(Mathf.DegToRad(turn))) * length * 0.5f;
-            Vector3 middle = new(x, 0, z);
-            Vector3 near = middle - way;
-            Vector3 far = middle + way;
-            float left = terrain.Height(near.X, near.Z) + 0.06f;
-            float right = terrain.Height(far.X, far.Z) + 0.06f;
-            float crown = MathF.Max(left, right) + (kind == DeckKind.Bridge ? 0.12f : 0.1f);
-            yield return new Deck(near with { Y = left }, (middle - (way * 0.35f)) with { Y = crown }, width, kind) { HasLeftRail = true, HasRightRail = true };
-            yield return new Deck((middle - (way * 0.35f)) with { Y = crown }, (middle + (way * 0.35f)) with { Y = crown }, width, kind) { HasLeftRail = true, HasRightRail = true };
-            yield return new Deck((middle + (way * 0.35f)) with { Y = crown }, far with { Y = right }, width, kind) { HasLeftRail = true, HasRightRail = true };
-        }
-    }
-
-    private IEnumerable<Deck> Steps(Terrain terrain)
-    {
-        for (int index = 0; index + 1 < map.Stair.Count; index++)
-        {
-            Vector2 from = map.Stair[index];
-            Vector2 to = map.Stair[index + 1];
-            int flights = 3;
-
-            // Level stretches lie between the flights, as they do wherever a hillside made people stop for breath.
-            for (int flight = 0; flight < flights; flight++)
-            {
-                Vector2 start = from.Lerp(to, flight / (float)flights);
-                Vector2 end = from.Lerp(to, (flight + 0.72f) / flights);
-                Vector2 next = from.Lerp(to, (flight + 1f) / flights);
-                float low = terrain.Height(start.X, start.Y) + 0.07f;
-                float high = terrain.Height(next.X, next.Y) + 0.07f;
-                yield return new Deck(new Vector3(start.X, low, start.Y), new Vector3(end.X, high, end.Y), 2.5f, DeckKind.Steps) { Depth = 0.7f };
-                yield return new Deck(new Vector3(end.X, high, end.Y), new Vector3(next.X, high, next.Y), 2.5f, DeckKind.Stone) { Depth = 0.7f };
-            }
-        }
-    }
-
+    // From the kerb of the quay over the inlet to the Halt, all of it level but for the few steps up from the quay.
     private IEnumerable<Deck> LongWalk()
     {
-        Vector3[] points = [new(45.4f, 1.3f, 13.4f), new(50.5f, 1.9f, 11.8f), new(57, 1.9f, 8), new(63.4f, 1.9f, 1.6f), new(74.2f, 1.9f, 0.2f), new(81, 1.9f, -3.4f), new(86.4f, 2.03f, -6.8f)];
+        float low = 1.33f;
+        yield return new Deck(new Vector3(42.9f, low, 14.2f), new Vector3(44.9f, low, 13.55f), walkWidth) { Depth = 0.45f };
+        yield return new Deck(new Vector3(44.9f, low, 13.55f), new Vector3(46.1f, walkLevel, 13.17f), walkWidth, DeckKind.Flight) { Depth = 0.45f };
+        Vector3[] points = [.. walk.Select(point => new Vector3(point.X, walkLevel, point.Y))];
 
         for (int index = 0; index + 1 < points.Length; index++)
         {
-            yield return new Deck(points[index], points[index + 1], index == 3 ? 9.5f : 5) { Depth = 0.45f };
+            yield return new Deck(points[index], points[index + 1], index == 3 ? 9.5f : walkWidth) { Depth = 0.45f };
         }
 
-        foreach (int joint in new[] { 2, 3, 4, 5 })
+        for (int joint = 1; joint + 1 < points.Length; joint++)
         {
-            Vector3 way = Heading.Flat(points[joint + 1] - points[joint - 1]).Normalized() * 1.4f;
-            yield return new Deck(points[joint] - way + new Vector3(0, 0.01f, 0), points[joint] + way + new Vector3(0, 0.01f, 0), 5.1f) { Depth = 0.45f };
+            Vector3 before = (points[joint] - points[joint - 1]).Normalized();
+            Vector3 after = (points[joint + 1] - points[joint]).Normalized();
+            float turn = before.AngleTo(after) * 0.5f;
+            Vector3 way = (before + after).Normalized() * ((walkWidth * 0.5f * MathF.Tan(turn)) + 0.05f);
+            Vector3 above = new(0, 0.01f, 0);
+            yield return new Deck(points[joint] - way + above, points[joint] + way + above, walkWidth / MathF.Cos(turn)) { Depth = 0.45f };
         }
+    }
 
-        yield return new Deck(new Vector3(35.6f, 1.2f, 16.2f), new Vector3(43.5f, 0.7f, 26.8f), 2.4f);
-        yield return new Deck(new Vector3(91.5f, 1.6f, -1.2f), new Vector3(84.2f, 0.7f, 7.2f), 2.2f);
-        yield return new Deck(new Vector3(-37.4f, 3.58f, 72.2f), new Vector3(-32.6f, 0.75f, 80.4f), 2, DeckKind.Boards);
-        yield return new Deck(new Vector3(-33.2f, 0.76f, 79.6f), new Vector3(-30, 0.76f, 84.6f), 2.6f, DeckKind.Boards);
+    // What lies lower than the walks: the slip where the punts are, the dock on the far shore and the boards to the hulk.
+    private IEnumerable<Deck> Landings(Terrain terrain)
+    {
+        yield return new Deck(new Vector3(37.1f, 1.33f, 18.2f), new Vector3(38.4f, 1.33f, 19.95f), 2.4f);
+        yield return new Deck(new Vector3(38.4f, 1.33f, 19.95f), new Vector3(40.9f, 0.74f, 23.3f), 2.4f);
+        yield return new Deck(new Vector3(40.9f, 0.74f, 23.3f), new Vector3(43.5f, 0.74f, 26.8f), 2.4f);
+        yield return Laid(terrain, new Vector3(91.5f, 0, -1.2f), new Vector3(84.2f, 0.7f, 7.2f), 2.2f);
         Fixture hulk = Hulk;
         Vector3 gangway = hulk.At(3.5f, 1.5f, -2.7f);
         Vector3[] boards = [new(-147, 1.05f, 14.5f), new(-147.8f, 0.7f, 26), new(-143.6f, 0.7f, 35.5f), new(-147.5f, 0.75f, 45.5f), gangway];
@@ -477,13 +371,30 @@ internal sealed class LullmerePlan
         yield return new Deck(gangway, hulk.At(2.4f, 1.5f, -2.7f), 1.7f, DeckKind.Loose) { Depth = 0.12f };
     }
 
+    // A deck that leads down from the land, begun where the land falls away below it.
+    private Deck Laid(Terrain terrain, Vector3 from, Vector3 to, float width)
+    {
+        for (float share = 0; share < 0.9f; share += 0.02f)
+        {
+            Vector3 start = from.Lerp(to, share);
+            Vector3 near = On(terrain, start.X, start.Z) + new Vector3(0, 0.05f, 0);
+
+            if (Enumerable.Range(1, 40).Select(step => near.Lerp(to, step / 40f)).All(point => point.Y > terrain.Height(point.X, point.Z) + 0.03f))
+            {
+                return new Deck(near, to, width);
+            }
+        }
+
+        return new Deck(from, to, width);
+    }
+
     private IEnumerable<Deck> Halt()
     {
         Vector3 west = new(92.5f, platformLevel, -10);
         Vector3 east = west + (HaltAlong * 40.5f);
         yield return new Deck(west, east, 4.4f, DeckKind.Stone) { Depth = 1.4f };
-        yield return new Deck((west - (HaltAlong * 3.6f)) with { Y = haltLevel }, west, 3, DeckKind.Steps) { Depth = 1 };
-        yield return new Deck((east + (HaltAlong * 3)) with { Y = haltLevel }, east, 3, DeckKind.Steps) { Depth = 1 };
+        yield return new Deck((west - (HaltAlong * 3.6f)) with { Y = haltLevel }, west, 3, DeckKind.Steps) { Depth = 1, HasKerb = true };
+        yield return new Deck((east + (HaltAlong * 3)) with { Y = haltLevel }, east, 3, DeckKind.Steps) { Depth = 1, HasKerb = true };
         IReadOnlyList<Vector2> rails = map.Rails;
 
         for (int index = 3; index + 1 < rails.Count; index++)
@@ -508,6 +419,7 @@ internal sealed class LullmerePlan
         yield return Hulk;
         yield return new Fixture(FixtureKind.Shelf, Hulk.At(0, 2.75f, -8.9f), Hulk.Yaw, 1.6f, 1);
         yield return new Fixture(FixtureKind.Table, Hulk.At(-1.6f, 1.5f, -6.6f), Hulk.Yaw + 0.5f);
+        yield return new Fixture(FixtureKind.Crate, Hulk.At(-0.9f, 1.5f, -6.63f), Hulk.Yaw, 0.5f);
         yield return new Fixture(FixtureKind.Clutter, Hulk.At(2.3f, 1.5f, -8.2f), Hulk.Yaw, 1, 2);
         yield return new Fixture(FixtureKind.Clutter, Hulk.At(-2.3f, 1.5f, 5.6f), Hulk.Yaw, 1, 1);
         yield return new Fixture(FixtureKind.Crate, Hulk.At(1.6f, 1.5f, 0.6f), Hulk.Yaw + 0.3f, 0.6f);
@@ -526,33 +438,55 @@ internal sealed class LullmerePlan
         => new Vector3(93.4f, haltLevel + 0.3f, -13.7f) + (HaltAlong * along);
 
     // The lamps along Long Lane from the Crook to the Landing are numbered, and the lanterns of the fair hang between them.
-    private IEnumerable<Fixture> Lamps(Terrain terrain)
+    private IEnumerable<Fixture> Lamps(Terrain terrain, PierPlan pier, List<Building> buildings, List<Deck> bridges)
     {
         Outline lane = new([.. map.LongLane.Reverse()], false);
+        Outline stream = new(map.Stream, false);
+        (Outline Line, float Half)[] others = [.. Lanes.Skip(1).Select(other => (new Outline(other.Points, false), other.Width * 0.5f))];
         float start = lane.Nearest(new Vector2(-46, -35)).Along;
         int number = 0;
 
         for (float along = start; along < lane.Length; along += 9.2f)
         {
-            (Vector2 place, Vector2 way) = lane.At(along);
             int side = number % 2 == 0 ? 1 : -1;
-            Vector2 aside = place + (new Vector2(-way.Y, way.X) * side * 2.35f);
+            Vector2 aside = new[] { 0, 0.9f, -0.9f, 1.8f, -1.8f, 2.7f, -2.7f, 3.6f, -3.6f, -4.5f }.SelectMany(_ => new[] { side, -side }, (shift, hand) => Beside(lane, along + shift, hand)).FirstOrDefault(IsFree);
+
+            // Where nothing is free, as at the end of the bridge, the lamps to both sides have to do.
+            if (aside == default)
+            {
+                continue;
+            }
+
             number++;
             yield return new Fixture(FixtureKind.Lamp, On(terrain, aside.X, aside.Y), 0, 1, number);
         }
 
-        foreach ((float x, float z) in new[] { (26f, 12.4f), (34f, 13.6f), (43.4f, 11.2f) })
+        Vector2 Beside(Outline line, float at, int hand)
+        {
+            (Vector2 place, Vector2 way) = line.At(at);
+            return place + (new Vector2(-way.Y, way.X) * hand * 2.35f);
+        }
+
+        // Nobody puts a lamp before a door, on a bridge or into the stream.
+        bool IsFree(Vector2 place)
+            => stream.Nearest(place).Distance > 4
+                && lane.Nearest(place).Distance > 2.2f
+                && others.All(other => other.Line.Nearest(place).Distance > other.Half + 0.1f)
+                && bridges.All(bridge => Heading.FlatDistance(bridge.At(0.5f), new Vector3(place.X, 0, place.Y)) > (bridge.Length * 0.5f) + 1)
+                && buildings.All(building => building.Solids().All(solid => solid.Bottom > terrain.Height(place.X, place.Y) + 3.4f || !solid.Covers(solid.Local(place.X, place.Y), 0.2f)) && new Vector2(building.Doorstep(1).X, building.Doorstep(1).Z).DistanceTo(place) > 2);
+
+        foreach ((float x, float z) in new[] { (26f, 13.6f), (34f, 15.6f), (41.6f, 11.6f) })
         {
             number++;
             yield return new Fixture(FixtureKind.Lamp, On(terrain, x, z), 0, 1, number);
         }
 
-        foreach ((float x, float z) in new[] { (-60.5f, 21.5f), (-31, 20.8f), (-88, 20.5f), (-120, 17), (-146, 8.6f), (-52, -62), (-73, -72) })
+        foreach ((float x, float z) in new[] { (-60.5f, 21.5f), (-31, 20.8f), (-88, 20.5f), (-120, 17), (-146, 8.6f), (-51.1f, -62.8f), (-73, -72) })
         {
             yield return new Fixture(FixtureKind.Lamp, On(terrain, x, z));
         }
 
-        foreach (Vector3 place in new[] { new Vector3(63.4f, 1.9f, -2.6f), new(74.4f, 1.9f, 4.4f), planks["high"] + new Vector3(1.3f, 0, -1.3f), planks["cross"] + new Vector3(1.3f, 0, 1.3f), planks["south"] + new Vector3(-1.3f, 0, 1.3f), planks["corner"] + new Vector3(1.3f, 0, 1.3f) })
+        foreach (Vector3 place in new[] { new Vector3(63.4f, 1.9f, -2.6f), new(74.4f, 1.9f, 4.4f), pier.At("high", 1.3f, -1.3f), pier.At("cross", 1.3f, 1.3f), pier.At("south", -1.3f, 1.3f), pier.At("corner", 1.3f, 1.3f) })
         {
             yield return new Fixture(FixtureKind.Lamp, place);
         }
@@ -560,45 +494,46 @@ internal sealed class LullmerePlan
 
     private IEnumerable<Fixture> Landing(Terrain terrain)
     {
-        foreach ((float x, float z, float yaw) in new[] { (15f, 9.6f, 0.15f), (21.4f, 11.4f, 0.4f), (27, 15, 0.45f), (69, 0.4f, 1.4f) })
+        foreach ((float x, float z, float yaw) in new[] { (14.2f, 10.2f, 0.12f), (20.2f, 12, 0.4f), (27, 15, 0.45f) })
         {
-            yield return new Fixture(FixtureKind.Bench, x > 60 ? new Vector3(x, 1.9f, -3.2f) : On(terrain, x, z), yaw);
+            yield return new Fixture(FixtureKind.Bench, On(terrain, x, z), yaw);
         }
+
+        yield return new Fixture(FixtureKind.Bench, new Vector3(68.3f, walkLevel, -3.1f), 0.13f);
 
         foreach ((float x, float z) in new[] { (13.5f, 11.3f), (19.6f, 13.2f), (25.6f, 16.6f), (31.6f, 19.2f), (40, 16.6f) })
         {
-            yield return new Fixture(FixtureKind.Bollard, On(terrain, x, z));
+            yield return new Fixture(FixtureKind.Bollard, new Vector3(x, quayLevel + 0.06f, z));
         }
 
-        yield return new Fixture(FixtureKind.Nets, On(terrain, 32.4f, 11), 0.4f);
-        yield return new Fixture(FixtureKind.Nets, On(terrain, -12.4f, 16.6f), 2.3f);
-        yield return new Fixture(FixtureKind.Hull, On(terrain, 30.6f, 14.8f), 1.2f);
-        yield return new Fixture(FixtureKind.Hull, On(terrain, 24.6f, -4), 0.4f);
-        yield return new Fixture(FixtureKind.Barrel, On(terrain, 37.6f, 13.6f));
-        yield return new Fixture(FixtureKind.Barrel, On(terrain, 38.5f, 13.2f));
-        yield return new Fixture(FixtureKind.Crate, On(terrain, 36.4f, 12.4f), 0.3f);
-        yield return new Fixture(FixtureKind.Clutter, On(terrain, 41.4f, 14.2f), 0.2f, 1, 0);
-        yield return new Fixture(FixtureKind.Stall, On(terrain, 12, 5), 0.2f, 1, 0);
-        yield return new Fixture(FixtureKind.Stall, On(terrain, 29.6f, 9), 0.4f, 1, 1);
-        yield return new Fixture(FixtureKind.Cart, On(terrain, -20.4f, 18.8f), 0.8f);
-        yield return new Fixture(FixtureKind.Sign, On(terrain, 14.8f, 2.4f), 0, 1, 1);
+        yield return new Fixture(FixtureKind.Nets, On(terrain, 32, 10.3f), 0.26f);
+        yield return new Fixture(FixtureKind.Hull, On(terrain, 31, 16.4f), 1.2f);
+        yield return new Fixture(FixtureKind.Hull, On(terrain, 25, -3.7f), 1.42f);
+        yield return new Fixture(FixtureKind.Barrel, On(terrain, 39.6f, 12));
+        yield return new Fixture(FixtureKind.Barrel, On(terrain, 40.4f, 11.7f));
+        yield return new Fixture(FixtureKind.Crate, On(terrain, 38.4f, 11.5f), 0.3f);
+        yield return new Fixture(FixtureKind.Clutter, On(terrain, 36.9f, 11.2f), 0.2f, 1, 0);
+        yield return new Fixture(FixtureKind.Stall, On(terrain, 21.6f, 5.6f), 0.733f, 1, 0);
+        yield return new Fixture(FixtureKind.Stall, On(terrain, 23.2f, 13.7f), MathF.PI + 0.26f, 1, 1);
+        yield return new Fixture(FixtureKind.Cart, On(terrain, -26.4f, 19.3f), 0.8f);
+        yield return new Fixture(FixtureKind.Sign, On(terrain, 11.6f, 5.3f), 0, 1, 1);
         yield return new Fixture(FixtureKind.Trough, On(terrain, 17.6f, 4.8f), 1);
     }
 
     private IEnumerable<Fixture> Crook(Terrain terrain)
     {
         yield return new Fixture(FixtureKind.Well, On(terrain, -34.5f, -26.5f), 0.3f);
-        yield return new Fixture(FixtureKind.Board, On(terrain, -44.2f, -33), 1.1f);
-        yield return new Fixture(FixtureKind.Bench, On(terrain, -38.6f, -19.4f), 2.9f);
+        yield return new Fixture(FixtureKind.Board, On(terrain, -47.6f, -31.6f), 2.36f);
+        yield return new Fixture(FixtureKind.Bench, On(terrain, -36.9f, -34.3f), -0.25f);
         yield return new Fixture(FixtureKind.Bench, On(terrain, -26, -31.6f), -0.7f);
-        yield return new Fixture(FixtureKind.Stall, On(terrain, -29, -30.4f), -0.6f, 1, 2);
-        yield return new Fixture(FixtureKind.Stall, On(terrain, -41, -21.8f), 2.5f, 1, 3);
-        yield return new Fixture(FixtureKind.Stall, On(terrain, -46, -31), 1.2f, 1, 4);
-        yield return new Fixture(FixtureKind.Sign, On(terrain, -49.4f, -39.4f), 0, 1, 0);
+        yield return new Fixture(FixtureKind.Stall, On(terrain, -35.7f, -20.4f), MathF.PI + 0.2f, 1, 2);
+        yield return new Fixture(FixtureKind.Stall, On(terrain, -32.2f, -21.3f), MathF.PI + 0.31f, 1, 3);
+        yield return new Fixture(FixtureKind.Stall, On(terrain, -28.7f, -22.4f), MathF.PI + 0.31f, 1, 4);
+        yield return new Fixture(FixtureKind.Sign, On(terrain, -48, -40.6f), 0, 1, 0);
         yield return new Fixture(FixtureKind.Barrel, On(terrain, -34.6f, -32.6f));
         yield return new Fixture(FixtureKind.Pot, On(terrain, -29.2f, -32.7f), 0, 1, 0);
 
-        foreach ((float x, float z, float yaw) in new[] { (-33.4f, -12.6f, 0.3f), (-26, 11, -2.3f) })
+        foreach ((float x, float z, float yaw) in new[] { (-34.9f, -13, 0.3f), (-26, 11, -2.3f) })
         {
             yield return new Fixture(FixtureKind.Stack, On(terrain, x, z), yaw);
         }
@@ -612,23 +547,23 @@ internal sealed class LullmerePlan
             yield return new Fixture(FixtureKind.Bed, On(terrain, bed.X, bed.Y), bed.Z, 1, index % 3);
         }
 
-        foreach ((float x, float z, float yaw, float length) in new[] { (-55f, -7f, 0.5f, 5f), (-66, 8, 1.2f, 6), (-72, -14, 0.2f, 5), (-53, 14.5f, 0.1f, 5), (24, -9.6f, 0.9f, 5), (-92, 6, 0.3f, 6) })
+        foreach ((float x, float z, float yaw, float length) in new[] { (-55f, -7f, 0.5f, 5f), (-58.6f, 9.4f, 0.1f, 5), (-106.4f, 8.4f, 0.5f, 6), (-46.6f, 11.6f, 1.9f, 4), (24, -9.6f, 0.9f, 5), (-92, 6, 0.3f, 6) })
         {
             yield return new Fixture(FixtureKind.Washing, On(terrain, x, z), yaw, length);
         }
 
-        foreach ((float x, float z, float yaw) in new[] { (-79.6f, 1.6f, 1.2f), (-60.6f, -36, 0.4f), (-24.6f, -63.6f, 0.3f), (8.6f, -58.6f, 1.5f), (-107.6f, -70, 0.6f), (-48.4f, 14, 1.7f) })
+        foreach ((float x, float z, float yaw) in new[] { (-79.6f, 1.6f, 1.2f), (-60.6f, -36, 0.4f), (-24.6f, -63.6f, 0.3f), (8.6f, -58.6f, 1.5f), (-107.6f, -70, 0.6f), (-47.7f, 14.8f, 1.75f) })
         {
             yield return new Fixture(FixtureKind.Wood, On(terrain, x, z), yaw);
         }
 
-        foreach ((float x, float z) in new[] { (-68f, -47.6f), (-1.6f, -45), (4.6f, -78.6f), (-133.6f, 8), (-101, 12.4f) })
+        foreach ((float x, float z) in new[] { (-72.6f, -42), (-1.6f, -45), (4.6f, -78.6f), (-133.6f, 8), (-101, 12.4f) })
         {
             yield return new Fixture(FixtureKind.Barrel, On(terrain, x, z));
         }
 
-        yield return new Fixture(FixtureKind.Sign, On(terrain, -78.6f, -68), 0, 1, 2);
-        yield return new Fixture(FixtureKind.Sign, On(terrain, -143.6f, 14.2f), 0, 1, 3);
+        yield return new Fixture(FixtureKind.Sign, On(terrain, -79.4f, -66.6f), 0, 1, 2);
+        yield return new Fixture(FixtureKind.Sign, On(terrain, -143.6f, 15), 0, 1, 3);
         yield return new Fixture(FixtureKind.Boulder, On(terrain, -95, -98), 0.4f, 1.3f);
         yield return new Fixture(FixtureKind.Boulder, On(terrain, -60, -106), 1.4f, 0.9f);
     }
@@ -724,15 +659,15 @@ internal sealed class LullmerePlan
         {
             (RunKind.Garden, 0.95f, new[] { -66, -10.5f, -54.5f, -12.6f }),
             (RunKind.Garden, 0.95f, [-53.4f, -3.6f, -54.6f, 6.4f, -66, 4.6f]),
-            (RunKind.Garden, 0.9f, [-81, -3.4f, -70.4f, -4.4f, -70, 4.4f]),
+            (RunKind.Garden, 0.9f, [-76, -3.9f, -70.4f, -4.4f, -70, 4.4f]),
             (RunKind.Garden, 0.95f, [-104, -6, -90.6f, -7.4f, -89.4f, 13.6f]),
             (RunKind.Hedge, 1.5f, [-73.4f, 8.6f, -60.6f, 7.4f]),
-            (RunKind.Hedge, 1.5f, [-103.4f, 16, -93, 15.6f]),
+            (RunKind.Hedge, 1.5f, [-104.6f, 13.6f, -91.4f, 13.1f]),
             (RunKind.Fence, 1.1f, [14.6f, -98, 27, -96.6f, 28, -76]),
-            (RunKind.Fence, 1.1f, [16.6f, -5.6f, 30.6f, -5.4f, 31, 4]),
-            (RunKind.Hedge, 1.6f, [-14, -42.6f, -18.6f, -36.4f]),
+            (RunKind.Fence, 1.1f, [20.4f, -5.6f, 30.6f, -5.4f, 31, 4]),
+            (RunKind.Hedge, 1.6f, [-16.9f, -43, -18.8f, -36.4f]),
             (RunKind.Fence, 1.1f, [-30, -108, -14, -117]),
-            (RunKind.Garden, 1.1f, [-62.6f, -52, -70, -46.4f, -78, -50])
+            (RunKind.Garden, 1.1f, [-65, -52.6f, -71.4f, -49.2f, -78, -50])
         })
         {
             List<Vector3> corners = [];

@@ -76,6 +76,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await PlayDuel();
                     break;
 
+                case "guard":
+                    await ShowGuard();
+                    break;
+
                 case "magic":
                     await ShowMagic();
                     break;
@@ -349,7 +353,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         Appearance man = options.Look ?? main.Wardrobe.Starter;
         Appearance woman = main.Wardrobe.Pick(man, LookPart.Body, 1);
 
-        foreach ((string name, FormId form, float pace, bool isWoman) in new[] { ("run", FormId.Base, 7.2f, false), ("run_woman", FormId.Base, 7.2f, true), ("jog", FormId.Base, 3.4f, false), ("run_ember", FormId.Ember, 8.6f, false) })
+        foreach ((string name, FormId form, float pace, bool isWoman) in new[] { ("run", FormId.Base, 7.2f, false), ("run_woman", FormId.Base, 7.2f, true), ("jog", FormId.Base, 3.4f, false), ("run_ember", FormId.Ember, 8.6f, false), ("sprint", FormId.Base, Tuning.RunSpeed * Tuning.SprintPace, false), ("sprint_woman", FormId.Base, Tuning.RunSpeed * Tuning.SprintPace, true) })
         {
             Appearance look = isWoman ? woman : man;
 
@@ -379,8 +383,8 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         [
             ("stand", PlayerAction.Idle, FormId.Base, 0, 240, true),
             ("stand_ember", PlayerAction.Idle, FormId.Ember, 0, 240, true),
-            ("guard", PlayerAction.Guard, FormId.Base, 0, Tuning.GuardTicks, true),
-            ("guard_ember", PlayerAction.Guard, FormId.Ember, 0, Tuning.GuardTicks, true),
+            ("guard", PlayerAction.Guard, FormId.Base, 0, 120, true),
+            ("guard_ember", PlayerAction.Guard, FormId.Ember, 0, 120, true),
             ("item", PlayerAction.Item, FormId.Base, 0, Tuning.ItemTicks, true),
             ("item_ember", PlayerAction.Item, FormId.Ember, 0, Tuning.ItemTicks, true),
             ("cast", PlayerAction.Cast, FormId.Base, 0, 30, false),
@@ -394,6 +398,25 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             ("down", PlayerAction.Down, FormId.Ember, 0, Tuning.DownTicks, true),
             ("fallen", PlayerAction.Fallen, FormId.Ember, 0, 70, true)
         ];
+
+        // A guard as a fight has it: raised, held, struck three times, and at last let go or broken.
+        foreach ((string name, bool breaks) in new[] { ("guard_held", false), ("guard_broken", true) })
+        {
+            await ShowStrip(stage, $"moves_{name}", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                int last = breaks ? 46 + (int)(share * (Tuning.GuardBreakStun + 6)) : (int)(share * 90);
+
+                for (int tick = -12; tick <= last; tick++)
+                {
+                    if (tick is 20 or 34)
+                    {
+                        view.Jolt();
+                    }
+
+                    view.Show(tick < 0 ? new PlayerState() : breaks && tick >= 50 ? new PlayerState { Action = PlayerAction.Flinch, Param = 1, ActionStart = 50 } : new PlayerState { Action = PlayerAction.Guard, Param = tick >= 80 ? (int)GuardStance.Lowered : 0 }, place, yaw, tick, man, "", SimTime.Delta);
+                }
+            });
+        }
 
         foreach ((string name, PlayerAction action, FormId form, int start, int ticks, bool isGrounded) in deeds)
         {
@@ -493,7 +516,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             (string Name, PlayerAction Action, int Ticks, bool IsGrounded, float Aim, int Param)[] deeds =
             [
                 ("stand", PlayerAction.Idle, 240, true, 0, 0),
-                ("guard", PlayerAction.Guard, tool.GuardTicks, true, 0, 0),
+                ("guard", PlayerAction.Guard, 120, true, 0, 0),
                 ("step_ahead", PlayerAction.Dodge, tool.StepTicks, true, 0, 0),
                 ("step_left", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * 0.5f, 0),
                 ("step_right", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * -0.5f, 0),
@@ -1291,6 +1314,49 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
         await ShowForm(bot, CommandCode.Tide, FormId.Tide);
         GD.Print(main.Game?.World.Self is { } self ? $"Magic: form {self.Form}, surge {self.Surge}, magic {self.Magic}" : "The match closed early.");
+    }
+
+    // Holds a guard while blow after blow falls on it, until it breaks, and then runs and sprints over the empty floor.
+    private async Task ShowGuard()
+    {
+        BotInput bot = new(5) { IsIdle = true };
+        main.Host("Ava", options.Look ?? main.Wardrobe.Starter, options.Port ?? 27983, 3, bot);
+        await Wait(4.5);
+        await Shoot("guard_near");
+        bot.Pose = (InputButtons.Guard, Vector3.Zero);
+        await Wait(0.8);
+        await Shoot("guard_raised");
+        HitDefinition blow = new() { Start = 0, End = 1, Power = 14, Push = 3, Stun = 16 };
+
+        for (int count = 1; count <= 5; count++)
+        {
+            main.Game?.Host?.Change(server =>
+            {
+                Player player = server.World.Players[0];
+                Vector3 from = player.State.Position + Heading.Forward(player.State.Yaw);
+                server.World.Combat.StrikePlayer(player, blow, blow.Power, 0, from, player.State.Center + (Heading.Forward(player.State.Yaw) * 0.5f));
+            });
+            await Wait(0.12);
+            await Shoot($"guard_blow{count}");
+            await Wait(0.4);
+        }
+
+        await Shoot("guard_broken");
+        bot.Pose = default;
+        await Wait(5);
+        main.Game?.Host?.Change(server =>
+        {
+            server.World.Clear();
+            server.World.Players[0].State.Position = new Vector3(0, 0, -16);
+            server.World.Players[0].State.FoughtTick = 0;
+        });
+        await Wait(1.5);
+        await Shoot("guard_far");
+        bot.Pose = (InputButtons.Sprint, Vector3.Back);
+        await Wait(0.5);
+        await Shoot("guard_sprint");
+        bot.Pose = default;
+        await Wait(0.5);
     }
 
     // Fights until the gauge can pay for a form, takes it and fights on in it.

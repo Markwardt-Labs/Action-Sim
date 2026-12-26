@@ -84,6 +84,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
 
         Stage.Done();
         Stage.Ask(ObjectiveId.ReturnToDot, Town.Bakery);
+        Stage.Hint(HintId.Sprint);
         yield return Stage.Run(Stage.Meet(Townsfolk.Dot, TalkId.DotDone, TalkId.DotDay));
         Stage.Done();
         Stage.FeedAll(1);
@@ -242,7 +243,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         }
 
         Fixture hulk = Town.Hulk;
-        Vector3 cabin = hulk.At(-0.9f, 1.55f, -6.4f);
+        Vector3 cabin = hulk.At(-0.9f, 1.5f, -6.38f);
         Stage.Hear(MusicTrack.Box, AmbienceKind.Evening);
         Stage.Weather(18.8f, TownMood.Ordinary, Signs.BoxPlays);
         Stage.Cast(Townsfolk.Posy, cabin, hulk.Yaw, FolkGesture.Sit);
@@ -306,8 +307,8 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         Stage.Cast(Townsfolk.Osk, Town.Nets, Town.Look(Town.Nets, Town.On(32.4f, 11)), FolkGesture.Work, TalkId.OskDay);
         Stage.Cast(Townsfolk.Orrin, Town.Mill, Town.Look(Town.Mill, Town.Of(FixtureKind.Windmill).Place), FolkGesture.Oil, TalkId.OrrinDay);
         Stage.Cast(Townsfolk.Dot, Town.Bakery, Town.House(HouseUse.Bakery).FacingYaw, FolkGesture.Work, TalkId.DotDay);
-        Stage.Cast(Townsfolk.Ida, Town.On(21, 11.9f), 0.4f, FolkGesture.Sit, TalkId.IdaDay);
-        Stage.Cast(Townsfolk.Wystan, Town.On(22, 11.4f), 0.4f, FolkGesture.Sit, TalkId.WystanDay);
+        Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.LandingBench, -0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.IdaDay);
+        Stage.Cast(Townsfolk.Wystan, Town.SeatOn(Town.LandingBench, 0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.WystanDay);
         Stage.Cast(Townsfolk.Jory, Town.On(-58.6f, 1.4f), 1.1f, FolkGesture.Garden, TalkId.JoryDay);
         Stage.Cast(Townsfolk.Tace, Town.On(-26.8f, -29.8f), -0.7f, FolkGesture.Fiddle, TalkId.TaceDay);
         Stage.Cast(Townsfolk.Hale, Town.On(-44.4f, -29.4f), 1, FolkGesture.Lantern, TalkId.HaleDay);
@@ -322,8 +323,8 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
             Stage.Cast(Townsfolk.Orrin, Town.Along(14, 0.2f), Town.PlatformYaw, FolkGesture.Sweep, TalkId.OrrinDusk);
             Stage.Cast(Townsfolk.Maud, Town.Slip, 0.6f, FolkGesture.Fold, TalkId.MaudDay);
             Stage.Cast(Townsfolk.Osk, Town.On(20.8f, 8.8f), 0.6f, FolkGesture.Stand, TalkId.OskDay);
-            Stage.Cast(Townsfolk.Ida, Town.On(21, 11.9f), 0.4f, FolkGesture.Sit, TalkId.IdaDay);
-            Stage.Cast(Townsfolk.Wystan, Town.On(22, 11.4f), 0.4f, FolkGesture.Sit, TalkId.WystanDay);
+            Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.LandingBench, -0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.IdaDay);
+            Stage.Cast(Townsfolk.Wystan, Town.SeatOn(Town.LandingBench, 0.45f), Town.LandingBench.Yaw, FolkGesture.Sit, TalkId.WystanDay);
             Stage.Cast(Townsfolk.Tace, Town.On(-26.8f, -29.8f), -0.7f, FolkGesture.Fiddle, TalkId.TaceDay);
             Stage.Cast(Townsfolk.Hale, Town.On(8.6f, 5.2f), 1.4f, FolkGesture.Lantern, TalkId.HaleDay);
             Oddities();

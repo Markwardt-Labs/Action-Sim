@@ -16,6 +16,7 @@ internal sealed class Landscaper
     private readonly GroundMap shaded;
     private readonly GroundMap littered;
     private readonly GroundMap dry;
+    private readonly GroundMap muddy;
 
     /// <summary>Takes on the land of a place.</summary>
     /// <param name="plan">The place.</param>
@@ -27,8 +28,8 @@ internal sealed class Landscaper
         Size = new Vector2(terrain.Columns - 1, terrain.Rows - 1) * terrain.Cell;
         Columns = (int)(Size.X / cell);
         Rows = (int)(Size.Y / cell);
-        GroundMap[] maps = [.. Enumerable.Range(0, 6).Select(_ => new GroundMap(terrain.Corner, cell, Columns, Rows))];
-        (cobbled, trodden, wet, shaded, littered, dry) = (maps[0], maps[1], maps[2], maps[3], maps[4], maps[5]);
+        GroundMap[] maps = [.. Enumerable.Range(0, 7).Select(_ => new GroundMap(terrain.Corner, cell, Columns, Rows))];
+        (cobbled, trodden, wet, shaded, littered, dry, muddy) = (maps[0], maps[1], maps[2], maps[3], maps[4], maps[5], maps[6]);
     }
 
     /// <summary>How far the land reaches along X and Z.</summary>
@@ -51,7 +52,7 @@ internal sealed class Landscaper
                 float height = terrain.Height(place.X, place.Y);
                 float above = height - (plan.Water ?? float.NegativeInfinity);
                 float broad = weave.Deep(place.X * 0.03f, place.Y * 0.03f, 64, 64);
-                wet[column, row] = plan.Water is null ? 0 : Mathf.Lerp(1, 0, Math.Clamp((above + 0.15f + (broad * 0.35f)) / 1.05f, 0, 1));
+                wet[column, row] = plan.Water is null ? 0 : 1 - Eased((above - 0.08f + (broad * 0.3f)) / 1.2f);
                 dry[column, row] = Math.Clamp(0.25f + (broad * 0.4f) + (height * 0.012f), 0, 1);
                 littered[column, row] = Math.Clamp((weave.Deep(place.X * 0.11f, place.Y * 0.11f, 64, 64) * 0.9f) - 0.24f, 0, 0.55f);
                 Vector2 grid = (place - terrain.Corner) / terrain.Cell;
@@ -70,6 +71,9 @@ internal sealed class Landscaper
 
                 cobbled[column, row] = stone;
                 wet[column, row] = MathF.Max(wet[column, row], soaked * (above > 0.4f ? 0.95f : 0.7f));
+
+                // What is wet above the reach of the mere lies in the bed of a stream or was never dry.
+                muddy[column, row] = plan.Water is null ? soaked : soaked * Eased((above - 0.3f) / 0.3f);
             }
         });
         Wear();
@@ -81,16 +85,34 @@ internal sealed class Landscaper
     public byte[] Cover()
         => Packed(cobbled, trodden, wet, shaded);
 
-    /// <summary>Gets the map of fallen leaves, dry grass and rock.</summary>
+    /// <summary>Gets the map of fallen leaves, dry grass, rock and mud.</summary>
     /// <returns>Four bytes for each cell, row by row.</returns>
     public byte[] Growth()
-        => Packed(littered, dry, null, null);
+        => Packed(littered, dry, null, muddy);
 
     /// <summary>Tells how much grass can grow at a place.</summary>
     /// <param name="place">The place, as X and Z.</param>
     /// <returns>From zero for none to one.</returns>
     public float Fertile(Vector2 place)
         => Math.Clamp(1 - (MathF.Max(cobbled.At(place), trodden.At(place) * 1.2f) * 1.5f) - (wet.At(place) * 1.6f) - (MathF.Max(shaded.At(place) - 0.45f, 0) * 6), 0, 1);
+
+    /// <summary>Tells how much of a beach a place is.</summary>
+    /// <param name="place">The place, as X and Z.</param>
+    /// <returns>From zero for grass or stone to one for the brink of the water.</returns>
+    public float Sandy(Vector2 place)
+        => Math.Clamp(wet.At(place) - muddy.At(place) - (MathF.Max(cobbled.At(place), trodden.At(place)) * 1.5f), 0, 1);
+
+    /// <summary>Tells how many leaves have fallen on a place.</summary>
+    /// <param name="place">The place, as X and Z.</param>
+    /// <returns>From zero for none to one.</returns>
+    public float Littered(Vector2 place)
+        => littered.At(place);
+
+    /// <summary>Tells how dry the grass is at a place.</summary>
+    /// <param name="place">The place, as X and Z.</param>
+    /// <returns>From zero for lush to one.</returns>
+    public float Dryness(Vector2 place)
+        => dry.At(place);
 
     /// <summary>Builds the land within a square.</summary>
     /// <param name="corner">The number of its first column and row.</param>
@@ -170,7 +192,7 @@ internal sealed class Landscaper
 
         foreach (Building building in plan.Buildings)
         {
-            if (building.Solids().FirstOrDefault(solid => solid.Shape == SolidTop.Gable) is not { } roof)
+            if (building.Solids().FirstOrDefault(solid => solid.Shape is SolidTop.Gable or SolidTop.Slopes) is not { } roof)
             {
                 continue;
             }
@@ -178,7 +200,7 @@ internal sealed class Landscaper
             Each(roof.Middle, roof.Half.Length(), place =>
             {
                 Vector2 local = roof.Local(place.X, place.Y);
-                return roof.Covers(local) ? (roof.TopAt(local), colors.Roofs[building.Roof % colors.Roofs.Count].Tint) : null;
+                return roof.Covers(local) ? (roof.TopAt(local), building.Home?.Roof ?? colors.Roofs[building.Roof % colors.Roofs.Count].Tint) : null;
             });
         }
 
@@ -278,6 +300,12 @@ internal sealed class Landscaper
             shaded.Box(middle, building.Yaw, building.Half, 1.7f, distance => 0.62f * MathF.Pow(1 - (distance / 1.7f), 2));
             littered.Box(middle, building.Yaw, building.Half, 0.9f, distance => 0.62f * Eased(1 - (distance / 0.9f)));
 
+            foreach (Wing wing in building.Wings.Where(wing => wing.Bottom <= 0))
+            {
+                Building part = building.Part(wing);
+                shaded.Box(new Vector2(part.Place.X, part.Place.Z), part.Yaw, part.Half, 1.3f, distance => 0.6f * MathF.Pow(1 - (distance / 1.3f), 2));
+            }
+
             if (building.Annex is { } annex)
             {
                 Vector3 place = building.At(annex.GetCenter().X, 0, annex.GetCenter().Y);
@@ -296,6 +324,8 @@ internal sealed class Landscaper
             littered.Stroke([.. run.Points.Select(point => new Vector2(point.X, point.Z))], 1.1f, distance => 0.6f * Eased((1.1f - distance) / 0.8f));
         }
 
+        Overgrow();
+
         foreach (TreePlan tree in plan.Trees.Where(tree => !tree.IsDistant))
         {
             Vector2 middle = new(tree.Place.X, tree.Place.Z);
@@ -311,6 +341,29 @@ internal sealed class Landscaper
                 shaded.Box(solid.Middle, solid.Yaw, solid.IsRound ? Vector2.Zero : solid.Half, 0.6f + (solid.IsRound ? solid.Half.X : 0), distance => 0.5f * Eased((0.6f + (solid.IsRound ? solid.Half.X : 0) - distance) / 0.6f));
             }
         }
+    }
+
+    // In the woods it is dark, and leaves cover the ground.
+    private void Overgrow()
+    {
+        if (plan.Forest is not { } forest)
+        {
+            return;
+        }
+
+        Parallel.For(0, Rows, Workshop.Spread, row =>
+        {
+            for (int column = 0; column < Columns; column++)
+            {
+                float depth = forest.Depth(terrain.Corner + (new Vector2(column + 0.5f, row + 0.5f) * cell));
+
+                if (depth > -2)
+                {
+                    shaded[column, row] = MathF.Max(shaded[column, row], 0.6f * Eased((depth + 1.5f) / 6));
+                    littered[column, row] = MathF.Max(littered[column, row], 0.86f * Eased((depth + 2) / 3));
+                }
+            }
+        });
     }
 
     private float Eased(float share)

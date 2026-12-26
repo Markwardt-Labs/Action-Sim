@@ -15,7 +15,9 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
     [Setup]
     public void Open()
     {
-        rig = new CameraRig(new InputBindings(), new FakeSettings());
+        InputBindings keys = new();
+        keys.Install();
+        rig = new CameraRig(keys, new FakeSettings());
         TestScene.AddChild(rig);
     }
 
@@ -46,11 +48,108 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
             for (int time = 0; time < 40; time++)
             {
                 feet = feet.MoveToward(goal, 5.4f * frame);
-                Rig.Follow(feet, 0, null, frame);
+                Rig.Follow(feet, 0, null, false, 0, frame);
                 walls.HasPoint(Rig.Lens.GlobalPosition).ShouldBeTrue($"{Rig.Lens.GlobalPosition} behind a hero at {feet}");
             }
 
             Heading.FlatDistance(Rig.Lens.GlobalPosition, feet).ShouldBeGreaterThan(1.2f, $"{Rig.Lens.GlobalPosition} behind a hero at {feet}");
+        }
+    }
+
+    /// <summary>Outside of a fight the camera looks past the right shoulder of the hero from close by, and in one it stands back behind it. It takes about a second from one to the other, without a jerk.</summary>
+    [Test]
+    public void TheEyeStandsBackInAFight()
+    {
+        Vector3 feet = new(2, 0, 3);
+        Rig.Place(feet, 0);
+        Run(false, 120);
+        (float near, float left) = Framing();
+        near.ShouldBeInRange(4.3f, 5);
+        left.ShouldBeInRange(0.03f, 0.12f);
+        float before = near;
+        int ticks = 0;
+
+        while (Framing().Far < 6.2f && ticks < 200)
+        {
+            Run(true, 1);
+            MathF.Abs(Framing().Far - before).ShouldBeLessThan(0.08f);
+            before = Framing().Far;
+            ticks++;
+        }
+
+        ticks.ShouldBeInRange(40, 110);
+        Run(true, 60);
+        Framing().Left.ShouldBe(0, 0.005f);
+        Framing().Far.ShouldBe(6.4f, 0.2f);
+        Run(false, 160);
+        Framing().Far.ShouldBe(near, 0.05f);
+        Framing().Left.ShouldBe(left, 0.005f);
+
+        // What is locked on to is seen from as far back, whether anything else tells of a fight or not.
+        for (int time = 0; time < 120; time++)
+        {
+            Rig.Follow(feet, 0, new Vector3(2, 1, 6), false, 0, frame);
+        }
+
+        Framing().Far.ShouldBeGreaterThan(6.2f);
+        float rest = Rig.Lens.Fov;
+
+        for (int time = 0; time < 120; time++)
+        {
+            Rig.Follow(feet, 0, null, false, Tuning.RunSpeed * Tuning.SprintPace, frame);
+        }
+
+        Rig.Lens.Fov.ShouldBeInRange(rest + 3, rest + 8);
+
+        void Run(bool isWide, int times)
+        {
+            for (int time = 0; time < times; time++)
+            {
+                Rig.Follow(feet, 0, null, isWide, 0, frame);
+            }
+        }
+
+        // How far the eye is from the hero's head, and how far left of the middle of the picture the hero stands, as a share of its width.
+        (float Far, float Left) Framing()
+        {
+            Vector3 head = feet + new Vector3(0, 1.3f, 0);
+            return (Rig.Lens.GlobalPosition.DistanceTo(head), 0.5f - (Rig.Lens.UnprojectPosition(head).X / Rig.GetViewport().GetVisibleRect().Size.X));
+        }
+    }
+
+    /// <summary>A wall on the right pushes the camera back behind the hero instead of letting it look through, however near it is, and the hero is always in the picture, whichever way the camera turns.</summary>
+    [Test]
+    public void TheEyeKeepsOutOfTheWalls()
+    {
+        Ground ground = new(null, [new Solid { Middle = Vector2.Zero, Half = new Vector2(29, 29), Bottom = -1, Top = 0, Surface = Surface.Stone }, new Solid { Middle = new Vector2(-2, 0), Half = new Vector2(1, 20), Bottom = 0, Top = 6, Surface = Surface.Stone }, new Solid { Middle = new Vector2(6, 4), Half = new Vector2(1, 1), Bottom = 0, Top = 6, Surface = Surface.Stone }], new Rect2(-30, -30, 60, 60), null, false, []);
+        Rig.Ground = ground;
+
+        foreach (float gap in new[] { Tuning.PlayerRadius, 0.6f, 0.8f, 1.2f, 2 })
+        {
+            Vector3 feet = new(-1 + gap, 0, -9);
+            Rig.Place(feet, 0);
+            float widest = 0;
+
+            for (int time = 0; time < 400; time++)
+            {
+                feet += new Vector3(0, 0, 4 * frame);
+
+                // Turning all the way around brings the wall from the right to behind the camera and to the left.
+                if (time > 150)
+                {
+                    using InputEventMouseMotion motion = new() { ScreenRelative = new Vector2(9, 0) };
+                    Rig.IsLooking = true;
+                    Rig._UnhandledInput(motion);
+                }
+
+                Rig.Follow(feet, 0, null, false, 4, frame);
+                Vector3 eye = Rig.Lens.GlobalPosition;
+                (time < 150 && ground.Holds(eye, 0.1f)).ShouldBeFalse($"{eye} at {time}, {gap} from the wall");
+                Rig.Lens.IsPositionInFrustum(feet + new Vector3(0, 1.3f, 0)).ShouldBeTrue($"{eye} at {time}, {gap} from the wall");
+                widest = time < 150 ? MathF.Max(widest, feet.X - eye.X) : widest;
+            }
+
+            (widest > 0.45f).ShouldBe(gap > 1.1f, $"{widest} at {gap} from the wall");
         }
     }
 
@@ -81,7 +180,7 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
                 // The camera first lets go of the last two before it looks for a seat beside these.
                 for (int time = 0; time < 130; time++)
                 {
-                    Rig.Follow(self, Heading.Of(other - self), null, frame);
+                    Rig.Follow(self, Heading.Of(other - self), null, false, 0, frame);
 
                     if (time > 40)
                     {

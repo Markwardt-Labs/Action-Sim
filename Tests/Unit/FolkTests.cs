@@ -13,7 +13,7 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
     private WorldViews? views;
     private Node3D? stage;
 
-    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
+    private WorldViews Views => views ??= Make();
 
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 
@@ -42,7 +42,7 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
     {
         FolkBook book = new(wardrobe);
         book.All.Select(person => person.Who).ShouldBe(Enum.GetValues<Townsfolk>());
-        book.All.Select(person => person.Name).ShouldBe(["Posy", "Orrin", "Maud", "Dot", "The Chandler", "Nell", "Wystan", "Ida", "Jory", "Merrin", "Osk", "Tace", "Hale", "Masked Figure", "Masked Figure", "Masked Figure"]);
+        book.All.Select(person => person.Name).ShouldBe(["Posy", "Orrin", "Maud", "Dot", "The Chandler", "Nell", "Wystan", "Ida", "Jory", "Merrin", "Osk", "Tace", "Hale", "Masked Figure", "Masked Figure", "Masked Figure", "Bess", "Odo", "Tilda", "Gil", "Hob", "Winnie", "Avice", "Rafe", "Linnet", "Pim", "Sorrel", "Cuthbert", "Greta", "Barnaby", "Perrin", "Alwin", "Marnie", "Fenner", "Tobit", "Corwin", "Hester", "Osgood", "Isolde", "Basil", "Edda", "Bettany", "Aldous", "Yara", "Ferris", "Orla", "Silas", "Ronan", "Elsbeth", "Ingram", "Merle", "Sunniva", "Thane", "Mabel", "Leopold", "Philippa", "Coralie", "Agnes", "Barrow", "Tuck", "Lucan", "Mr. Pell", "Isaura", "Dunstan"]);
         book.All.Select(person => person.Look).Distinct().Count().ShouldBe(book.All.Count);
         book.All.Select(person => (person.Look[LookPart.Outfit], person.Look[LookPart.Hair], person.Look[LookPart.HairColor])).Distinct().Count().ShouldBeGreaterThanOrEqualTo(book.All.Count - 2);
 
@@ -52,7 +52,7 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
             bool isOutsider = person.Who is Townsfolk.Cas or Townsfolk.Vell or Townsfolk.Outsider;
             person.Voice.ShouldBeOneOf(isOutsider ? [SoundKind.VoiceMask] : [SoundKind.VoiceLow, SoundKind.VoiceMiddle, SoundKind.VoiceHigh], person.Name);
             person.Pitch.ShouldBeInRange(0.7f, 1.4f, person.Name);
-            person.Scale.ShouldBeInRange(0.9f, 1.15f, person.Name);
+            person.Scale.ShouldBeInRange(IsChild(person.Who) ? 0.65f : 0.9f, IsChild(person.Who) ? 0.8f : 1.15f, person.Name);
             person.Breadth.ShouldBeInRange(0.9f, 1.2f, person.Name);
             person.Stoop.ShouldBeInRange(0, 0.3f, person.Name);
             clips.Has(person.Walk).ShouldBeTrue(person.Name);
@@ -69,7 +69,7 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
         book[(Townsfolk)(-1)].ShouldBeSameAs(book.All[0]);
     }
 
-    /// <summary>Everybody has a body that stands on the ground, about as tall as a grown person, with their face on it.</summary>
+    /// <summary>Everybody has a body that stands on the ground, about as tall as a grown person or, for the children, up to the chest of one, with their face on it.</summary>
     [Test]
     public void EverybodyHasABody()
     {
@@ -82,8 +82,9 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
             view.Person.Who.ShouldBe(who);
             view.Position.ShouldBe(place, who.ToString());
             view.Rotation.Y.ShouldBe(0.6f, 0.0001f, who.ToString());
-            view.Crown.Y.ShouldBeInRange(1.45f, 2.1f, who.ToString());
-            view.Chest.Y.ShouldBeInRange(0.85f, 1.4f, who.ToString());
+            float size = IsChild(who) ? 0.75f : 1;
+            view.Crown.Y.ShouldBeInRange(1.45f * size, 2.1f * size, who.ToString());
+            view.Chest.Y.ShouldBeInRange(0.85f * size, 1.4f * size, who.ToString());
             Bone(view, BodyBone.LeftFoot).GlobalPosition.Y.ShouldBeInRange(0.02f, 0.16f, who.ToString());
             Parts(view).ShouldAllBe(part => part.Mesh != null && part.MaterialOverride != null, who.ToString());
         }
@@ -394,6 +395,113 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The people who only live in the town are dressed two at a time, the nearest first and none before the people of the story, nobody waits for them, and they fade in once they are ready.</summary>
+    [Test]
+    public void TheTownIsDressedOneAfterTheOther()
+    {
+        TestGame game = new();
+        GameClient own = game.Join("Ada");
+        game.RunUntil(() => own.Status == ClientStatus.Playing && own.Prediction is not null).ShouldBeTrue();
+        EffectLayer effects = new(kit);
+        Stage.AddChild(effects);
+        WorldView world = new(Make(), content, wardrobe, effects);
+        Stage.AddChild(world);
+        world.Update(own, frame);
+        SceneId here = world.Self.ShouldNotBeNull().Scene;
+        Townsfolk[] crowd = [Townsfolk.Dot, Townsfolk.Perrin, Townsfolk.Alwin, Townsfolk.Marnie, Townsfolk.Fenner];
+        WorldFrame latest = own.Frames.Latest;
+        Dictionary<int, EntityRecord> entities = new(latest.Entities) { [World.StoryId] = new EntityRecord(EntityType.Story, StateCodec<StoryState>.Write(new StoryState { Scene = here })) };
+
+        for (int index = 0; index < crowd.Length; index++)
+        {
+            entities[9001 + index] = new EntityRecord(EntityType.Folk, StateCodec<FolkState>.Write(new FolkState { Who = crowd[index], Scene = here, Position = world.SelfPosition + new Vector3(2 + (index * 3), 0, 0) }));
+        }
+
+        own.Frames.Add(new WorldFrame(latest.Tick + 1, entities));
+        List<Townsfolk> order = [];
+        Stopwatch waited = Stopwatch.StartNew();
+        bool isFading = false;
+
+        while (order.Count < crowd.Length && waited.Elapsed.TotalSeconds < 60)
+        {
+            own.Update(frame);
+            world.Update(own, frame);
+            FolkView[] people = [.. crowd.Select(world.Person).OfType<FolkView>()];
+            people.Count(view => view.IsAwaited && view.Person.Who.IsResident).ShouldBeLessThanOrEqualTo(2);
+            order.AddRange(people.Where(view => view.IsDressed && !order.Contains(view.Person.Who)).Select(view => view.Person.Who));
+            isFading |= people.Any(view => view.IsDressed && view.Person.Who.IsResident && Parts(view).Any(part => part.GetInstanceShaderParameter("faint").AsSingle() is > 0.1f and < 0.9f));
+
+            if (people.FirstOrDefault(view => view.Person.Who == Townsfolk.Dot) is { IsDressed: true } && world.Player(own.PlayerId) is { IsDressed: true })
+            {
+                world.IsSettled.ShouldBeTrue();
+            }
+
+            Thread.Sleep(2);
+        }
+
+        order.Count.ShouldBe(crowd.Length);
+        order[0].ShouldBe(Townsfolk.Dot);
+        order[1..3].ShouldBe([Townsfolk.Perrin, Townsfolk.Alwin], true);
+        isFading.ShouldBeTrue();
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A lantern is held up on the way as well, before the body and above the knees.</summary>
+    [Test]
+    public void ALanternIsHeldUpOnTheWay()
+    {
+        FolkView view = Views.Folk(new FolkState { Who = Townsfolk.Avice }, true);
+        Stage.AddChild(view);
+        FolkState state = new() { Who = Townsfolk.Avice, Gesture = FolkGesture.Lantern };
+        List<Vector3> hands = [];
+
+        for (int tick = 0; tick < 150; tick++)
+        {
+            view.Show(state, new Vector3(0, 0, 1.2f * tick * frame), 0, null, frame);
+            hands.Add(Bone(view, BodyBone.RightHand).GlobalPosition - view.Position);
+        }
+
+        view.Thing.ShouldBe(FolkThing.Lantern);
+        hands.TakeLast(90).ShouldAllBe(hand => hand.Y > 0.85f && hand.Z > 0.1f);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Whoever is far from the camera moves in fewer pictures and is always where they are, and at the end of the town nobody is drawn.</summary>
+    [Test]
+    public void WhoeverIsFarOffCostsLess()
+    {
+        Camera3D camera = new() { Current = true };
+        Stage.AddChild(camera);
+        FolkView view = Views.Folk(new FolkState { Who = Townsfolk.Nell }, true);
+        Stage.AddChild(view);
+        Poses(10).ShouldBe(60);
+        Poses(60).ShouldBe(20);
+        view.Visible.ShouldBeTrue();
+        Poses(120).ShouldBe(0);
+        view.Visible.ShouldBeFalse();
+        Poses(10).ShouldBe(60);
+        view.Visible.ShouldBeTrue();
+        watch.Found.ShouldBeEmpty();
+
+        // In how many of sixty pictures the body moves its legs.
+        int Poses(float away)
+        {
+            Node3D leg = Bone(view, BodyBone.LeftUpperLeg);
+            int moved = 0;
+
+            for (int tick = 0; tick < 120; tick++)
+            {
+                Vector3 place = new(0, 0, away + (1.3f * tick * frame));
+                Quaternion before = leg.Quaternion;
+                view.Show(new FolkState { Who = Townsfolk.Nell }, place, 0, null, frame);
+                view.Position.ShouldBe(place);
+                moved += tick >= 60 && !leg.Quaternion.IsEqualApprox(before) ? 1 : 0;
+            }
+
+            return moved;
+        }
+    }
+
     /// <summary>What the network carries of somebody comes out as it went in, and all of it is shown to everybody.</summary>
     [Test]
     public void FolkAreSentWhole()
@@ -406,6 +514,12 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
         SnapshotCodec.FieldCount(EntityType.Folk).ShouldBe(StateCodec<FolkState>.FieldCount);
         StateCodec<FolkState>.PublicCount.ShouldBe(StateCodec<FolkState>.FieldCount);
     }
+
+    private WorldViews Make()
+        => new(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
+
+    private bool IsChild(Townsfolk who)
+        => who is Townsfolk.Linnet or Townsfolk.Pim;
 
     private void Play(FolkView view, FolkState state, int ticks)
     {

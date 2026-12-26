@@ -6,6 +6,8 @@
 
 The simulation asks for one `PlayerInput` per tick, while buttons arrive with frames. `PlayerControls` therefore latches every press until the next sample takes it, so a tap between two ticks is not lost, and reads held buttons, the stick and the camera's direction at the moment of the sample. The direction pushed is turned by the camera's yaw into a direction in the world, which is all the host needs to know of the camera.
 
+Shift and X are one action for two things (`Dash`) and are sent as guard and sprint together, from which the motor picks; the right mouse button is guard alone and outranks them. A press on the left stick is sprint alone and lasts until the stick is let go, since a stick is hard to keep pressed while it is pushed.
+
 Actions are registered in code by `InputBindings.Install`, not in the project file, and the same class gives the lines of the controls page, so the bindings and the table shown to the player come from one place.
 
 ## The command menu and the attack button
@@ -24,7 +26,9 @@ Whoever watches has no hero to steer: `Spectator` picks a fighter to follow, att
 
 Every `HudPanel` covers the screen, ignores the mouse and redraws itself each frame from a shared `HudContext` (the world as shown, the menu, the camera, the controls, the client), so a panel keeps nothing but what it animates itself. Shapes are slanted slabs and bars drawn by `UiKit`, placed from the panel's own size so that they follow the window. A slab is drawn as a quad of its own rather than as a polygon: the engine cuts a polygon into triangles first and refuses one whose area is lost in the rounding of its coordinates, which is what the last sliver of a bar comes to.
 
-What is drawn over the world is projected through the camera each frame and left out when it lies behind it or beside the picture: a golden mark on the locked target, a faint white one on the target the motor picked by itself, and the health of rivals above their heads, in full for those near and fading with distance, so that a crowd stays readable. The banner reads the round and the phase from the match state of every snapshot and times its announcements from the moment it sees the phase change, so it needs no event and a player who joins in the middle is told the round at once. The feed is given its lines by `EventDirector` as events arrive.
+The guard stands right above the health (`GaugePanel`) only while it is raised or worn. It cracks as it wears down, pulses when little is left, falls apart when it breaks, and then shows the mark from which it can be raised again. In the story it appears even before there is a use for the other gauges.
+
+What is drawn over the world is projected through the camera each frame and left out when it lies behind it or beside the picture: a golden mark on the locked target, a faint white one on the target the motor picked by itself, and the health of rivals above their heads, with what is left of a worn guard below it, in full for those near and fading with distance, so that a crowd stays readable. The banner reads the round and the phase from the match state of every snapshot and times its announcements from the moment it sees the phase change, so it needs no event and a player who joins in the middle is told the round at once. The feed is given its lines by `EventDirector` as events arrive.
 
 ## Battles
 
@@ -34,7 +38,7 @@ What is drawn over the world is projected through the camera each frame and left
 
 ## Over the story
 
-The panels of `StoryHud` read the same context and `StoryState`. They show one thing each: the task and the way to it, what can be done with what the hero stands before, a talk, a call in passing, a lesson, a thing just found, the friends. The gauges, the command menu and the scores stay away as long as the story has no use for them, so that the first morning is a town and not a dashboard.
+The panels of `StoryHud` read the same context and `StoryState`. They show one thing each: the task and the way to it, what can be done with what the hero stands before, what there is to see at a door (`DoorPanel`, as long as the town is whole), a talk, a call in passing, a lesson, a thing just found, the friends. The gauges, the command menu and the scores stay away as long as the story has no use for them, so that the first morning is a town and not a dashboard.
 
 A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike.
 

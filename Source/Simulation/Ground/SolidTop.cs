@@ -10,5 +10,8 @@ internal enum SolidTop
     Ramp,
 
     /// <summary>A roof whose ridge runs along the solid's own X.</summary>
-    Gable
+    Gable,
+
+    /// <summary>A roof of many slopes, of which the lowest counts at every place. It is only there where all of them are above its foot.</summary>
+    Slopes
 }

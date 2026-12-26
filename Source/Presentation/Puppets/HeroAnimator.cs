@@ -31,7 +31,8 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private readonly ArmPose casting = new(new Vector3(-0.46f, -0.2f, 0.86f), new Vector3(-0.26f, 0.06f, 0.96f), new Vector3(-0.3f, 0.34f, 0.89f), 0);
     private readonly ArmPose raised = new(new Vector3(-0.78f, 0.36f, 0.4f), new Vector3(-0.42f, 0.88f, 0.22f), new Vector3(-0.3f, 0.94f, 0.12f));
     private readonly ArmPose lowered = new(new Vector3(-0.32f, -0.94f, -0.08f), new Vector3(-0.28f, -0.94f, 0.18f), new Vector3(-0.42f, -0.5f, 0.76f));
-    private readonly ClipStep guard = new(0, "UAL2/Sword_Block", [(0, 0), (4, 0.16f), (22, 0.5f), (30, 0.85f)]);
+    private readonly ClipStep guard = new(0, "UAL2/Sword_Block", [(0, 0), (4, 0.16f), (16, 0.26f)]);
+    private readonly ClipStep broken = new(0, "UAL2/Idle_Shield_Break", [(0, 0.04f), (8, 0.22f), (26, 0.62f), (48, 1.02f)]);
     private readonly ClipStep mirror = new(0, "UAL2/Sword_Block", [(0, 0), (3, 0.16f), (26, 0.5f), (34, 0.85f)]);
     private readonly ClipStep dodge = new(0, "UAL1/Roll", [(0, 0.08f), (24, 0.92f)]);
     private readonly ClipStep item = new(0, "UAL2/Consume", [(0, 0.05f), (14, 0.45f), (24, 0.9f), (34, 1.25f)]);
@@ -106,6 +107,12 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     /// <summary>How far a swing that is held back has built up, from zero to one.</summary>
     public float Charge { get; private set; }
 
+    /// <summary>How hard a blow shakes the guard at this moment, from one right after it to zero.</summary>
+    public float Jolt { get; set; }
+
+    /// <summary>How far a hero who sprints leans into its turn, in radians, to the left when greater than zero.</summary>
+    public float Bank { get; set; }
+
     /// <summary>Tells what a hero has in its hands, which is not its weapon while they are busy with something else.</summary>
     /// <param name="state">What the hero does.</param>
     /// <returns>The weapon.</returns>
@@ -167,9 +174,8 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
                 Perform(state, time, pace, rise, delta);
                 break;
 
-            case PlayerAction.Guard:
-                Strike(guard, time, target);
-                hold = tool?.Guard;
+            case PlayerAction.Guard when state.IsGuarding:
+                Brace(time);
                 break;
 
             case PlayerAction.Dodge when state.Wielded != WeaponId.Blade && state.Param == 0:
@@ -285,7 +291,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         => state.Action switch
         {
             PlayerAction.Move => Lead(content.Moves.Find((MoveId)state.Param), 0) * SimTime.Delta,
-            PlayerAction.Guard => 0.08f,
+            PlayerAction.Guard => state.IsGuarding ? 0.08f : 0.1f,
             PlayerAction.Dodge or PlayerAction.Slide => 0.06f,
             PlayerAction.Flinch => 0.04f,
             PlayerAction.Idle => before is PlayerAction.Dodge or PlayerAction.Slide ? 0.1f : 0.17f,
@@ -321,7 +327,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
 
         if (aloft < 1)
         {
-            Tread(Math.Clamp(pace / 1.3f, 0, 1), run, pose);
+            Tread(Math.Clamp(pace / 1.3f, 0, 1), run, pace, pose);
         }
 
         if (tool is not null)
@@ -359,7 +365,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         pose.Hips += Vector3.Up * 0.08f;
     }
 
-    private void Tread(float moving, float run, BodyPose pose)
+    private void Tread(float moving, float run, float pace, BodyPose pose)
     {
         Ready(pose);
         clips.Clip("UAL1/Idle").Sample(clock, scratch, true);
@@ -387,10 +393,31 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
             pose.Blend(scratch, MathF.Min(landing * 1.2f, 1) * (1 - (moving * 0.6f)));
         }
 
+        // A sprint throws the chest ahead, while the head still looks where it goes.
+        float haste = Ease((run >= 1 ? pace - Tuning.RunSpeed : 0) / (Tuning.RunSpeed * (Tuning.SprintPace - 1)));
+
+        if (haste > 0)
+        {
+            bender.Twist(pose, BodyBone.Spine, new Quaternion(Vector3.Right, 0.26f * haste));
+            bender.Twist(pose, BodyBone.Head, new Quaternion(Vector3.Right, -0.21f * haste));
+            lean = new Quaternion(Vector3.Back, Bank * haste);
+        }
+
         // The arms of a runner swing up to the face, which is no place for a blade. They swing lower with one in the hand, in time with the legs, and keep it pointed ahead.
         float swing = 0.5f + (0.5f * MathF.Cos(MathF.Tau * stride));
         bender.Arm(pose, -1, behind.Toward(ahead, swing), tool is null ? right * moving : 0);
         bender.Arm(pose, 1, ahead.Toward(behind, swing), left * moving);
+    }
+
+    // The guard stands for as long as it is held: the chest breathes behind it, and a blow it takes drives it back for a moment.
+    private void Brace(float time)
+    {
+        Strike(guard, time, target);
+        float breath = MathF.Sin(clock * 2.6f) * Ease((time - 8) / 20);
+        float jolt = Jolt * Jolt;
+        target.Hips += new Vector3(0, (0.008f * breath) - (0.05f * jolt), -0.07f * jolt);
+        bender.Twist(target, BodyBone.Spine, new Quaternion(Vector3.Right, (0.02f * breath) - (0.22f * jolt)));
+        hold = tool is null ? null : tool.Guard with { Grip = tool.Guard.Grip + new Vector3(0, (0.006f * breath) + (0.03f * jolt), -0.09f * jolt) };
     }
 
     // A quick step to where the hero is headed: the leg on that side reaches out, the other one pushes off and closes up again. The feet are set down wherever the legs end, so nothing slides through the ground.
@@ -592,6 +619,16 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     // A blow throws the arms wide, blades and all, or they would come up right before the face. Then the hero finds back into its stance.
     private void Flinch(PlayerState state, float time)
     {
+        // A guard that breaks is torn aside and takes its bearer along, who needs longer to find back.
+        if (state.Param == 1)
+        {
+            Play(broken, time, target);
+            Hold(floating.Toward(aside, Ease((time - 6) / 24)), 1, target);
+            Ready(scratch);
+            target.Blend(scratch, Ease((time - 26) / 22));
+            return;
+        }
+
         clips.Clip((state.ActionStart & 1) == 0 ? "UAL1/Hit_Chest" : "UAL1/Hit_Head").Sample(time * SimTime.Delta, target);
         Hold(floating.Toward(aside, Ease(time / 12)), 1, target);
         Ready(scratch);

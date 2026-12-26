@@ -7,6 +7,10 @@ internal sealed class StreetBook(ScenePlan? plan = null)
     private readonly PlaceColors colors = new();
     private readonly Glazier glazier = new();
     private readonly RoomBook rooms = new();
+    private readonly HomeBook homes = new();
+    private readonly TradeBook trades = new();
+    private readonly QuayBook quay = new();
+    private readonly YardBook yard = new();
     private readonly Gardener gardener = new(plan ?? new ScenePlan { Id = SceneId.Town, Name = "", Bounds = default });
 
     /// <summary>Tells whether it knows how something is built.</summary>
@@ -129,7 +133,7 @@ internal sealed class StreetBook(ScenePlan? plan = null)
                 break;
 
             default:
-                if (!rooms.Build(site, fixture, random))
+                if (!rooms.Build(site, fixture, random) && !homes.Build(site, fixture, random) && !trades.Build(site, fixture, random) && !quay.Build(site, fixture, random) && !yard.Build(site, fixture, random))
                 {
                     Block(site, fixture);
                 }

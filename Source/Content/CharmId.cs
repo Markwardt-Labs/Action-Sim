@@ -9,7 +9,7 @@ internal enum CharmId
     /// <summary>A baker's button: more health.</summary>
     BakersButton,
 
-    /// <summary>A knot of net twine: a longer block.</summary>
+    /// <summary>A knot of net twine: a block that holds more.</summary>
     TwineKnot,
 
     /// <summary>A cork float: more from food.</summary>

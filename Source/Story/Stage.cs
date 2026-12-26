@@ -252,7 +252,7 @@ internal sealed class Stage(World world, StoryDirector story)
 
     /// <summary>Puts somebody somewhere.</summary>
     /// <param name="who">Who.</param>
-    /// <param name="place">Where. They are put on the ground below it.</param>
+    /// <param name="place">Where. They are put on the ground below it, except for who climbs or sits, who is put exactly there.</param>
     /// <param name="yaw">Which way they look.</param>
     /// <param name="habit">What they do.</param>
     /// <param name="talk">What they say when a player turns to them.</param>
@@ -279,7 +279,7 @@ internal sealed class Stage(World world, StoryDirector story)
         somebody.Can = null;
         somebody.Use = use ?? (talk == TalkId.None ? null : player => story.Talks.Begin(talk, player, somebody.Id));
         state.Scene = world.Scene;
-        state.Position = habit is FolkGesture.Climb ? place : world.Ground.Settle(place + new Vector3(0, 0.5f, 0));
+        state.Position = habit is FolkGesture.Climb || habit.IsSeated ? place : world.Ground.Settle(place + new Vector3(0, 0.5f, 0));
         state.Yaw = isNew ? yaw : state.Yaw;
         state.Holds = PropKind.None;
         state.Faint = 0;

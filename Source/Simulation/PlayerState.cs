@@ -93,6 +93,12 @@ internal sealed class PlayerState : IEntityState
     /// <summary>Whom the player stands with, as the number of a <see cref="Side"/>.</summary>
     public int Side { get; set; }
 
+    /// <summary>How much of the guard was worn down when it last changed. It mends from <see cref="GuardFrom"/> on, and one as great as the guard is strong means that it broke.</summary>
+    public int GuardWear { get; set; }
+
+    /// <summary>When the guard began, or begins, to mend.</summary>
+    public int GuardFrom { get; set; }
+
     /// <summary>The velocity.</summary>
     public Vector3 Velocity { get; set; }
 
@@ -180,6 +186,15 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The stretch or the court of the place the player cannot leave, counted from one, or zero.</summary>
     public int Fence { get; set; }
 
+    /// <summary>When a guard was last let go, or zero.</summary>
+    public int LoweredTick { get; set; }
+
+    /// <summary>The tick from which the hero can step aside again.</summary>
+    public int StepFrom { get; set; }
+
+    /// <summary>When a blow was last given or taken, or zero.</summary>
+    public int FoughtTick { get; set; }
+
     /// <summary>The first charm carried.</summary>
     public CharmId FirstCharm => (CharmId)(Charms & 0xFF);
 
@@ -198,6 +213,9 @@ internal sealed class PlayerState : IEntityState
     /// <summary>Whether an enemy has taken control from the player.</summary>
     public bool IsReeling => Action is PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down or PlayerAction.Fallen;
 
+    /// <summary>Whether a guard is raised, which it no longer is while it is being lowered.</summary>
+    public bool IsGuarding => Action == PlayerAction.Guard && Param != (int)GuardStance.Lowered;
+
     /// <summary>Whether the magic gauge is recharging.</summary>
     public bool IsCharging => MagicChargeEnd != 0;
 
@@ -212,9 +230,10 @@ internal sealed class PlayerState : IEntityState
         Action = (PlayerAction)stream.Whole((int)Action);
         Param = stream.Whole(Param);
         ActionStart = stream.Whole(ActionStart);
-        Grounded = stream.Truth(Grounded);
-        Gliding = stream.Truth(Gliding);
-        DoubleJumped = stream.Truth(DoubleJumped);
+        int leap = stream.Whole((Grounded ? 1 : 0) | (Gliding ? 2 : 0) | (DoubleJumped ? 4 : 0));
+        Grounded = (leap & 1) != 0;
+        Gliding = (leap & 2) != 0;
+        DoubleJumped = (leap & 4) != 0;
         Health = stream.Whole(Health);
         Magic = stream.Whole(Magic);
         MagicChargeEnd = stream.Whole(MagicChargeEnd);
@@ -236,21 +255,25 @@ internal sealed class PlayerState : IEntityState
         Riding = stream.Whole(Riding);
         Dress = (Dress)stream.Whole((int)Dress);
         Side = stream.Whole(Side);
+        GuardWear = stream.Whole(GuardWear);
+        GuardFrom = stream.Whole(GuardFrom);
         stream.MarkPrivate();
         Velocity = stream.Vector(Velocity, 64);
         ActionEnd = stream.Whole(ActionEnd);
         ComboStep = stream.Whole(ComboStep);
         ComboUntil = stream.Whole(ComboUntil);
         Held = (InputButtons)stream.Whole((int)Held);
-        Buffered = (BufferedKind)stream.Whole((int)Buffered);
-        BufferedCommand = (CommandCode)stream.Whole((int)BufferedCommand);
+        int buffered = stream.Whole((int)Buffered | ((int)BufferedCommand << 8));
+        Buffered = (BufferedKind)(buffered & 0xFF);
+        BufferedCommand = (CommandCode)(buffered >> 8);
         BufferedTick = stream.Whole(BufferedTick);
         Target = stream.Whole(Target);
         SafeUntil = stream.Whole(SafeUntil);
         Reaction = (ReactionKind)stream.Whole((int)Reaction);
         ReactionTarget = stream.Whole(ReactionTarget);
-        AirJumps = stream.Whole(AirJumps);
-        AirSlides = stream.Whole(AirSlides);
+        int spent = stream.Whole(AirJumps | (AirSlides << 8));
+        AirJumps = spent & 0xFF;
+        AirSlides = spent >> 8;
         GuardedTick = stream.Whole(GuardedTick);
         Tonics = stream.Whole(Tonics);
         Ethers = stream.Whole(Ethers);
@@ -266,6 +289,9 @@ internal sealed class PlayerState : IEntityState
         Energy = stream.Whole(Energy);
         Skill = (SkillId)stream.Whole((int)Skill);
         Fence = stream.Whole(Fence);
+        LoweredTick = stream.Whole(LoweredTick);
+        FoughtTick = stream.Whole(FoughtTick);
+        StepFrom = stream.Whole(StepFrom);
     }
 
     /// <summary>Tells whether the hero carries a charm.</summary>
@@ -273,6 +299,28 @@ internal sealed class PlayerState : IEntityState
     /// <returns>Whether it is one of the two.</returns>
     public bool Wears(CharmId charm)
         => charm != CharmId.None && (FirstCharm == charm || SecondCharm == charm);
+
+    /// <summary>Reckons how much of the guard is worn down, since it mends by itself.</summary>
+    /// <param name="tick">The tick to reckon for.</param>
+    /// <returns>What is missing of its strength.</returns>
+    public int WearAt(int tick)
+        => Math.Max(GuardWear - (Math.Max(tick - GuardFrom, 0) / (Action == PlayerAction.Guard ? Tuning.GuardHeldMendTicks : Tuning.GuardMendTicks)), 0);
+
+    /// <summary>Tells whether the guard broke and has not mended far enough to be raised.</summary>
+    /// <param name="strength">How much the guard takes when it is whole.</param>
+    /// <param name="tick">The tick to reckon for.</param>
+    /// <returns>Whether it is broken.</returns>
+    public bool IsGuardBroken(int strength, int tick)
+        => GuardWear >= strength && WearAt(tick) * 100 > strength * (100 - Tuning.GuardReadyShare);
+
+    /// <summary>Notes how far the guard is worn, which has to be done whenever it goes on mending at another pace.</summary>
+    /// <param name="wear">How much is missing of its strength.</param>
+    /// <param name="tick">From when on it mends.</param>
+    public void WearGuard(int wear, int tick)
+    {
+        GuardWear = wear;
+        GuardFrom = wear > 0 ? Math.Max(GuardFrom, tick) : GuardFrom;
+    }
 
     /// <summary>Copies the player.</summary>
     /// <returns>A copy that shares nothing with this one.</returns>

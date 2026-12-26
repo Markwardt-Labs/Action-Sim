@@ -19,6 +19,9 @@ internal enum InputButtons
     /// <summary>The reaction command on offer.</summary>
     Reaction = 8,
 
+    /// <summary>Sprint while moving. Together with <see cref="Guard"/> it is one button for both: it sprints outside of a fight and guards or dodges in one.</summary>
+    Sprint = 16,
+
     /// <summary>Every button.</summary>
-    All = Attack | Jump | Guard | Reaction
+    All = Attack | Jump | Guard | Reaction | Sprint
 }

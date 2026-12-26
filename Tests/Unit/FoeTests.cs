@@ -102,7 +102,7 @@ internal sealed class FoeTests(Node testScene) : TestClass(testScene)
         test.Place(player, new Vector3(0, 0, -15));
         test.Tap(player, InputButtons.Guard);
         HitDefinition shove = friend.Definition.Attacks[0].Hits[0];
-        test.World.Combat.StrikePlayer(player, shove, shove.Power, friend.Id, front, front).ShouldBe(StrikeOutcome.Guarded);
+        test.World.Combat.StrikePlayer(player, shove, shove.Power, friend.Id, front, front).ShouldBe(StrikeOutcome.Parried);
 
         for (int blow = 0; blow < 30; blow++)
         {

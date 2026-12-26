@@ -18,6 +18,9 @@ internal enum PaintKind
     /// <summary>Grass near the eye.</summary>
     Grass,
 
+    /// <summary>Pictures of trees and shrubs far away.</summary>
+    Crowns,
+
     /// <summary>Still water.</summary>
     Mere,
 

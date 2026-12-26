@@ -250,7 +250,7 @@ internal sealed partial class GameScreen : Node
             World.Watched = Controls.Target;
             ScoreLine? watched = World.Scores.FirstOrDefault(line => line.Id == World.Watched);
             int rival = watched?.State.Target ?? 0;
-            Camera.Follow(World.Focus, watched?.State.Yaw ?? 0, rival != 0 ? World.CenterOf(rival) : null, step);
+            Camera.Follow(World.Focus, watched?.State.Yaw ?? 0, rival != 0 ? World.CenterOf(rival) : null, true, 0, step);
             return;
         }
 
@@ -269,7 +269,10 @@ internal sealed partial class GameScreen : Node
         }
 
         int aimed = pilot is null ? Controls.Target : self.Target;
-        Camera.Follow(World.SelfPosition, self.Yaw, aimed != 0 ? World.CenterOf(aimed) : null, step);
+
+        // A punt is too long to be seen from as near as a hero on foot.
+        bool isWide = self.Riding != 0 || Client.Prediction is { IsFighting: true };
+        Camera.Follow(World.SelfPosition, self.Yaw, aimed != 0 ? World.CenterOf(aimed) : null, isWide, self.Action == PlayerAction.Idle ? Heading.Flat(self.Velocity).Length() : 0, step);
     }
 
     // Shows the arena the battle is fought in, and the page of the lobby for as long as there is a lobby.

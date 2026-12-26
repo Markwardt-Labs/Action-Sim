@@ -78,6 +78,9 @@ internal static class FolkGestureExtensions
 {
     extension(FolkGesture gesture)
     {
+        /// <summary>Whether they sit, which puts them where their seat is rather than on whatever is highest there.</summary>
+        public bool IsSeated => gesture is FolkGesture.Sit or FolkGesture.SitTalk;
+
         /// <summary>Whether they stay as they are while they speak, because they sit, lie or have their hands full.</summary>
         public bool IsSettled => gesture is FolkGesture.Sit or FolkGesture.SitTalk or FolkGesture.Lie or FolkGesture.Climb or FolkGesture.Tar or FolkGesture.Mend;
     }

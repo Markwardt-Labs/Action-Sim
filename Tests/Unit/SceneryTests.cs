@@ -36,11 +36,11 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         OS.RemoveLogger(watch);
     }
 
-    /// <summary>The town is built without an error, and is no more than a small graphics card can draw.</summary>
+    /// <summary>The town is built without an error, and is no more than a small graphics card can draw. Every version of a plant counts here, and all the grass that is only there near the eye, of which a picture shows less than a third, and what makes the 53 homes differ.</summary>
     /// <returns>A task that completes with the test.</returns>
     [Test]
     public async Task TownIsBuilt()
-        => (await Built(SceneId.Town)).Triangles.ShouldBeInRange(500_000, 2_200_000);
+        => (await Built(SceneId.Town)).Triangles.ShouldBeInRange(1_500_000, 6_000_000);
 
     /// <summary>The places that have gone wrong and the train are built without an error.</summary>
     /// <returns>A task that completes with the test.</returns>
@@ -211,7 +211,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
     private async Task<Dictionary<Vector2I, List<(Vector3 A, Vector3 B, Vector3 C)>>> Surfaces(SceneId scene)
     {
         ScenePlan plan = places.Plan(scene)!;
-        SceneBuilder builder = new(plan, backstage.Kit.Places.Extents, [.. plan.Fixtures.Where(fixture => !others.Contains(fixture.Kind))]);
+        SceneBuilder builder = new(plan, backstage.Kit.Places, [.. plan.Fixtures.Where(fixture => !others.Contains(fixture.Kind))]);
         Dictionary<Vector2I, List<(Vector3 A, Vector3 B, Vector3 C)>> faces = [];
         builder.Start();
 
@@ -292,7 +292,24 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        foreach (Building house in plan.Buildings.Where(house => !house.IsDistant))
+        // Roofs of more slopes than two, those of wings and porches included. The lowest part of a slope is trimmed, and thatch is as thick as a hand.
+        foreach (Building house in plan.Buildings.Where(house => house.Home is not null))
+        {
+            foreach (Solid roof in house.Solids().Where(solid => solid.Shape is SolidTop.Slopes or SolidTop.Gable))
+            {
+                foreach ((float x, float z) in new[] { (-0.8f, -0.7f), (-0.35f, 0.4f), (0.5f, -0.3f), (0.8f, 0.8f), (0.12f, 0.85f), (0, 0.05f), (-0.9f, 0.1f) })
+                {
+                    Vector2 at = roof.Middle + roof.Turned(new Vector2(x, z) * roof.Half);
+
+                    if (roof.Covers(roof.Local(at.X, at.Y), -0.1f))
+                    {
+                        Check($"{roof.Shape} of {house.Home!.Name}", new Vector3(at.X, roof.TopAt(roof.Local(at.X, at.Y)), at.Y), 0.15f);
+                    }
+                }
+            }
+        }
+
+        foreach (Building house in plan.Buildings.Where(house => !house.IsDistant && house.Home is null))
         {
             foreach (Solid roof in house.Solids().Where(solid => solid.Shape == SolidTop.Gable))
             {

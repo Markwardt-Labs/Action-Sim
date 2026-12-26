@@ -73,17 +73,18 @@ internal sealed class StoryWords
         [HintId.Hold] = ("Holding back", "Keep {attack} pressed to hold the blow back. Let go once it is built up."),
         [HintId.Jump] = ("Climbing", "{jump} jumps, and onto anything lower than your head. There is a stack of crates by the bakery."),
         [HintId.Lock] = ("Keeping sight", "{lock} keeps one of them in sight. {lock} again lets go."),
-        [HintId.Guard] = ("Blocking", "Stand still and press {guard} just before a blow lands to block it."),
-        [HintId.Step] = ("Stepping aside", "Move and press {guard} to step out of the way of a blow."),
+        [HintId.Guard] = ("Blocking", "Stand still and hold {guard} to block. It takes blows until it breaks, and one raised just before a blow lands throws it back."),
+        [HintId.Step] = ("Stepping aside", "Move and press {guard} in a fight to step out of the way of a blow."),
         [HintId.Eat] = ("Eating", "Choose Items with {menu} and {attack}, or press {bread} for bread and {jam} for jam. You stand still while you eat."),
         [HintId.Gear] = ("What you carry", "Press {pack} to open your pack and change tools, charms and clothes whenever nothing is after you."),
         [HintId.Raise] = ("Helping up", "Stay beside a fallen friend for a moment to help them up."),
-        [HintId.Roll] = ("Roll", "Move and press {guard} to roll. Nothing touches you while you do."),
-        [HintId.Riposte] = ("Riposte", "Block a blow with {guard}, then press {attack} at once to answer it."),
+        [HintId.Roll] = ("Roll", "Move and press {guard} in a fight to roll. Nothing touches you while you do."),
+        [HintId.Riposte] = ("Riposte", "Hold {guard} to block a blow, then press {attack} at once to answer it."),
         [HintId.SpringUp] = ("Spring up", "When you are knocked over, press {attack} to come up swinging."),
         [HintId.Knife] = ("The reed knife", "Quick cuts, one after another. Keep pressing {attack}."),
         [HintId.Pole] = ("The punt pole", "It reaches far. {attack} three times, or {attack} at a distance, lunges."),
-        [HintId.Mallet] = ("The boat mallet", "Slow and heavy. Keep {attack} pressed until it shakes, then let go.")
+        [HintId.Mallet] = ("The boat mallet", "Slow and heavy. Keep {attack} pressed until it shakes, then let go."),
+        [HintId.Sprint] = ("Sprinting", "Hold {sprint} while you walk to sprint, whenever nobody is out to fight you.")
     };
 
     private readonly Dictionary<BarkId, string> barks = new()

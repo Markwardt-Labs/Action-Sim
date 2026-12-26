@@ -22,12 +22,18 @@ internal sealed partial class CameraRig : Node3D
     private readonly Random random = new(11);
     private readonly float restFov = 54;
     private readonly float distance = 6.3f;
+    private readonly float closeDistance = 4.6f;
+    private readonly float closeHead = 1.28f;
+    private readonly float shoulder = 0.52f;
+    private readonly float berth = 0.4f;
+    private readonly float wideSeconds = 1;
+    private readonly float sprintFov = 6;
     private readonly float lowest = -0.3f;
     private readonly float highest = 1.2f;
     private readonly float head = 1.35f;
     private readonly float body = 0.24f;
     private readonly float talkFov = 40;
-    private readonly float nearest = 0.3f;
+    private readonly float nearest = 1.9f;
     private readonly float lift = 0.7f;
     private readonly float indoors = 2.6f;
     private readonly float arm = 1.9f;
@@ -38,7 +44,10 @@ internal sealed partial class CameraRig : Node3D
     private Vector3 pivot;
     private float elevation = 0.3f;
     private float trauma;
-    private float reach = 6.3f;
+    private float reach = 4.6f;
+    private float wide;
+    private float aside;
+    private float rush;
     private float room = 1;
     private float talk;
     private int seat;
@@ -88,15 +97,20 @@ internal sealed partial class CameraRig : Node3D
     /// <param name="feet">Where the player stands.</param>
     /// <param name="yaw">Where the player faces.</param>
     /// <param name="target">The middle of what is locked on to, or null.</param>
+    /// <param name="isWide">Whether it stands back to show more of what is around the player, as in a fight, instead of close behind the right shoulder.</param>
+    /// <param name="pace">How fast the player runs, in meters per second.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    public void Follow(Vector3 feet, float yaw, Vector3? target, float delta)
+    public void Follow(Vector3 feet, float yaw, Vector3? target, bool isWide, float pace, float delta)
     {
         if (!isPlaced || feet.DistanceTo(pivot) > 14)
         {
             Place(feet, isPlaced ? heading : yaw);
         }
 
-        Vector3 goal = feet + new Vector3(0, head, 0);
+        wide = Mathf.MoveToward(wide, isWide || target is not null ? 1 : 0, delta / wideSeconds);
+        float back = wide * wide * (3 - (2 * wide));
+        rush += (Math.Clamp((pace - (Tuning.RunSpeed * 1.1f)) / (Tuning.RunSpeed * (Tuning.SprintPace - 1.1f)), 0, 1) - rush) * (1 - MathF.Exp(-5 * delta));
+        Vector3 goal = feet + new Vector3(0, Mathf.Lerp(closeHead, head, back), 0);
         float near = 1 - MathF.Exp(-16 * delta);
         float slow = 1 - MathF.Exp(-7 * delta);
         pivot = new Vector3(Mathf.Lerp(pivot.X, goal.X, near), Mathf.Lerp(pivot.Y, goal.Y, slow), Mathf.Lerp(pivot.Z, goal.Z, near));
@@ -104,7 +118,7 @@ internal sealed partial class CameraRig : Node3D
         float tilt = Input.GetActionStrength(keys.LookDown) - Input.GetActionStrength(keys.LookUp);
         heading = Heading.Wrap(heading - (turn * 2.9f * settings.Sensitivity * delta));
         elevation += tilt * 1.9f * settings.Sensitivity * delta * (settings.InvertsLook ? -1 : 1);
-        float wanted = Room is null ? distance : indoors;
+        float wanted = Room is null ? Mathf.Lerp(closeDistance, distance, back) : indoors;
         Vector3 focus = pivot + new Vector3(0, 0.2f, 0);
 
         if (target is { } locked)
@@ -128,8 +142,10 @@ internal sealed partial class CameraRig : Node3D
         trauma = MathF.Max(0, trauma - (delta * 1.7f));
         float shake = trauma * trauma * 0.42f;
         Vector3 jolt = new Vector3(Noise(), Noise(), Noise()) * shake;
-        Vector3 back = (-Heading.Forward(heading) * MathF.Cos(elevation)) + new Vector3(0, MathF.Sin(elevation), 0);
-        Vector3 place = pivot + (back * reach);
+        Vector3 off = (-Heading.Forward(heading) * MathF.Cos(elevation)) + new Vector3(0, MathF.Sin(elevation), 0);
+        Vector3 beside = Beside(Room is null ? shoulder * (1 - back) : 0, delta);
+        Vector3 place = pivot + beside + (off * reach);
+        focus += beside;
         Yaw = heading;
 
         if (Room is { } walls)
@@ -144,18 +160,18 @@ internal sealed partial class CameraRig : Node3D
         else
         {
             // It comes in at once when something is in the way, and goes back out without haste.
-            float free = Ground.Sight(pivot, place, body);
+            float free = Ground.Sight(pivot + beside, place, body);
             room = free < room ? free : MathF.Min(free, room + (1.6f * delta));
 
             // It never comes so near that the player hides everything else: from there on it looks through what is in the way, and down from a little higher.
-            place = pivot.Lerp(place, MathF.Max(room, nearest)) + new Vector3(0, (1 - room) * lift, 0);
+            place = (pivot + beside).Lerp(place, MathF.Max(room, MathF.Min(nearest / reach, 1))) + new Vector3(0, (1 - room) * lift, 0);
         }
 
         talk = MathF.Max(0, talk - (delta * 2.6f));
         float share = talk * talk * (3 - (2 * talk));
         Vector3 eye = place.Lerp(talkEye, share) + jolt;
         Lens.LookAtFromPosition(eye, focus.Lerp(talkLook, share) + (jolt * 0.5f), Vector3.Up);
-        Lens.Fov = Mathf.Lerp(restFov + (shake * 9), talkFov, share);
+        Lens.Fov = Mathf.Lerp(restFov + (shake * 9) + (rush * sprintFov), talkFov, share);
         Vector3 seen = pivot.Lerp(talkLook, share);
         Focus = new Vector4(seen.X, seen.Y, seen.Z, Mathf.Lerp(0.8f, 1.2f, share));
     }
@@ -219,6 +235,16 @@ internal sealed partial class CameraRig : Node3D
             heading = Heading.Wrap(heading - (moved.X * 0.0027f * settings.Sensitivity));
             elevation = Math.Clamp(elevation + (moved.Y * 0.0022f * settings.Sensitivity * (settings.InvertsLook ? -1 : 1)), lowest, highest);
         }
+    }
+
+    // How far aside of the player it looks past them. It gives way before it meets a wall on that side, and comes back without haste.
+    private Vector3 Beside(float wanted, float delta)
+    {
+        Vector3 right = Heading.Right(heading);
+        float far = shoulder + berth;
+        float free = (wanted > 0 || aside > 0) && Ground is not null ? far * Ground.Sight(pivot, pivot + (right * far), body) : far;
+        aside = MathF.Min(Mathf.MoveToward(aside, MathF.Min(wanted, MathF.Max(free - berth, 0)), delta * (free < far ? 3 : 0.8f)), free);
+        return right * aside;
     }
 
     // Between walls it comes nearer, and where that would be too near it moves off along the longer way of the room, to the end it is nearer to already. What the player steers by is then where it truly looks.

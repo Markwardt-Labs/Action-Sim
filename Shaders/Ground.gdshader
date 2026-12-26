@@ -3,6 +3,7 @@ render_mode cull_back, ambient_light_disabled, world_vertex_coords;
 
 #include "res://Shaders/Painted.gdshaderinc"
 #include "res://Shaders/Place.gdshaderinc"
+#include "res://Shaders/Meadow.gdshaderinc"
 
 // The ground of a place. What it is covered with comes from two maps, or from the corners of a piece that has none: how much of it is cobbled, trodden or wet and how much shade lies on it, and where leaves have fallen, how dry the grass is and where rock shows.
 uniform sampler2DArray pictures : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -42,28 +43,33 @@ void fragment() {
 	vec2 at = world.xz;
 	vec2 spot = (at - area.xy) / area.zw;
 	vec4 covered = mix(own_cover, texture(cover, spot), mapped);
-	vec4 grown = mix(vec4(own_growth, 0.0, 0.0), texture(growth, spot), mapped);
+	vec4 grown = mix(vec4(own_growth, 0.0, covered.b), texture(growth, spot), mapped);
 	float broad = texture(noise, at * 0.021).r * 2.0 - 1.0;
 	float middle = texture(noise, at * 0.083 + 0.4).r * 2.0 - 1.0;
 	float small = texture(noise, at * 0.31 + 0.7).r * 2.0 - 1.0;
 	float steep = 1.0 - normalize(way).y;
 
-	// Two sizes of the same picture hide that it repeats.
+	// Two sizes of the same picture hide that it repeats, and its blades say where one color of the meadow ends and the next begins.
 	vec4 grass = mix(picture(12.0, at / 4.2), picture(12.0, at.yx / 9.7 + 0.31), 0.35 + 0.2 * small);
-	vec3 meadow = mix(vec3(0.44, 0.53, 0.28), vec3(0.66, 0.6, 0.33), smoothstep(-0.45, 0.6, broad + middle * 0.5 + grown.g * 1.3 - 0.35));
-	meadow = mix(meadow, vec3(0.33, 0.47, 0.29), smoothstep(0.2, 0.8, -broad + small * 0.4) * 0.6);
+	vec4 tufts = picture(12.0, at.yx / 1.9 + 0.17);
+	float blades = clamp(0.5 + (grass.a - 0.5) * 1.6 + (texture(noise, at * vec2(0.9, 0.35) + 0.2).r - 0.5) * 0.7, 0.0, 1.0);
+	vec3 green = meadow(at, grown.g, blades);
 	vec4 sand = picture(15.0, at / 5.0);
 	vec4 mud = picture(16.0, at / 4.0);
 	vec4 earth = picture(13.0, at / 3.4);
 	vec4 stones = picture(11.0, at / 2.3);
 	vec4 litter = picture(14.0, at / 2.4);
-	vec3 color = mix(meadow * grass.rgb, mix(vec3(0.74, 0.67, 0.53), vec3(0.56, 0.58, 0.47), smoothstep(-0.1, 0.55, broad + middle * 0.6)) * sand.rgb, bed);
-	float light = mix((grass.a - 0.5) * 2.0, (sand.a - 0.5) * 2.0, bed) + 0.2 * broad + 0.16 * middle;
+	vec3 color = mix(green * mix(vec3(0.5), grass.rgb, 0.8), mix(vec3(0.74, 0.67, 0.53), vec3(0.56, 0.58, 0.47), smoothstep(-0.1, 0.55, broad + middle * 0.6)) * sand.rgb, bed);
+	float light = mix((grass.a - 0.5) * 1.6 + (tufts.a - 0.5) * 1.3 + (blades - 0.5) * 0.5 - 0.16, (sand.a - 0.5) * 2.0, bed) + 0.2 * broad + 0.16 * middle;
 
 	float wet = laid(covered.b, mud.a, middle);
-	vec3 shore = mix(vec3(0.74, 0.65, 0.47) * sand.rgb, vec3(0.45, 0.4, 0.36) * mud.rgb, smoothstep(0.62, 0.95, covered.b + small * 0.12));
+	// Up the beach the sand is pale and dry, toward the water dark and damp. Mud is only where a stream has left it.
+	float damp = smoothstep(0.7, 0.93, covered.b + small * 0.07 + middle * 0.04);
+	float muddy = smoothstep(0.35, 0.7, grown.a + small * 0.1);
+	vec3 shore = mix(mix(vec3(0.82, 0.71, 0.5), vec3(0.75, 0.63, 0.43), 0.5 + middle * 0.6), vec3(0.6, 0.49, 0.34), damp) * sand.rgb;
+	shore = mix(shore, vec3(0.45, 0.4, 0.36) * mud.rgb, muddy);
 	color = mix(color, shore, wet);
-	light = mix(light, mix((sand.a - 0.5) * 2.0, (mud.a - 0.5) * 2.0, smoothstep(0.62, 0.95, covered.b)) + 0.14 * middle, wet);
+	light = mix(light, mix((sand.a - 0.5) * (1.5 - damp * 0.5), (mud.a - 0.5) * 2.0, muddy) + 0.14 * middle, wet);
 
 	float trodden = laid(covered.g, earth.a, small);
 	color = mix(color, mix(vec3(0.66, 0.54, 0.4), vec3(0.74, 0.62, 0.46), 0.5 + middle * 0.5) * earth.rgb, trodden);

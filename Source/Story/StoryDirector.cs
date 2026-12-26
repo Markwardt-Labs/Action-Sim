@@ -17,6 +17,7 @@ internal sealed class StoryDirector
         Rescue = new Rescue(world, this);
         focus = new FocusFinder(world, this);
         Stage = new Stage(world, this);
+        Life = new TownLife(world, this);
         acts = [new FirstDayAct(Stage), new SecondDayAct(Stage), new BreachAct(Stage), new HollowAct(Stage), new LeavingAct(Stage)];
         State.Beat = this.journey.Beat;
         State.TrainColor = this.journey.TrainColor;
@@ -56,6 +57,9 @@ internal sealed class StoryDirector
 
     /// <summary>Looks after the heroes.</summary>
     public Rescue Rescue { get; }
+
+    /// <summary>Moves the people who only live in the town.</summary>
+    public TownLife Life { get; }
 
     /// <summary>The errands that are done.</summary>
     public Errands Errands { get; private set; }
@@ -101,6 +105,7 @@ internal sealed class StoryDirector
         focus.Step();
         Lose();
         Play();
+        Life.Step();
 
         foreach (Folk somebody in folk)
         {
@@ -285,9 +290,9 @@ internal sealed class StoryDirector
     /// <summary>Tells how somebody of the story stands in the way.</summary>
     /// <param name="id">The entity.</param>
     /// <param name="state">Who.</param>
-    /// <returns>The body, which nobody can strike.</returns>
+    /// <returns>The body, which nobody can strike and which is not in the way once nothing is left to be seen of it.</returns>
     public static BodyInfo BodyOf(int id, FolkState state)
-        => new(id, BodyKind.Folk, state.Position, 0.32f, 1.6f, false, state.Gesture is not (FolkGesture.Lie or FolkGesture.Climb), default, state.Position.Y);
+        => new(id, BodyKind.Folk, state.Position, 0.32f, 1.6f, false, state.Faint < 100 && state.Gesture is not (FolkGesture.Lie or FolkGesture.Climb), default, state.Position.Y);
 
     /// <summary>Adds everything of the story to what the network carries.</summary>
     /// <param name="entities">The entities of the frame.</param>
@@ -344,6 +349,11 @@ internal sealed class StoryDirector
     public void Remove(Townsfolk who)
         => folk.RemoveAll(somebody => somebody.State.Who == who);
 
+    /// <summary>Takes somebody off the stage.</summary>
+    /// <param name="somebody">Who.</param>
+    public void Remove(Folk somebody)
+        => folk.Remove(somebody);
+
     /// <summary>Has people leave the stage once they are where they are going.</summary>
     /// <param name="tick">When they leave it at the latest.</param>
     /// <param name="who">Who.</param>
@@ -355,10 +365,10 @@ internal sealed class StoryDirector
         }
     }
 
-    /// <summary>Marks everybody and everything as left over from before, until they are used again.</summary>
+    /// <summary>Marks everybody and everything as left over from before, until they are used again. Whoever only lives in the town belongs to no scene.</summary>
     public void Age()
     {
-        foreach (Folk somebody in folk)
+        foreach (Folk somebody in folk.Where(somebody => !somebody.IsPasserby))
         {
             somebody.IsStale = true;
         }

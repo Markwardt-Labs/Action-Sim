@@ -16,6 +16,15 @@ internal sealed record Deck(Vector3 From, Vector3 To, float Width, DeckKind Kind
     /// <summary>Whether it has a rail on its right side, seen from its near end.</summary>
     public bool HasRightRail { get; init; }
 
+    /// <summary>Whether a low kerb of stone runs along both of its sides.</summary>
+    public bool HasKerb { get; init; }
+
+    /// <summary>How wide such a kerb is.</summary>
+    public float Kerb => 0.26f;
+
+    /// <summary>How high it stands above the deck.</summary>
+    public float KerbHeight => 0.13f;
+
     /// <summary>Whether it is only seen.</summary>
     public bool IsDistant { get; init; }
 
@@ -50,7 +59,7 @@ internal sealed record Deck(Vector3 From, Vector3 To, float Width, DeckKind Kind
         // A ramp rises along its own X, which points along the yaw less a quarter turn.
         float yaw = MathF.Atan2(-way.Z, way.X);
         float rise = high.Y - low.Y;
-        Surface surface = Kind is DeckKind.Boards or DeckKind.Loose or DeckKind.Trestle ? Surface.Wood : Kind == DeckKind.Torn ? Surface.Grass : Surface.Stone;
+        Surface surface = Kind is DeckKind.Boards or DeckKind.Flight or DeckKind.Loose or DeckKind.Trestle ? Surface.Wood : Kind == DeckKind.Torn ? Surface.Grass : Surface.Stone;
         yield return new Solid
         {
             Middle = new Vector2(middle.X, middle.Z),
@@ -60,8 +69,25 @@ internal sealed record Deck(Vector3 From, Vector3 To, float Width, DeckKind Kind
             Top = low.Y,
             Peak = rise,
             Shape = rise > 0.01f ? SolidTop.Ramp : SolidTop.Flat,
-            Surface = surface
+            Surface = surface,
+            IsRound = Kind == DeckKind.Landing
         };
+
+        foreach (int side in HasKerb ? new[] { -1, 1 } : [])
+        {
+            Vector3 kerb = middle + (Heading.Right(Yaw) * side * (Width + Kerb) * 0.5f);
+            yield return new Solid
+            {
+                Middle = new Vector2(kerb.X, kerb.Z),
+                Half = new Vector2(Length * 0.5f, Kerb * 0.5f),
+                Yaw = yaw,
+                Bottom = low.Y - Depth,
+                Top = low.Y + KerbHeight,
+                Peak = rise,
+                Shape = rise > 0.01f ? SolidTop.Ramp : SolidTop.Flat,
+                Surface = surface
+            };
+        }
 
         foreach ((bool has, int side) in new[] { (HasLeftRail, -1), (HasRightRail, 1) })
         {

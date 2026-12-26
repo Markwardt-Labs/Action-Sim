@@ -76,7 +76,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            foreach (float pace in new[] { 0, 0.5f, 1.5f, 3.4f, 5, 7.2f, 8.6f })
+            foreach (float pace in new[] { 0, 0.5f, 1.5f, 3.4f, 5, 7.2f, 8.6f, 10.8f })
             {
                 Case($"moving at {pace}", 160, _ => new PlayerState(), 0.65f, pace);
             }
@@ -86,10 +86,11 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             Case("glide", 120, _ => new PlayerState { Grounded = false, DoubleJumped = true, JumpTick = -60, Gliding = true }, 0.65f, 9.5f, _ => -1.5f);
             Case("slide", Tuning.SlideTicks, _ => new PlayerState { Action = PlayerAction.Slide, Grounded = false }, 0.65f);
             Case("roll", Tuning.DodgeTicks, _ => new PlayerState { Action = PlayerAction.Dodge }, 0.65f);
-            Case("guard", Tuning.GuardTicks, _ => new PlayerState { Action = PlayerAction.Guard });
+            Case("guard", 90, _ => new PlayerState { Action = PlayerAction.Guard });
             Case("item", Tuning.ItemTicks, _ => new PlayerState { Action = PlayerAction.Item });
             Case("change of form", Tuning.TransformTicks, _ => new PlayerState { Action = PlayerAction.Transform });
             Case("struck", 30, tick => new PlayerState { Action = tick < 0 ? PlayerAction.Idle : PlayerAction.Flinch }, 0.6f, first: -20);
+            Case("broken guard", Tuning.GuardBreakStun, tick => new PlayerState { Action = tick < 0 ? PlayerAction.Guard : PlayerAction.Flinch, Param = tick < 0 ? 0 : 1 }, 0.6f, first: -20);
             Case("struck again", 30, tick => new PlayerState { Action = tick < 0 ? PlayerAction.Idle : PlayerAction.Flinch, ActionStart = -1 }, 0.6f, first: -20);
             Case("tumble", 40, _ => new PlayerState { Action = PlayerAction.Tumble, Grounded = false });
             Case("down", Tuning.DownTicks, _ => new PlayerState { Action = PlayerAction.Down });
@@ -128,7 +129,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 Vector3[] guard = [.. sword.Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array().Where(corner => corner.Y is > 0.05f and < 0.3f)];
                 guard.Length.ShouldBeGreaterThan(200);
 
-                foreach (float pace in new[] { 0, 3.4f, 7.2f })
+                foreach (float pace in new[] { 0, 3.4f, 7.2f, 10.8f })
                 {
                     HeroAnimator animator = new(clips, arts, content);
                     float deepest = float.MinValue;
@@ -248,6 +249,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 ("standing", PlayerAction.Idle, 0, 0, 240),
                 ("struck", PlayerAction.Flinch, 0, 0, 30),
                 ("struck again", PlayerAction.Flinch, 0, 1, 30),
+                ("broken guard", PlayerAction.Flinch, 1, 0, Tuning.GuardBreakStun),
                 ("felled", PlayerAction.Fallen, 0, 0, 60),
                 ("item", PlayerAction.Item, 0, 0, Tuning.ItemTicks),
                 .. content.Spells.All.Where(spell => spell.Id != SpellId.Mirror).Select(spell => (spell.Name, PlayerAction.Cast, (int)spell.Id, 0, spell.Duration))
@@ -257,7 +259,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             {
                 HeroAnimator animator = new(clips, arts, content);
                 float width = Widest($"{form}, body {body}: {name}", puppet, [gear.Blade, gear.OffBlade], gear.BladeLength, start, ticks, 2, tick => Pose(puppet, animator, tick < start || tick >= start + ticks ? new PlayerState { ActionStart = tick < start ? -20 : start + ticks } : new PlayerState { Action = action, Param = param, ActionStart = start }, form, tick));
-                (action == PlayerAction.Flinch && width < 0.6f).ShouldBeFalse($"{form}, body {body}: {name}");
+                (action == PlayerAction.Flinch && width < (param == 1 ? 0.45f : 0.6f)).ShouldBeFalse($"{form}, body {body}: {name}");
             }
         }
 
@@ -307,7 +309,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         {
             (Puppet puppet, PuppetGear gear) = Hero(form, body);
 
-            foreach (float pace in new[] { 1.5f, 3.4f, 5, 7.2f, 8.6f })
+            foreach (float pace in new[] { 1.5f, 3.4f, 5, 7.2f, 8.6f, 10.8f })
             {
                 HeroAnimator animator = new(clips, arts, content);
                 List<(float Hand, float Foot)> right = [];
@@ -479,7 +481,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                     }
                 }
 
-                foreach (float pace in new[] { 0, 0.5f, 1.5f, 3.4f, 5, 7.2f, 8.6f })
+                foreach (float pace in new[] { 0, 0.5f, 1.5f, 3.4f, 5, 7.2f, 8.6f, 10.8f })
                 {
                     Case($"moving at {pace}", pace > 0 ? 160 : 320, _ => new PlayerState(), pace: pace);
                 }
@@ -491,10 +493,11 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
 
                 Case("jump", 60, _ => new PlayerState { Grounded = false }, pace: 3, rise: tick => 11 - (tick * 0.5f));
                 Case("roll", Tuning.DodgeTicks, _ => new PlayerState { Action = PlayerAction.Dodge, Param = 1 }, 0.15f);
-                Case("guard", weapon.GuardTicks, _ => new PlayerState { Action = PlayerAction.Guard }, isJoined: true);
+                Case("guard", 90, _ => new PlayerState { Action = PlayerAction.Guard }, isJoined: true);
                 Case("talk", 60, _ => new PlayerState { Action = PlayerAction.Talk });
                 Case("bread", Tuning.ItemTicks, _ => new PlayerState { Action = PlayerAction.Item });
                 Case("struck", 30, _ => new PlayerState { Action = PlayerAction.Flinch });
+                Case("broken guard", Tuning.GuardBreakStun, _ => new PlayerState { Action = PlayerAction.Flinch, Param = 1 });
                 Case("tumble", 40, _ => new PlayerState { Action = PlayerAction.Tumble, Grounded = false }, 0.1f);
 
                 if (weapon.ChargeTicks > 0)
@@ -572,7 +575,8 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                     Follow($"{move.Name} at {pace}", pace, 0, idle, (PlayerAction.Move, (int)move.Id, move.Duration), idle);
                 }
 
-                Follow($"guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, weapon.GuardTicks), idle);
+                Follow($"guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, 90), (PlayerAction.Guard, (int)GuardStance.Lowered, Tuning.GuardLowerTicks), idle);
+                Follow($"broken guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, 40), (PlayerAction.Flinch, 1, Tuning.GuardBreakStun), idle);
                 Follow($"bread at {pace}", pace, 0, idle, (PlayerAction.Item, 0, Tuning.ItemTicks), idle);
                 Follow($"struck at {pace}", pace, 0, idle, (PlayerAction.Flinch, 0, 24), idle);
                 Follow($"roll at {pace}", pace, 0, idle, (PlayerAction.Dodge, 1, Tuning.DodgeTicks), idle);
@@ -659,12 +663,13 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         (PlayerAction Action, int Param, int Ticks) idle = (PlayerAction.Idle, 0, 30);
         (string Name, PlayerAction Action, int Param, int Ticks)[] deeds =
         [
-            ("guard", PlayerAction.Guard, 0, Tuning.GuardTicks),
+            ("guard", PlayerAction.Guard, 0, 90),
             ("roll", PlayerAction.Dodge, 0, Tuning.DodgeTicks),
             ("slide", PlayerAction.Slide, 0, Tuning.SlideTicks),
             ("item", PlayerAction.Item, 0, Tuning.ItemTicks),
             ("change of form", PlayerAction.Transform, 0, Tuning.TransformTicks),
             ("struck", PlayerAction.Flinch, 0, 24),
+            ("broken guard", PlayerAction.Flinch, 1, Tuning.GuardBreakStun),
             ("tumble", PlayerAction.Tumble, 0, 40),
             ("down", PlayerAction.Down, 0, Tuning.DownTicks),
             ("felled", PlayerAction.Fallen, 0, 60),

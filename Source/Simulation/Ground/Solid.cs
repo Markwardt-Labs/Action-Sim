@@ -33,6 +33,9 @@ internal sealed record Solid
     /// <summary>The shape of its upper side.</summary>
     public SolidTop Shape { get; init; }
 
+    /// <summary>The slopes of a roof that has more than two: for each how much it rises along X, its height over the middle, and how much it rises along Z.</summary>
+    public IReadOnlyList<Vector3> Slopes { get; init; } = [];
+
     /// <summary>Whether it is round.</summary>
     public bool IsRound { get; init; }
 
@@ -73,7 +76,7 @@ internal sealed record Solid
     /// <param name="margin">How far outside still counts.</param>
     /// <returns>Whether it does.</returns>
     public bool Covers(Vector2 local, float margin = 0)
-        => IsRound ? local.LengthSquared() <= (Half.X + margin) * (Half.X + margin) : MathF.Abs(local.X) <= Half.X + margin && MathF.Abs(local.Y) <= Half.Y + margin;
+        => IsRound ? local.LengthSquared() <= (Half.X + margin) * (Half.X + margin) : MathF.Abs(local.X) <= Half.X + margin && MathF.Abs(local.Y) <= Half.Y + margin && (Shape != SolidTop.Slopes || Lowest(local) > -0.001f - (margin * 2));
 
     /// <summary>Gets the height of the upper side at a place, or at the nearest place that has one.</summary>
     /// <param name="local">The place in the solid's own X and Z.</param>
@@ -83,6 +86,20 @@ internal sealed record Solid
         {
             SolidTop.Ramp => Top + (Peak * Math.Clamp((local.X / (Half.X * 2)) + 0.5f, 0, 1)),
             SolidTop.Gable => Top + (Peak * (1 - Math.Clamp(MathF.Abs(local.Y) / Half.Y, 0, 1))),
+            SolidTop.Slopes => Top + Math.Clamp(Lowest(local), 0, Peak),
             _ => Top
         };
+
+    private float Lowest(Vector2 local)
+    {
+        float lowest = float.PositiveInfinity;
+
+        for (int index = 0; index < Slopes.Count; index++)
+        {
+            Vector3 slope = Slopes[index];
+            lowest = MathF.Min(lowest, (slope.X * local.X) + slope.Y + (slope.Z * local.Y));
+        }
+
+        return lowest;
+    }
 }

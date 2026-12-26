@@ -23,6 +23,12 @@ internal sealed class Facets
     /// <summary>Where the corners are.</summary>
     public IReadOnlyList<Vector3> Places => places;
 
+    /// <summary>The colors of the corners, with the light painted on them.</summary>
+    public IReadOnlyList<Color> Tints => tints;
+
+    /// <summary>The places of the corners on their picture.</summary>
+    public IReadOnlyList<Vector2> Coords => coords;
+
     /// <summary>Adds a corner that faces can share.</summary>
     /// <param name="place">Where it is.</param>
     /// <param name="normal">Which way the surface faces there.</param>
@@ -104,6 +110,16 @@ internal sealed class Facets
         for (int index = 0; index + 2 < order.Count; index += 3)
         {
             yield return (places[order[index]], places[order[index + 1]], places[order[index + 2]]);
+        }
+    }
+
+    /// <summary>Gets the numbers of the corners of every face it has.</summary>
+    /// <returns>The numbers of the three corners of each.</returns>
+    public IEnumerable<(int A, int B, int C)> Triples()
+    {
+        for (int index = 0; index + 2 < order.Count; index += 3)
+        {
+            yield return (order[index], order[index + 1], order[index + 2]);
         }
     }
 

@@ -28,7 +28,7 @@ internal sealed class TrainPlan
             Fences = [new("Car", Vector2.Zero, new Vector2(2.1f, 6.5f), 0)],
             Spots = new Dictionary<string, Vector3>
             {
-                ["posy"] = new(1.55f, 0, -1.5f),
+                ["posy"] = new(1.37f, 0, -1.5f),
                 ["orrin"] = new(-0.2f, 0, -6),
                 ["top"] = new(-1.62f, 0.62f, -1.7f),
                 ["oar"] = new(-1.62f, 0.62f, 0),

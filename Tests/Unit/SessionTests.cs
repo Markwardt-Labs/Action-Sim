@@ -210,7 +210,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
             {
                 if (tick % 7 == 0)
                 {
-                    held = PlayerInput.From((InputButtons)random.Next(16), new Vector3(random.NextSingle() - 0.5f, 0, random.NextSingle() - 0.5f) * 3, 0, random.Next(20) == 0 ? (CommandCode)random.Next(1, 7) : CommandCode.None);
+                    held = PlayerInput.From((InputButtons)random.Next(32), new Vector3(random.NextSingle() - 0.5f, 0, random.NextSingle() - 0.5f) * 3, 0, random.Next(20) == 0 ? (CommandCode)random.Next(1, 7) : CommandCode.None);
                 }
 
                 return tick % 7 == 0 ? held : held.Repeated;
@@ -489,7 +489,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
 
             held = tick > until || tick < since
                 ? default
-                : PlayerInput.From((InputButtons)random.Next(16), new Vector3(random.NextSingle() - 0.5f, 0, random.NextSingle() - 0.5f) * 3, 0, random.Next(12) == 0 ? (CommandCode)random.Next(1, 7) : CommandCode.None);
+                : PlayerInput.From((InputButtons)random.Next(32), new Vector3(random.NextSingle() - 0.5f, 0, random.NextSingle() - 0.5f) * 3, 0, random.Next(12) == 0 ? (CommandCode)random.Next(1, 7) : CommandCode.None);
             return held;
         };
     }

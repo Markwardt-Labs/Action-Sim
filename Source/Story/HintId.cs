@@ -58,5 +58,8 @@ internal enum HintId
     Pole,
 
     /// <summary>How the boat mallet fights.</summary>
-    Mallet
+    Mallet,
+
+    /// <summary>Sprinting.</summary>
+    Sprint
 }

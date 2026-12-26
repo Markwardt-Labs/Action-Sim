@@ -10,6 +10,7 @@ internal sealed class Housewright
     private readonly Weave weave = new(23);
     private readonly Vector3 outward = Vector3.Back;
     private readonly bool isAdrift;
+    private readonly Homewright homes;
 
     /// <summary>Sets up shop in a place.</summary>
     /// <param name="plan">The place.</param>
@@ -17,6 +18,7 @@ internal sealed class Housewright
     {
         gardener = new Gardener(plan);
         isAdrift = plan.Id == SceneId.LongRise;
+        homes = new Homewright(this, gardener);
     }
 
     /// <summary>Builds a house.</summary>
@@ -27,6 +29,11 @@ internal sealed class Housewright
     /// <returns>The mouth of its chimney, in the frame of the scene, or null when it has none.</returns>
     public Vector3? Build(Site site, Building house, Func<Vector2, float> ground, Site? doors = null)
     {
+        if (house.Home is { } home)
+        {
+            return homes.Build(site, house, home, ground, doors);
+        }
+
         Random random = new(house.Seed * 4391);
         HouseStyle style = StyleOf(house, random);
         Transform3D stand = new(new Basis(Vector3.Up, house.Yaw + (house.Front < 0 ? MathF.PI : 0)) * Basis.FromEuler(new Vector3(house.Lean.X, 0, house.Lean.Y)), house.Place);
@@ -151,7 +158,11 @@ internal sealed class Housewright
         }
     }
 
-    private IEnumerable<Rect2> Around(Rect2 whole, IReadOnlyList<Rect2> gaps)
+    /// <summary>Finds what is left of a wall around its openings.</summary>
+    /// <param name="whole">The wall.</param>
+    /// <param name="gaps">The openings.</param>
+    /// <returns>The parts.</returns>
+    public IEnumerable<Rect2> Around(Rect2 whole, IReadOnlyList<Rect2> gaps)
     {
         float left = whole.Position.X;
 
@@ -166,7 +177,13 @@ internal sealed class Housewright
         yield return new Rect2(left, whole.Position.Y, whole.End.X - left, whole.Size.Y);
     }
 
-    private void Cover(Site wall, HouseStyle style, Rect2 part, Building house, float half)
+    /// <summary>Covers a part of a wall with whatever it is made of.</summary>
+    /// <param name="wall">The frame of the wall.</param>
+    /// <param name="style">What the house is like.</param>
+    /// <param name="part">The part.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="half">Half the width of the wall.</param>
+    public void Cover(Site wall, HouseStyle style, Rect2 part, Building house, float half)
     {
         if (part.Size.X < 0.02f || part.Size.Y < 0.02f)
         {
@@ -180,22 +197,22 @@ internal sealed class Housewright
         }
 
         // Rough stone goes up to the knee under plaster, and all the way up without it.
-        float knee = style.Wall.Coating == Coating.Plaster ? 0.55f + (0.1f * (house.Seed % 3)) : 100;
+        float knee = house.IsRaised ? -100 : style.Wall.Coating == Coating.Plaster ? 0.55f + (0.1f * (house.Seed % 3)) : 100;
 
         if (part.Position.Y < knee)
         {
             float high = MathF.Min(part.End.Y, knee + 0.05f);
-            Bulge(wall, style.Plinth, new Rect2(part.Position, new Vector2(part.Size.X, high - part.Position.Y)), house, half, knee < 50 ? 0.055f : 0);
+            Bulge(wall, style.Plinth, new Rect2(part.Position, new Vector2(part.Size.X, high - part.Position.Y)), house, half, knee < 50 ? 0.055f : 0, knee < 50 ? Vector2.One : style.Grain);
         }
 
         if (part.End.Y > knee)
         {
             float from = MathF.Max(part.Position.Y, knee);
-            Bulge(wall, style.Wall, new Rect2(part.Position.X, from, part.Size.X, part.End.Y - from), house, half, 0);
+            Bulge(wall, style.Wall, new Rect2(part.Position.X, from, part.Size.X, part.End.Y - from), house, half, 0, style.Grain);
         }
     }
 
-    private void Bulge(Site wall, Brush brush, Rect2 part, Building house, float half, float forth)
+    private void Bulge(Site wall, Brush brush, Rect2 part, Building house, float half, float forth, Vector2 grain)
     {
         int columns = Math.Max((int)(part.Size.X / 0.9f), 1);
         int rows = Math.Max((int)(part.Size.Y / 0.7f), 1);
@@ -205,7 +222,7 @@ internal sealed class Housewright
             Vector2 at = part.Position + (part.Size * new Vector2(u, v));
             float edge = MathF.Min(1, (half - MathF.Abs(at.X)) * 2.5f);
             return new Vector3(at.X, at.Y, forth + (edge * 0.028f * weave.At((at.X * 0.9f) + seed, at.Y * 0.9f, 64, 64)));
-        }, outward, (u, v) => new Vector2(part.Position.X + (part.Size.X * u) + seed, -(part.Position.Y + (part.Size.Y * v))), (u, v) => Weathered(part.Position + (part.Size * new Vector2(u, v)), house, half));
+        }, outward, (u, v) => new Vector2(part.Position.X + (part.Size.X * u) + seed, -(part.Position.Y + (part.Size.Y * v))) * grain, (u, v) => Weathered(part.Position + (part.Size * new Vector2(u, v)), house, half));
 
         if (forth > 0)
         {
@@ -213,8 +230,12 @@ internal sealed class Housewright
         }
     }
 
-    // How much light is painted on a wall: less under the eaves, near the ground and toward the corners, and in long streaks where rain runs.
-    private float Weathered(Vector2 at, Building house, float half)
+    /// <summary>Tells how much light is painted on a wall: less under the eaves, near the ground and toward the corners, and in long streaks where rain runs.</summary>
+    /// <param name="at">The place on the wall.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="half">Half the width of the wall.</param>
+    /// <returns>The light.</returns>
+    public float Weathered(Vector2 at, Building house, float half)
     {
         float under = MathF.Max(1 - ((house.Eaves - at.Y) / 0.8f), 0);
         float low = MathF.Max(1 - ((at.Y + 0.2f) / 0.75f), 0);
@@ -244,7 +265,15 @@ internal sealed class Housewright
         }
     }
 
-    private void Corners(Site wall, Building house, HouseStyle style, Random random, float half, float top, float foot)
+    /// <summary>Holds the corners of a wall with dressed stones or posts.</summary>
+    /// <param name="wall">The frame of the wall.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="style">What the house is like.</param>
+    /// <param name="random">What chance is taken from.</param>
+    /// <param name="half">Half the width of the wall.</param>
+    /// <param name="top">How high they go.</param>
+    /// <param name="foot">Where they begin.</param>
+    public void Corners(Site wall, Building house, HouseStyle style, Random random, float half, float top, float foot)
     {
         if (style.HasQuoins)
         {
@@ -271,12 +300,20 @@ internal sealed class Housewright
         }
     }
 
-    // The frame of a house whose plaster only fills the spaces between its beams.
-    private void Timber(Site wall, Building house, HouseStyle style, Random random, float half, bool isFront, float door, List<Rect2> gaps)
+    /// <summary>Puts up the frame of a wall whose plaster only fills the spaces between its beams.</summary>
+    /// <param name="wall">The frame of the wall.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="style">What the house is like.</param>
+    /// <param name="random">What chance is taken from.</param>
+    /// <param name="half">Half the width of the wall.</param>
+    /// <param name="isFront">Whether the door is in it.</param>
+    /// <param name="door">Where the door is.</param>
+    /// <param name="gaps">The openings in it.</param>
+    public void Timber(Site wall, Building house, HouseStyle style, Random random, float half, bool isFront, float door, List<Rect2> gaps)
     {
         for (int floor = 0; floor < house.Floors; floor++)
         {
-            float low = (floor * house.Storey) + (floor == 0 ? 0.66f : 0.12f);
+            float low = (floor * house.Storey) + (floor == 0 && !house.IsRaised ? 0.66f : 0.12f);
             float high = ((floor + 1) * house.Storey) - 0.06f;
             Rail(low, 0.16f, floor == 0);
             Rail(high, 0.2f, false);
@@ -545,22 +582,15 @@ internal sealed class Housewright
             float middle = door > 0 ? door - 0.85f - (span * 0.5f) : door + 0.85f + (span * 0.5f);
             glazier.Awning(wall, new Vector3(-middle, 2.5f, 0.02f), MathF.Max(span * 0.96f, 1.6f), 0.95f, stripes);
         }
-
-        if (house.Seed == 13)
-        {
-            // The more closely one looks at the date over this door, the less one can tell which it is.
-            wall.Main.Slab(new Brush(Coating.Stone, colors.Stone, 0, 0.08f), new Vector3(door, 2.52f, 0.05f), new Vector3(0.62f, 0.15f, 0.06f), 0.025f);
-            int[] date = [1, 8, 3, 6];
-
-            for (int index = 0; index < date.Length; index++)
-            {
-                glazier.Figure(wall, new Vector3(door + ((index - 1.5f) * 0.24f), 2.52f, 0.115f), date[index], 0.115f, colors.Stone.Darkened(0.45f));
-                glazier.Figure(wall, new Vector3(door + ((index - 1.5f) * 0.24f) + 0.018f, 2.512f, 0.118f), (date[index] * 3) % 10, 0.11f, colors.Stone.Darkened(0.3f));
-            }
-        }
     }
 
-    private void Posts(Site wall, Building house, HouseStyle style, Random random, float half)
+    /// <summary>Puts up the posts of a front that is open.</summary>
+    /// <param name="wall">The frame of the wall.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="style">What the house is like.</param>
+    /// <param name="random">What chance is taken from.</param>
+    /// <param name="half">Half the width of the wall.</param>
+    public void Posts(Site wall, Building house, HouseStyle style, Random random, float half)
     {
         float inner = house.Thickness * 0.5f;
         float top = house.Eaves - 0.3f;
@@ -590,8 +620,13 @@ internal sealed class Housewright
         glazier.Lantern(wall.In(new Vector3(half * 0.34f * 1.9f, top - 0.6f, -0.4f)), 1);
     }
 
-    // The room: floor boards, a ceiling on beams and plaster on the inner side of the walls.
-    private void Inside(Site here, Building house, HouseStyle style, Random random, float door)
+    /// <summary>Builds the room: floor boards, a ceiling on beams and plaster on the inner side of the walls.</summary>
+    /// <param name="here">The frame of the house.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="style">What the house is like.</param>
+    /// <param name="random">What chance is taken from.</param>
+    /// <param name="door">Where the door is.</param>
+    public void Inside(Site here, Building house, HouseStyle style, Random random, float door)
     {
         float thick = house.Thickness;
         (float x, float z) = (house.Half.X - thick, house.Half.Y - thick);
@@ -692,7 +727,11 @@ internal sealed class Housewright
         }
     }
 
-    private void Stilts(Site here, Building house, Random random)
+    /// <summary>Drives in the piles a house stands on.</summary>
+    /// <param name="here">The frame of the house.</param>
+    /// <param name="house">The house.</param>
+    /// <param name="random">What chance is taken from.</param>
+    public void Stilts(Site here, Building house, Random random)
     {
         Brush pile = new(Coating.Bark, colors.Pile);
         float deep = house.IsDistant && house.Lean != Vector2.Zero ? 4.5f : house.Place.Y + 3;

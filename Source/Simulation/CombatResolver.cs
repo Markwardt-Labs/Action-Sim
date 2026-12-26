@@ -93,6 +93,7 @@ internal sealed class CombatResolver(World world)
 
         if (attacker is not null)
         {
+            attacker.State.FoughtTick = world.Tick;
             enemy.DamageBy[attacker.Id] = enemy.DamageBy.GetValueOrDefault(attacker.Id) + damage;
             Credit(attacker, damage, flags);
         }
@@ -129,6 +130,14 @@ internal sealed class CombatResolver(World world)
             return StrikeOutcome.Missed;
         }
 
+        Player? rival = world.FindPlayer(source);
+        state.FoughtTick = world.Tick;
+
+        if (rival is not null)
+        {
+            rival.State.FoughtTick = world.Tick;
+        }
+
         if (world.Tick < state.SafeUntil)
         {
             if (state.Action is PlayerAction.Dodge or PlayerAction.Slide or PlayerAction.Move)
@@ -139,7 +148,6 @@ internal sealed class CombatResolver(World world)
             return StrikeOutcome.Evaded;
         }
 
-        Player? rival = world.FindPlayer(source);
         HitFlags flags = hit.Flags;
         bool isBlockable = !flags.HasFlag(HitFlags.Unblockable);
         power *= world.Story is { IsHarmless: true } ? 0 : rival is null ? 1 : Tuning.RivalHarm;
@@ -152,15 +160,37 @@ internal sealed class CombatResolver(World world)
         }
 
         Vector3 toward = Heading.Toward(state.Position, from, Heading.Forward(state.Yaw));
-        int time = world.Tick - state.ActionStart;
+        bool isBroken = false;
 
-        if (isBlockable && state.Action == PlayerAction.Guard && time >= Tuning.GuardStart && time < GuardEnd(state) && Heading.Forward(state.Yaw).Dot(toward) > guardArc)
+        if (isBlockable && state.IsGuarding && Heading.Forward(state.Yaw).Dot(toward) > guardArc)
         {
-            state.GuardedTick = world.Tick;
-            state.Velocity = -toward * 2.5f;
-            StateCodec<PlayerState>.Round(state);
-            world.Emit(GameEventKind.Guarded, source, player.Id, position: contact);
-            return StrikeOutcome.Guarded;
+            bool isFresh = state.Param == (int)GuardStance.Ready && world.Tick - state.ActionStart < Tuning.GuardFreshTicks;
+            int strength = world.Content.Weapons[state.Wielded].GuardOf(state);
+            int wear = state.WearAt(world.Tick) + (isFresh ? 0 : Toll(state, power));
+
+            if (wear < strength)
+            {
+                state.GuardedTick = world.Tick;
+                state.Velocity = -toward * (isFresh ? 2.5f : 3.5f);
+
+                if (!isFresh)
+                {
+                    state.WearGuard(wear, world.Tick + Tuning.GuardPauseTicks);
+                }
+
+                StateCodec<PlayerState>.Round(state);
+                world.Emit(GameEventKind.Guarded, source, player.Id, isFresh ? 1 : 0, position: contact);
+                return isFresh ? StrikeOutcome.Parried : StrikeOutcome.Guarded;
+            }
+
+            isBroken = true;
+            state.GuardedTick = 0;
+            state.WearGuard(strength, world.Tick + Tuning.GuardPauseTicks);
+            world.Emit(GameEventKind.GuardBroken, source, player.Id, position: contact);
+        }
+        else if (state.Action == PlayerAction.Guard)
+        {
+            state.WearGuard(state.WearAt(world.Tick), world.Tick);
         }
 
         int damage = Math.Min(state.Health, power > 0 ? Math.Max(1, (int)MathF.Round(power * world.Content.Forms[state.Form].HarmScale * (state.Wears(CharmId.GlassChip) ? Tuning.ChipHarm : 1))) : 0);
@@ -179,7 +209,7 @@ internal sealed class CombatResolver(World world)
             return StrikeOutcome.Landed;
         }
 
-        if (hit.Stun <= 0 || (IsBraced(state) && (flags & (HitFlags.Tumble | HitFlags.Launch | HitFlags.Slam)) == 0))
+        if ((hit.Stun <= 0 && !isBroken) || (IsBraced(state) && (flags & (HitFlags.Tumble | HitFlags.Launch | HitFlags.Slam)) == 0))
         {
             return StrikeOutcome.Landed;
         }
@@ -187,7 +217,7 @@ internal sealed class CombatResolver(World world)
         state.Gliding = false;
         state.Buffered = BufferedKind.None;
         state.ComboStep = 0;
-        state.Param = 0;
+        state.Param = isBroken ? 1 : 0;
         state.ActionStart = world.Tick;
 
         if ((flags & (HitFlags.Tumble | HitFlags.Launch | HitFlags.Slam)) != 0 || !state.Grounded)
@@ -200,7 +230,7 @@ internal sealed class CombatResolver(World world)
         else
         {
             state.Action = PlayerAction.Flinch;
-            state.ActionEnd = world.Tick + (rival is null ? hit.Stun : Math.Min(hit.Stun, Tuning.RivalStun));
+            state.ActionEnd = world.Tick + Math.Max(rival is null ? hit.Stun : Math.Min(hit.Stun, Tuning.RivalStun), isBroken ? Tuning.GuardBreakStun : 0);
             state.Velocity = -toward * hit.Push;
         }
 
@@ -236,7 +266,7 @@ internal sealed class CombatResolver(World world)
         world.Emit(GameEventKind.Revived, target: player.Id, position: state.Position);
     }
 
-    /// <summary>Throws an enemy off its attack after it struck a guard.</summary>
+    /// <summary>Throws an enemy off its attack after it struck a fresh guard.</summary>
     /// <param name="enemy">The enemy.</param>
     /// <param name="away">The direction it is thrown back in.</param>
     public void Recoil(Enemy enemy, Vector3 away)
@@ -248,8 +278,9 @@ internal sealed class CombatResolver(World world)
         enemy.Velocity = away * (enemy.Definition.Weight >= EnemyWeight.Heavy ? 1.5f : 4);
     }
 
-    private int GuardEnd(PlayerState state)
-        => world.Content.Weapons[state.Wielded].GuardEnd + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
+    // What a blow takes from a guard goes by the share of a whole hero's health it would have cost, so that a guard is worth as much in the story, where everyone has less of it, as in a battle.
+    private int Toll(PlayerState state, float power)
+        => Math.Max(Tuning.GuardToll + (int)MathF.Round(power * Tuning.GuardTollPerHealth / Math.Max(state.MaxHealth, 1)), Tuning.GuardLeastToll);
 
     // Small blows do not stop a blow that is being held back, nor the one it is let go as.
     private bool IsBraced(PlayerState state)
@@ -322,8 +353,8 @@ internal sealed class CombatResolver(World world)
                     continue;
                 }
 
-                // A blow that meets a guard throws the one who struck it back, which is the opening a counter is made for.
-                if (StrikePlayer(rival, hit, hit.Power * scale, player.Id, state.Position, contact) == StrikeOutcome.Guarded && move.SafeTicks == 0)
+                // A blow that meets a fresh guard throws the one who struck it back, which is the opening a counter is made for.
+                if (StrikePlayer(rival, hit, hit.Power * scale, player.Id, state.Position, contact) == StrikeOutcome.Parried && move.SafeTicks == 0)
                 {
                     state.Action = PlayerAction.Flinch;
                     state.Param = 0;
@@ -379,7 +410,7 @@ internal sealed class CombatResolver(World world)
 
                 StrikeOutcome outcome = StrikePlayer(player, hit, hit.Power, enemy.Id, state.Position, contact);
 
-                if (outcome == StrikeOutcome.Guarded && !attack.IsArmored)
+                if (outcome == StrikeOutcome.Parried && !attack.IsArmored)
                 {
                     Recoil(enemy, Heading.Toward(victim.Position, state.Position, -Heading.Forward(state.Yaw)));
                     StateCodec<EnemyState>.Round(state);
@@ -575,6 +606,7 @@ internal sealed class CombatResolver(World world)
         state.ActionEnd = world.Tick;
         state.RespawnAt = 0;
         state.Falls++;
+        state.GuardWear = 0;
         state.Form = FormId.Base;
         state.FormEnd = 0;
         state.Gliding = false;

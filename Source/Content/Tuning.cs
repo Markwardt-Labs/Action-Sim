@@ -90,20 +90,71 @@ internal static class Tuning
     /// <summary>The starting speed of a dodge roll.</summary>
     public static readonly float DodgeSpeed = 13;
 
+    /// <summary>The ticks after a step aside or a roll before there can be another, so that nobody steps through a whole fight.</summary>
+    public static readonly int DodgeRestTicks = 30;
+
     /// <summary>The ticks of an air slide.</summary>
     public static readonly int SlideTicks = 12;
 
     /// <summary>The speed of an air slide.</summary>
     public static readonly float SlideSpeed = 15;
 
-    /// <summary>The ticks of a guard.</summary>
-    public static readonly int GuardTicks = 30;
+    /// <summary>The ticks at the beginning of a guard in which a blow it stops costs nothing and throws the attacker back. A guard stands at least that long, however short the press.</summary>
+    public static readonly int GuardFreshTicks = 9;
 
-    /// <summary>The tick of a guard from which it stops blows.</summary>
-    public static readonly int GuardStart = 1;
+    /// <summary>The ticks it takes to lower a guard, during which it stops nothing.</summary>
+    public static readonly int GuardLowerTicks = 6;
 
-    /// <summary>The tick of a guard from which it no longer stops blows.</summary>
-    public static readonly int GuardEnd = 22;
+    /// <summary>The ticks without a guard after which the next one is fresh again, so that hammering the button is no way to stand.</summary>
+    public static readonly int GuardRestTicks = 18;
+
+    /// <summary>How much a guard takes before it breaks, unless a weapon says otherwise.</summary>
+    public static readonly int GuardStrength = 100;
+
+    /// <summary>What every guarded blow takes from the guard, however light it is.</summary>
+    public static readonly int GuardToll = 6;
+
+    /// <summary>What a guarded blow takes from the guard besides, if it would have taken all of a hero's health.</summary>
+    public static readonly int GuardTollPerHealth = 170;
+
+    /// <summary>The least a guarded blow takes from the guard.</summary>
+    public static readonly int GuardLeastToll = 12;
+
+    /// <summary>The ticks after a guarded blow in which a guard does not mend.</summary>
+    public static readonly int GuardPauseTicks = 60;
+
+    /// <summary>The ticks in which a lowered guard mends by one.</summary>
+    public static readonly int GuardMendTicks = 3;
+
+    /// <summary>The ticks in which a raised guard mends by one.</summary>
+    public static readonly int GuardHeldMendTicks = 9;
+
+    /// <summary>The hundredths of its strength a broken guard has to mend before it can be raised again.</summary>
+    public static readonly int GuardReadyShare = 40;
+
+    /// <summary>The ticks a player staggers whose guard was broken, unless the blow does worse.</summary>
+    public static readonly int GuardBreakStun = 48;
+
+    /// <summary>How fast a player who guards turns toward whoever is locked on to, in radians per second.</summary>
+    public static readonly float GuardAimRate = 9;
+
+    /// <summary>How fast a player who guards turns to where they push, in radians per second.</summary>
+    public static readonly float GuardTurnRate = 3.5f;
+
+    /// <summary>The factor on running speed of a sprint.</summary>
+    public static readonly float SprintPace = 1.5f;
+
+    /// <summary>How fast a sprint is picked up from a run and given up again, in meters per second squared.</summary>
+    public static readonly float SprintAcceleration = 15;
+
+    /// <summary>How fast a sprint can be led around, in radians per second.</summary>
+    public static readonly float SprintTurnRate = 5.5f;
+
+    /// <summary>The distance within which somebody to fight makes it a fight, in which nobody sprints.</summary>
+    public static readonly float FightRange = 10;
+
+    /// <summary>The ticks after a blow given or taken during which it is still a fight.</summary>
+    public static readonly int FightTicks = 240;
 
     /// <summary>The ticks after a guarded blow in which a counter is on offer.</summary>
     public static readonly int CounterTicks = 30;
@@ -204,8 +255,8 @@ internal static class Tuning
     /// <summary>The echo energy a hero takes in when the Magpie sheds it.</summary>
     public static readonly int MythGift = 100;
 
-    /// <summary>The ticks a knot of net twine adds to a block.</summary>
-    public static readonly int KnotTicks = 12;
+    /// <summary>How much more a guard takes with a knot of net twine.</summary>
+    public static readonly int KnotStrength = 30;
 
     /// <summary>The hundredths of the usual health that food gives with a cork float.</summary>
     public static readonly int FloatShare = 150;

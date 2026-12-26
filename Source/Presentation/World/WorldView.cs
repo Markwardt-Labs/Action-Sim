@@ -35,6 +35,10 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private readonly float farthestStep = 6;
     private readonly float chestToEyes = 0.32f;
     private readonly float settledReach = 45;
+    private readonly float strollFrom = 35;
+    private readonly float strollRate = 7;
+    private readonly float farthestLook = 90;
+    private readonly int fittings = 2;
 
     /// <summary>An orb reached whoever gathered it. The place is where.</summary>
     public event Action<Vector3>? Gathered;
@@ -96,8 +100,8 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     /// <summary>The things of the story in the place that is shown, by entity, each where it is shown.</summary>
     public IReadOnlyDictionary<int, PropState> Props => props;
 
-    /// <summary>Whether everyone near the own player is dressed, so that nobody appears out of nothing.</summary>
-    public bool IsSettled => players.Values.All(view => view.IsDressed) && people.All(entry => entry.Value.IsDressed || folk[entry.Key].Position.DistanceTo(SelfPosition) > settledReach);
+    /// <summary>Whether everyone near the own player is dressed, so that nobody appears out of nothing. Nobody waits for those who only live in the town.</summary>
+    public bool IsSettled => players.Values.All(view => view.IsDressed) && people.All(entry => entry.Value.IsDressed || !entry.Value.Visible || entry.Value.Person.Who.IsResident || folk[entry.Key].Position.DistanceTo(SelfPosition) > settledReach);
 
     /// <summary>Who of the people of the story is speaking, or null.</summary>
     public Townsfolk? Speaker { get; set; }
@@ -244,7 +248,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
             if (state.IsAlive && side.Opposes(Side.Of(state.Side)))
             {
-                targets.Add(new TargetInfo(id, true, view.Chest, Tuning.PlayerHeight, roster.Name, state.Health, state.MaxHealth, 1, false));
+                targets.Add(new TargetInfo(id, true, view.Chest, Tuning.PlayerHeight, roster.Name, state.Health, state.MaxHealth, 1, false, 1 - (state.WearAt((int)tick) / (float)Math.Max(content.Weapons[state.Wielded].GuardOf(state), 1)), state.Action is PlayerAction.Move or PlayerAction.Charge));
             }
         }
 
@@ -257,8 +261,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
         foreach ((int id, FolkState newest) in to.Folk.Where(entry => entry.Value.Scene == Story?.Scene))
         {
-            FolkView view = Find(people, id, () => views.Folk(newest));
+            FolkView view = Find(people, id, () => Welcome(newest));
             (FolkState state, Vector3 position, float facing) = Blend(from.Folk.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.GestureStart);
+            position = newest.Who.IsResident ? Stroll(view, position, delta) : position;
             view.IsTalking = Speaker == newest.Who;
             view.Show(state, position, facing, state.Look != 0 && centers.TryGetValue(state.Look, out Vector3 seen) ? seen + new Vector3(0, chestToEyes, 0) : null, delta);
             Fill(view.Hands, state.Holds);
@@ -267,7 +272,36 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         }
 
         Drop(people, folk, null);
+        Fit();
     }
+
+    // Those who only live in the town are dressed one after the other, whoever is near and in sight first, and only once the people of the story are.
+    private void Fit()
+    {
+        FolkView[] waiting = [.. people.Values.Where(view => !view.IsDressed && view.Person.Who.IsResident)];
+        int busy = waiting.Count(view => view.IsAwaited);
+
+        if (waiting.Length == 0 || busy >= fittings || people.Values.Any(view => view.Visible && !view.IsDressed && !view.Person.Who.IsResident))
+        {
+            return;
+        }
+
+        foreach (FolkView next in waiting.Where(view => !view.IsDue && view.Position.DistanceTo(SelfPosition) < farthestLook).OrderBy(view => view.Visible ? 0 : 1).ThenBy(view => view.Position.DistanceTo(SelfPosition)).Take(fittings - busy))
+        {
+            next.IsDue = true;
+        }
+    }
+
+    private FolkView Welcome(FolkState state)
+    {
+        FolkView view = views.Folk(state);
+        view.IsDue = !state.Who.IsResident;
+        return view;
+    }
+
+    // The host tells less often of those who are far off, who glide from one word to the next.
+    private Vector3 Stroll(FolkView view, Vector3 position, float delta)
+        => position.DistanceTo(SelfPosition) < strollFrom || view.Position.DistanceTo(position) > farthestStep ? position : view.Position.Lerp(position, 1 - MathF.Exp(-strollRate * delta));
 
     private void ShowProps(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
@@ -364,7 +398,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
             if (state.IsTargetable)
             {
-                targets.Add(new TargetInfo(id, false, view.Center, view.Definition.Height, view.Definition.Name, state.Health, state.MaxHealth, view.Definition.Bars, view.Definition.IsFoe));
+                targets.Add(new TargetInfo(id, false, view.Center, view.Definition.Height, view.Definition.Name, state.Health, state.MaxHealth, view.Definition.Bars, view.Definition.IsFoe, IsAttacking: state.Action is EnemyAction.Windup or EnemyAction.Strike));
             }
         }
 

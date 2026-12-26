@@ -23,6 +23,7 @@ internal sealed class PlayerMotor(IGameContent content)
     private readonly float puntSpeed = 5.2f;
     private readonly float puntDeck = 0.3f;
     private readonly float sinkSpeed = 1.6f;
+    private readonly float sharpest = 0.2f;
 
     /// <summary>Advances a player by one tick.</summary>
     /// <param name="state">The player, which is changed in place.</param>
@@ -40,8 +41,11 @@ internal sealed class PlayerMotor(IGameContent content)
         }
 
         input = input.Sanitize();
-        InputButtons pressed = input.Buttons & ~state.Held;
+        bool runs = Sprints(state, input, tick, bodies);
+        InputButtons pressed = Pressed(state, input, runs);
         state.Held = input.Buttons;
+        int wear = state.WearAt(tick);
+        bool wasGuarding = state.Action == PlayerAction.Guard;
         Expire(state, tick);
         bool hangs = false;
         bool passes = false;
@@ -63,11 +67,17 @@ internal sealed class PlayerMotor(IGameContent content)
         switch (state.Action)
         {
             case PlayerAction.Idle:
-                Walk(state, input, form, state.Carry == PropKind.None ? 1 : Tuning.CarryPace);
+                Walk(state, input, form, state.Carry == PropKind.None ? 1 : Tuning.CarryPace, runs);
 
                 if (!Act(state, input, tick, bodies, form))
                 {
-                    Jump(state, input, tick, form);
+                    Jump(state, input, tick, form, runs);
+                }
+
+                // The key that also sprints is still held when a sprint ends, and must not raise a guard by itself then.
+                if (!input.Buttons.HasFlag(InputButtons.Sprint))
+                {
+                    Keep(state, input, tick);
                 }
 
                 break;
@@ -77,7 +87,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 break;
 
             case PlayerAction.Guard:
-                Guard(state, input, tick, bodies, form);
+                Guard(state, input, tick, bodies, form, runs);
                 break;
 
             case PlayerAction.Dodge:
@@ -106,6 +116,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 if (tick >= state.ActionEnd)
                 {
                     Free(state);
+                    Keep(state, input, tick);
                 }
 
                 break;
@@ -153,8 +164,38 @@ internal sealed class PlayerMotor(IGameContent content)
                 break;
         }
 
+        if (wasGuarding != (state.Action == PlayerAction.Guard))
+        {
+            state.WearGuard(state.GuardWear > 0 ? wear : 0, tick);
+            state.LoweredTick = wasGuarding ? tick : state.LoweredTick;
+        }
+
         Integrate(state, bodies, hangs, passes);
         StateCodec<PlayerState>.Round(state);
+    }
+
+    /// <summary>Tells whether a player is in a fight: somebody to strike is near or locked on to, or a blow was given or taken a moment ago.</summary>
+    /// <param name="state">The player.</param>
+    /// <param name="input">The player's input.</param>
+    /// <param name="tick">The tick being simulated.</param>
+    /// <param name="bodies">The other bodies as far as they are known.</param>
+    /// <returns>Whether it is a fight.</returns>
+    public bool IsFighting(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies)
+    {
+        if (state.FoughtTick > 0 && tick - state.FoughtTick < Tuning.FightTicks)
+        {
+            return true;
+        }
+
+        foreach (BodyInfo body in bodies)
+        {
+            if (body.IsTargetable && body.Kind is BodyKind.Enemy or BodyKind.Player && (body.Id == input.Target || (Gap(state, body) <= Tuning.FightRange && MathF.Abs(body.Position.Y - state.Position.Y) <= highestTarget)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Picks the enemy an attack goes for: the one locked on to, or else the nearest with a preference for where the player pushes.</summary>
@@ -211,6 +252,23 @@ internal sealed class PlayerMotor(IGameContent content)
     private bool Has(PlayerState state, Talents talent)
         => (state.Talents & talent) != 0;
 
+    private bool Sprints(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies)
+        => input.Buttons.HasFlag(InputButtons.Sprint) && input.Wish.Length() > tilt && state.Carry == PropKind.None && !IsFighting(state, input, tick, bodies);
+
+    // On the ground the key that guards and sprints does one or the other. A guard asked for with a key of its own while that one is held is a press as well.
+    private InputButtons Pressed(PlayerState state, PlayerInput input, bool runs)
+    {
+        InputButtons pressed = input.Buttons & ~state.Held;
+        InputButtons both = InputButtons.Guard | InputButtons.Sprint;
+
+        if ((input.Buttons & both) == InputButtons.Guard && (state.Held & both) == both)
+        {
+            pressed |= InputButtons.Guard;
+        }
+
+        return runs && state.Grounded ? pressed & ~InputButtons.Guard : pressed;
+    }
+
     private void Expire(PlayerState state, int tick)
     {
         if (state.MagicChargeEnd != 0 && tick >= state.MagicChargeEnd)
@@ -252,11 +310,24 @@ internal sealed class PlayerMotor(IGameContent content)
         }
     }
 
-    private void Walk(PlayerState state, PlayerInput input, FormDefinition form, float scale)
+    private void Walk(PlayerState state, PlayerInput input, FormDefinition form, float scale, bool runs = false)
     {
         Vector3 wish = input.Wish;
         Vector3 flat = Heading.Flat(state.Velocity);
-        Vector3 goal = wish * Tuning.RunSpeed * form.SpeedScale * scale;
+        float run = Tuning.RunSpeed * form.SpeedScale * scale;
+        float pace = flat.Length();
+        Vector3 goal = (runs ? wish.Normalized() : wish) * run;
+
+        // A sprint is picked up from a run and ends in one, with a wider turn than either has. In the air it only keeps what it has.
+        if (!state.Gliding && (runs ? pace > run * 0.9f : state.Grounded && pace > run) && pace <= (run * Tuning.SprintPace) + 0.1f && wish.Length() > tilt && flat.Dot(wish) > pace * wish.Length() * sharpest)
+        {
+            float top = !runs ? run * wish.Length() : state.Grounded ? run * Tuning.SprintPace : MathF.Max(run, pace);
+            float course = Heading.Turn(Heading.Of(flat), Heading.Of(wish), (runs ? Tuning.SprintTurnRate : Tuning.TurnRate) * delta);
+            flat = Heading.Forward(course) * Mathf.MoveToward(pace, top, Tuning.SprintAcceleration * delta);
+            state.Yaw = Heading.Turn(state.Yaw, course, Tuning.TurnRate * delta);
+            state.Velocity = new Vector3(flat.X, state.Velocity.Y, flat.Z);
+            return;
+        }
 
         if (state.Gliding)
         {
@@ -274,7 +345,7 @@ internal sealed class PlayerMotor(IGameContent content)
         state.Velocity = new Vector3(flat.X, state.Velocity.Y, flat.Z);
     }
 
-    private void Jump(PlayerState state, PlayerInput input, int tick, FormDefinition form)
+    private void Jump(PlayerState state, PlayerInput input, int tick, FormDefinition form, bool runs = false)
     {
         bool held = input.Buttons.HasFlag(InputButtons.Jump);
 
@@ -295,7 +366,9 @@ internal sealed class PlayerMotor(IGameContent content)
                 state.JumpTick = tick;
                 state.SafeUntil = Math.Max(state.SafeUntil, tick + 8);
                 Vector3 wish = input.Wish;
-                Vector3 flat = wish.LengthSquared() > 0.04f ? wish * Tuning.RunSpeed * form.SpeedScale : Heading.Flat(state.Velocity);
+                float run = Tuning.RunSpeed * form.SpeedScale;
+                float pace = runs ? Math.Clamp(Heading.Flat(state.Velocity).Length(), run, run * Tuning.SprintPace) : run;
+                Vector3 flat = wish.LengthSquared() > 0.04f ? wish * pace : Heading.Flat(state.Velocity);
                 state.Velocity = new Vector3(flat.X, Tuning.AirJumpSpeed * form.JumpScale, flat.Z);
             }
         }
@@ -500,19 +573,23 @@ internal sealed class PlayerMotor(IGameContent content)
 
         if (state.Grounded && pushes)
         {
+            if (tick < state.StepFrom)
+            {
+                return false;
+            }
+
             bool rolls = weapon.Id == WeaponId.Blade || Has(state, Talents.Roll);
             state.MoveYaw = Heading.Of(wish);
             state.Yaw = rolls ? state.MoveYaw : state.Yaw;
             state.SafeUntil = Math.Max(state.SafeUntil, tick + (rolls ? Math.Max(weapon.StepSafeTicks, Tuning.RollSafeTicks) : weapon.StepSafeTicks));
+            state.StepFrom = tick + weapon.StepTicks + Tuning.DodgeRestTicks;
             Enter(state, PlayerAction.Dodge, rolls ? 1 : 0, tick, weapon.StepTicks);
             return true;
         }
 
         if (state.Grounded)
         {
-            state.GuardedTick = 0;
-            Enter(state, PlayerAction.Guard, 0, tick, GuardTicks(state, weapon));
-            return true;
+            return Raise(state, tick, state.LoweredTick > 0 && tick - state.LoweredTick < Tuning.GuardRestTicks);
         }
 
         if (pushes && state.AirSlides < 1 && Has(state, Talents.AirSlide))
@@ -528,8 +605,26 @@ internal sealed class PlayerMotor(IGameContent content)
         return false;
     }
 
-    private int GuardTicks(PlayerState state, WeaponDefinition weapon)
-        => weapon.GuardTicks + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
+    private bool Raise(PlayerState state, int tick, bool isHasty)
+    {
+        if (state.IsGuardBroken(content.Weapons[state.Wielded].GuardOf(state), tick))
+        {
+            return false;
+        }
+
+        state.GuardedTick = 0;
+        Enter(state, PlayerAction.Guard, (int)(isHasty ? GuardStance.Hasty : GuardStance.Ready), tick, 0);
+        return true;
+    }
+
+    // Whoever still holds the button when something else is over goes on guarding, though not as if it had been timed.
+    private void Keep(PlayerState state, PlayerInput input, int tick)
+    {
+        if (state.Action == PlayerAction.Idle && state.Buffered == BufferedKind.None && state.Grounded && state.Carry == PropKind.None && input.Buttons.HasFlag(InputButtons.Guard) && input.Wish.Length() <= tilt)
+        {
+            Raise(state, tick, true);
+        }
+    }
 
     private void Begin(PlayerState state, MoveDefinition move, int tick, int target)
     {
@@ -709,28 +804,71 @@ internal sealed class PlayerMotor(IGameContent content)
         }
     }
 
-    private void Guard(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
+    // A guard stands for as long as the button is held. What follows out of it: an answer to a blow it stopped, a dodge, and once its first moments are over whatever else is asked for.
+    private void Guard(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form, bool runs)
     {
         int time = tick - state.ActionStart;
-        int whole = GuardTicks(state, content.Weapons[state.Wielded]);
-        int held = whole - content.Weapons[state.Wielded].GuardTicks + content.Weapons[state.Wielded].GuardEnd;
+        bool isSettled = time >= Tuning.GuardFreshTicks;
+        bool pushes = input.Wish.Length() > tilt;
         Slow(state, 0.6f);
 
         if (state.Buffered == BufferedKind.Reaction && state.Reaction != ReactionKind.None)
         {
             React(state, tick, bodies);
+            return;
         }
-        else if (state.GuardedTick >= state.ActionStart && state.GuardedTick > 0 && state.Buffered == BufferedKind.Attack)
-        {
-            Attack(state, input, tick, bodies, form);
-        }
-        else if (time >= held && Act(state, input, tick, bodies, form))
+
+        if (state.GuardedTick >= state.ActionStart && state.GuardedTick > 0 && state.Buffered == BufferedKind.Attack && Attack(state, input, tick, bodies, form))
         {
             return;
         }
-        else if (time >= whole)
+
+        // Whoever takes the key for the sprint a moment before the direction means to sprint.
+        if (!state.Grounded || (runs && state.IsGuarding))
         {
             Free(state);
+            return;
+        }
+
+        if (state.IsGuarding && isSettled && !input.Buttons.HasFlag(InputButtons.Guard))
+        {
+            state.Param = (int)GuardStance.Lowered;
+            state.ActionEnd = tick + Tuning.GuardLowerTicks;
+            state.LoweredTick = tick;
+        }
+
+        if (state.IsGuarding)
+        {
+            Face(state, input, bodies);
+
+            // It stands already, and pressing again does not make it a fresh one.
+            state.Buffered = state.Buffered == BufferedKind.Guard && !pushes ? BufferedKind.None : state.Buffered;
+        }
+
+        if (state.Buffered == BufferedKind.Jump && isSettled)
+        {
+            Free(state);
+            Jump(state, input, tick, form);
+        }
+        else if ((isSettled || (state.Buffered == BufferedKind.Guard && pushes)) && Act(state, input, tick, bodies, form))
+        {
+            return;
+        }
+        else if (!state.IsGuarding && tick >= state.ActionEnd)
+        {
+            Free(state);
+        }
+    }
+
+    private void Face(PlayerState state, PlayerInput input, IReadOnlyList<BodyInfo> bodies)
+    {
+        if (Find(bodies, input.Target) is { IsTargetable: true } target)
+        {
+            state.Yaw = Heading.Turn(state.Yaw, Heading.Of(Heading.Toward(state.Position, target.Position, Heading.Forward(state.Yaw))), Tuning.GuardAimRate * delta);
+        }
+        else if (input.Wish.LengthSquared() > 0.09f)
+        {
+            state.Yaw = Heading.Turn(state.Yaw, Heading.Of(input.Wish), Tuning.GuardTurnRate * delta);
         }
     }
 
@@ -903,6 +1041,7 @@ internal sealed class PlayerMotor(IGameContent content)
             state.Health = state.MaxHealth;
             state.Magic = Tuning.MaxMagic;
             state.MagicChargeEnd = 0;
+            state.GuardWear = 0;
             state.ComboStep = 0;
         }
 
@@ -967,9 +1106,9 @@ internal sealed class PlayerMotor(IGameContent content)
         Ground ground = content.Places.Ground(state.Scene);
         Vector3 position = state.Position + (velocity * delta);
 
-        // Whoever walks stops at the edge of deep water. Whoever jumps, or is thrown, goes over it.
+        // Whoever walks stops at an edge above water or mist. Whoever jumps, or is thrown, goes over it, though never into deep water with nothing beyond it to land on.
         bool isCareful = state.Grounded && state.Action is not (PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down);
-        position = ground.Move(state.Position, position, Tuning.PlayerRadius, Tuning.PlayerHeight, state.Grounded ? climbStep : climbStep * 0.5f, isCareful, state.Fence);
+        position = ground.Move(state.Position, position, Tuning.PlayerRadius, Tuning.PlayerHeight, state.Grounded ? climbStep : climbStep * 0.5f, isCareful, state.Fence, true);
 
         if (velocity.Y > 0 && ground.Ceiling(state.Position, Tuning.PlayerHeight) is float ceiling && position.Y > ceiling)
         {
@@ -1031,7 +1170,7 @@ internal sealed class PlayerMotor(IGameContent content)
             }
         }
 
-        state.Position = position == unpushed ? position : ground.Move(unpushed, position, Tuning.PlayerRadius, Tuning.PlayerHeight, climbStep, isCareful, state.Fence);
+        state.Position = position == unpushed ? position : ground.Move(unpushed, position, Tuning.PlayerRadius, Tuning.PlayerHeight, climbStep, isCareful, state.Fence, true);
         state.Velocity = velocity;
     }
 

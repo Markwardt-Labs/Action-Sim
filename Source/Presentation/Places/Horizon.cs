@@ -58,6 +58,7 @@ internal sealed class Horizon
         Crowd crowd = new();
         Random random = new(19);
         Rect2 bounds = plan.Bounds;
+        Rect2 end = plan.Haze ?? bounds;
 
         void Bank(Vector3 place, float wide, float tall, float thick, float rise = 0)
             => crowd.Add(new Transform3D(Basis.FromScale(new Vector3(wide, tall, 1)), place), Colors.White, new Vector4(random.NextSingle(), 0.4f + random.NextSingle(), rise, thick));
@@ -68,11 +69,11 @@ internal sealed class Horizon
         }
 
         // Along the edge of the world it stands like a wall.
-        float round = (bounds.Size.X + bounds.Size.Y) * 2;
+        float round = (end.Size.X + end.Size.Y) * 2;
 
         for (float along = 0; along < round; along += 17)
         {
-            Vector2 place = Around(bounds, along);
+            Vector2 place = Around(end, along);
             float ground = MathF.Max(plan.Terrain?.Height(place.X, place.Y) ?? -3, plan.Water ?? -3);
             Bank(new Vector3(place.X, ground + 3 + (random.NextSingle() * 3), place.Y), 17 + (random.NextSingle() * 9), 5 + (random.NextSingle() * 5), 0.85f);
         }

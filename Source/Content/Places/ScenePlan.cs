@@ -36,6 +36,12 @@ internal sealed record ScenePlan
     /// <summary>Its trees.</summary>
     public IReadOnlyList<TreePlan> Trees { get; init; } = [];
 
+    /// <summary>The woods that close it in, or null where there are none.</summary>
+    public Forest? Forest { get; init; }
+
+    /// <summary>What the mist at the end of the world closes around, as X and Z, or null for the bounds.</summary>
+    public Rect2? Haze { get; init; }
+
     /// <summary>Its lanes.</summary>
     public IReadOnlyList<LanePlan> Lanes { get; init; } = [];
 
@@ -69,7 +75,7 @@ internal sealed record ScenePlan
     /// <summary>Makes the ground of the place.</summary>
     /// <returns>The ground.</returns>
     public Ground Lay()
-        => new(Terrain, [.. Buildings.SelectMany(building => building.Solids()), .. Decks.SelectMany(deck => deck.Solids()), .. Runs.SelectMany(run => run.Solids()), .. Fixtures.SelectMany(fixture => fixture.Solids()), .. Trees.SelectMany(tree => tree.Solids()), .. Extras], Bounds, Sink, Water is not null, Fences);
+        => new(Terrain, [.. Buildings.SelectMany(building => building.Solids()), .. Decks.SelectMany(deck => deck.Solids()), .. Runs.SelectMany(run => run.Solids()), .. Fixtures.SelectMany(fixture => fixture.Solids()), .. Trees.SelectMany(tree => tree.Solids()), .. Forest?.Solids() ?? [], .. Extras], Bounds, Sink, Water is not null, Fences);
 
     /// <summary>Finds the number of a stretch, as <see cref="Ground.Move"/> takes it.</summary>
     /// <param name="name">Its name.</param>

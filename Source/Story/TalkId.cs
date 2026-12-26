@@ -325,5 +325,293 @@ internal enum TalkId
     PosyHalf,
 
     /// <summary>Posy on the platform, between errands.</summary>
-    PosyHalt
+    PosyHalt,
+
+    /// <summary>Bess by day.</summary>
+    BessDay,
+
+    /// <summary>Odo by day.</summary>
+    OdoDay,
+
+    /// <summary>Tilda by day.</summary>
+    TildaDay,
+
+    /// <summary>Gil by day.</summary>
+    GilDay,
+
+    /// <summary>Hob by day.</summary>
+    HobDay,
+
+    /// <summary>Winnie by day.</summary>
+    WinnieDay,
+
+    /// <summary>Avice by day.</summary>
+    AviceDay,
+
+    /// <summary>Rafe by day.</summary>
+    RafeDay,
+
+    /// <summary>Linnet by day.</summary>
+    LinnetDay,
+
+    /// <summary>Pim by day.</summary>
+    PimDay,
+
+    /// <summary>Sorrel by day.</summary>
+    SorrelDay,
+
+    /// <summary>Cuthbert by day.</summary>
+    CuthbertDay,
+
+    /// <summary>Greta by day.</summary>
+    GretaDay,
+
+    /// <summary>Barnaby by day.</summary>
+    BarnabyDay,
+
+    /// <summary>Bess at the fair.</summary>
+    BessFair,
+
+    /// <summary>Odo at the fair.</summary>
+    OdoFair,
+
+    /// <summary>Tilda at the fair.</summary>
+    TildaFair,
+
+    /// <summary>Gil at the fair.</summary>
+    GilFair,
+
+    /// <summary>Hob at the fair.</summary>
+    HobFair,
+
+    /// <summary>Winnie at the fair.</summary>
+    WinnieFair,
+
+    /// <summary>Avice at the fair.</summary>
+    AviceFair,
+
+    /// <summary>Rafe at the fair.</summary>
+    RafeFair,
+
+    /// <summary>Linnet at the fair.</summary>
+    LinnetFair,
+
+    /// <summary>Pim at the fair.</summary>
+    PimFair,
+
+    /// <summary>Sorrel at the fair.</summary>
+    SorrelFair,
+
+    /// <summary>Cuthbert at the fair.</summary>
+    CuthbertFair,
+
+    /// <summary>Greta at the fair.</summary>
+    GretaFair,
+
+    /// <summary>Barnaby at the fair.</summary>
+    BarnabyFair,
+
+    /// <summary>Perrin by day.</summary>
+    PerrinDay,
+
+    /// <summary>Alwin by day.</summary>
+    AlwinDay,
+
+    /// <summary>Marnie by day.</summary>
+    MarnieDay,
+
+    /// <summary>Fenner by day.</summary>
+    FennerDay,
+
+    /// <summary>Tobit by day.</summary>
+    TobitDay,
+
+    /// <summary>Corwin by day.</summary>
+    CorwinDay,
+
+    /// <summary>Hester by day.</summary>
+    HesterDay,
+
+    /// <summary>Osgood by day.</summary>
+    OsgoodDay,
+
+    /// <summary>Isolde by day.</summary>
+    IsoldeDay,
+
+    /// <summary>Basil by day.</summary>
+    BasilDay,
+
+    /// <summary>Edda by day.</summary>
+    EddaDay,
+
+    /// <summary>Bettany by day.</summary>
+    BettanyDay,
+
+    /// <summary>Aldous by day.</summary>
+    AldousDay,
+
+    /// <summary>Yara by day.</summary>
+    YaraDay,
+
+    /// <summary>Ferris by day.</summary>
+    FerrisDay,
+
+    /// <summary>Orla by day.</summary>
+    OrlaDay,
+
+    /// <summary>Silas by day.</summary>
+    SilasDay,
+
+    /// <summary>Ronan by day.</summary>
+    RonanDay,
+
+    /// <summary>Elsbeth by day.</summary>
+    ElsbethDay,
+
+    /// <summary>Ingram by day.</summary>
+    IngramDay,
+
+    /// <summary>Merle by day.</summary>
+    MerleDay,
+
+    /// <summary>Sunniva by day.</summary>
+    SunnivaDay,
+
+    /// <summary>Thane by day.</summary>
+    ThaneDay,
+
+    /// <summary>Mabel by day.</summary>
+    MabelDay,
+
+    /// <summary>Leopold by day.</summary>
+    LeopoldDay,
+
+    /// <summary>Philippa by day.</summary>
+    PhilippaDay,
+
+    /// <summary>Coralie by day.</summary>
+    CoralieDay,
+
+    /// <summary>Agnes by day.</summary>
+    AgnesDay,
+
+    /// <summary>Barrow by day.</summary>
+    BarrowDay,
+
+    /// <summary>Tuck by day.</summary>
+    TuckDay,
+
+    /// <summary>Lucan by day.</summary>
+    LucanDay,
+
+    /// <summary>Mr. Pell by day.</summary>
+    PellDay,
+
+    /// <summary>Isaura by day.</summary>
+    IsauraDay,
+
+    /// <summary>Dunstan by day.</summary>
+    DunstanDay,
+
+    /// <summary>Perrin at the fair.</summary>
+    PerrinFair,
+
+    /// <summary>Alwin at the fair.</summary>
+    AlwinFair,
+
+    /// <summary>Marnie at the fair.</summary>
+    MarnieFair,
+
+    /// <summary>Fenner at the fair.</summary>
+    FennerFair,
+
+    /// <summary>Tobit at the fair.</summary>
+    TobitFair,
+
+    /// <summary>Corwin at the fair.</summary>
+    CorwinFair,
+
+    /// <summary>Hester at the fair.</summary>
+    HesterFair,
+
+    /// <summary>Osgood at the fair.</summary>
+    OsgoodFair,
+
+    /// <summary>Isolde at the fair.</summary>
+    IsoldeFair,
+
+    /// <summary>Basil at the fair.</summary>
+    BasilFair,
+
+    /// <summary>Edda at the fair.</summary>
+    EddaFair,
+
+    /// <summary>Bettany at the fair.</summary>
+    BettanyFair,
+
+    /// <summary>Aldous at the fair.</summary>
+    AldousFair,
+
+    /// <summary>Yara at the fair.</summary>
+    YaraFair,
+
+    /// <summary>Ferris at the fair.</summary>
+    FerrisFair,
+
+    /// <summary>Orla at the fair.</summary>
+    OrlaFair,
+
+    /// <summary>Silas at the fair.</summary>
+    SilasFair,
+
+    /// <summary>Ronan at the fair.</summary>
+    RonanFair,
+
+    /// <summary>Elsbeth at the fair.</summary>
+    ElsbethFair,
+
+    /// <summary>Ingram at the fair.</summary>
+    IngramFair,
+
+    /// <summary>Merle at the fair.</summary>
+    MerleFair,
+
+    /// <summary>Sunniva at the fair.</summary>
+    SunnivaFair,
+
+    /// <summary>Thane at the fair.</summary>
+    ThaneFair,
+
+    /// <summary>Mabel at the fair.</summary>
+    MabelFair,
+
+    /// <summary>Leopold at the fair.</summary>
+    LeopoldFair,
+
+    /// <summary>Philippa at the fair.</summary>
+    PhilippaFair,
+
+    /// <summary>Coralie at the fair.</summary>
+    CoralieFair,
+
+    /// <summary>Agnes at the fair.</summary>
+    AgnesFair,
+
+    /// <summary>Barrow at the fair.</summary>
+    BarrowFair,
+
+    /// <summary>Tuck at the fair.</summary>
+    TuckFair,
+
+    /// <summary>Lucan at the fair.</summary>
+    LucanFair,
+
+    /// <summary>Mr. Pell at the fair.</summary>
+    PellFair,
+
+    /// <summary>Isaura at the fair.</summary>
+    IsauraFair,
+
+    /// <summary>Dunstan at the fair.</summary>
+    DunstanFair
 }

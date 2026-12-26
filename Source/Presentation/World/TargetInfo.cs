@@ -10,4 +10,6 @@ namespace Markwardt.ActionSim;
 /// <param name="MaxHealth">Its full health.</param>
 /// <param name="Bars">How many bars its health is shown in.</param>
 /// <param name="IsFoe">Whether defeating it is what a round asks for.</param>
-internal readonly record struct TargetInfo(int Id, bool IsPlayer, Vector3 Center, float Height, string Name, int Health, int MaxHealth, int Bars, bool IsFoe);
+/// <param name="Guard">How much of its guard is left, from zero to one, when it is another player.</param>
+/// <param name="IsAttacking">Whether it is about to strike or does so.</param>
+internal readonly record struct TargetInfo(int Id, bool IsPlayer, Vector3 Center, float Height, string Name, int Health, int MaxHealth, int Bars, bool IsFoe, float Guard = 1, bool IsAttacking = false);

@@ -425,14 +425,58 @@ internal sealed class Carver(Facets solid, Facets leaf, Transform3D frame, IRead
     /// <param name="fade">How much darker its lower edge is.</param>
     public void Card(Spray spray, Color tint, Vector3 middle, Vector3 across, Vector3 up, Vector3 facing, float light, float lower, float upper, float fade = 0.2f)
     {
-        Vector2 cell = new Vector2((int)spray % 4, (int)spray / 4) * 0.25f;
+        Vector2 cell = spray.Corner;
+        Vector2 extent = Spray.Extent;
         Vector3 normal = (frame.Basis * facing).Normalized();
         float phase = Roll((int)(middle.X * 100), (int)(middle.Z * 100));
         int first = leaf.Add(frame * (middle - across + up), normal, tint, light, cell, new Vector2(phase, upper));
-        leaf.Add(frame * (middle + across + up), normal, tint, light, cell + new Vector2(0.25f, 0), new Vector2(phase, upper));
-        leaf.Add(frame * (middle + across - up), normal, tint, light - fade, cell + new Vector2(0.25f, 0.25f), new Vector2(phase, lower));
-        leaf.Add(frame * (middle - across - up), normal, tint, light - fade, cell + new Vector2(0, 0.25f), new Vector2(phase, lower));
+        leaf.Add(frame * (middle + across + up), normal, tint, light, cell + new Vector2(extent.X, 0), new Vector2(phase, upper));
+        leaf.Add(frame * (middle + across - up), normal, tint, light - fade, cell + extent, new Vector2(phase, lower));
+        leaf.Add(frame * (middle - across - up), normal, tint, light - fade, cell + new Vector2(0, extent.Y), new Vector2(phase, lower));
         leaf.Quad(first, first + 1, first + 2, first + 3);
+    }
+
+    /// <summary>Bends a sheet of leaves over a grid: the closed outside of a crown or a hedge, a curtain, a frond, a trunk seen from afar.</summary>
+    /// <param name="spray">What is painted on it.</param>
+    /// <param name="repeats">How often the picture is laid across and along it, turned over from one time to the next, so that no seam shows. The faces are a multiple of it.</param>
+    /// <param name="columns">How many faces it has across.</param>
+    /// <param name="rows">How many faces it has along.</param>
+    /// <param name="at">Where it is, by the shares across and along from zero to one.</param>
+    /// <param name="facing">Where its leaves face, whichever side they are seen from.</param>
+    /// <param name="paint">The color of a place and the light painted on it.</param>
+    /// <param name="sway">How far the wind moves a place, in meters, or null for not at all.</param>
+    public void Quilt(Spray spray, Vector2I repeats, int columns, int rows, Func<float, float, Vector3> at, Func<float, float, Vector3> facing, Func<float, float, (Color Tint, float Light)> paint, Func<float, float, float>? sway = null)
+    {
+        // A sheet that repeats its picture stays clear of the pictures beside it.
+        float inset = repeats == Vector2I.One ? 0 : 0.02f;
+        float phase = Roll((int)(at(0, 0).X * 100), (int)(at(0, 0).Z * 100));
+
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                int first = leaf.Corners;
+
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    (int right, int down) = (corner is 1 or 2 ? 1 : 0, corner >> 1);
+                    (float u, float v) = ((column + right) / (float)columns, (row + down) / (float)rows);
+                    (Color tint, float light) = paint(u, v);
+                    Vector2 spot = new(Folded(column, right, columns, repeats.X), Folded(row, down, rows, repeats.Y));
+                    leaf.Add(frame * at(u, v), (frame.Basis * facing(u, v)).Normalized(), tint, light, spray.Corner + (((spot * (1 - (inset * 2))) + new Vector2(inset, inset)) * Spray.Extent), new Vector2(phase, sway?.Invoke(u, v) ?? 0));
+                }
+
+                leaf.Quad(first, first + 1, first + 2, first + 3);
+            }
+        }
+
+        // Where a corner of a face lies on the picture, when that is turned over every other time.
+        float Folded(int face, int end, int faces, int times)
+        {
+            int time = (int)MathF.Floor((face + 0.5f) * times / faces);
+            float share = Math.Clamp(((face + end) * times / (float)faces) - time, 0, 1);
+            return time % 2 == 0 ? share : 1 - share;
+        }
     }
 
     // A block of which only the front and the sides are there, with the edges of its front worn.

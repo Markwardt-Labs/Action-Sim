@@ -219,12 +219,42 @@ internal sealed class MotorTests(Node testScene) : TestClass(testScene)
         test.Place(player, open);
         test.Tap(player, InputButtons.Guard);
         player.State.Action.ShouldBe(PlayerAction.Guard);
-        test.Run(Tuning.GuardTicks + 2);
+        test.Run(Tuning.GuardFreshTicks + Tuning.GuardLowerTicks + 1);
         player.State.Action.ShouldBe(PlayerAction.Idle);
         test.Tap(player, InputButtons.Guard, Vector3.Right);
         player.State.Action.ShouldBe(PlayerAction.Dodge);
         test.Run(Tuning.DodgeTicks + 2);
         player.State.Position.X.ShouldBeGreaterThan(2.5f);
+    }
+
+    /// <summary>After a step aside there is a short rest before the next, however fast the button is hammered, while a press at its very end is still remembered.</summary>
+    [Test]
+    public void StepsAsideNeedARest()
+    {
+        TestWorld test = new();
+        Player player = test.Join();
+        test.Place(player, open);
+        int length = TestWorld.Content.Weapons[player.State.Wielded].StepTicks;
+        List<int> starts = [];
+
+        for (int tick = 0; tick < 4 * (length + Tuning.DodgeRestTicks); tick++)
+        {
+            player.Input = PlayerInput.From(tick % 2 == 0 ? InputButtons.Guard : InputButtons.None, tick / 60 % 2 == 0 ? Vector3.Right : Vector3.Left);
+            test.Run();
+
+            if (player.State.Action == PlayerAction.Dodge && !starts.Contains(player.State.ActionStart))
+            {
+                starts.Add(player.State.ActionStart);
+            }
+        }
+
+        starts.Count.ShouldBeInRange(3, 4);
+        starts.Zip(starts.Skip(1), (first, second) => second - first).ShouldAllBe(gap => gap >= length + Tuning.DodgeRestTicks);
+        player.Input = default;
+        test.Run(Tuning.DodgeRestTicks + length);
+        test.Hold(player, 2, InputButtons.None, Vector3.Right);
+        test.Hold(player, 1, InputButtons.Guard, Vector3.Right);
+        player.State.Action.ShouldBe(PlayerAction.Dodge);
     }
 
     /// <summary>A spell costs magic and takes effect a moment later.</summary>

@@ -27,6 +27,16 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
         new("town_broken", SceneId.Town, 18.9f, new Vector3(62, 6, 16), new Vector3(100, 30, -46)) { Hero = new Vector3(65, 1.95f, 5), Mood = TownMood.Broken, Signs = Signs.Cracks | Signs.Break, Fov = 60 },
         new("town_folding", SceneId.Town, 18.9f, new Vector3(86, 7.4f, -2), new Vector3(-10, 12, -14)) { Mood = TownMood.Broken, Signs = Signs.Cracks | Signs.Break | Signs.Folding, Fov = 44 },
         new("town_hollow", SceneId.Town, 9, new Vector3(-15.4f, 5.7f, -8.4f), new Vector3(6, 1.6f, 2.4f)) { Mood = TownMood.Hollow, Signs = Signs.NoDoor | Signs.Break | Signs.Folding },
+        new("town_woods", SceneId.Town, 12, new Vector3(11, 8.6f, -160), new Vector3(6, 6, -138)),
+        new("town_edge", SceneId.Town, 10, new Vector3(-104, 9, -138), new Vector3(-103, 7, -154)) { Hero = new Vector3(-103.6f, 5, -144) },
+        new("town_thicket", SceneId.Town, 12, new Vector3(141, 4.6f, -45.4f), new Vector3(140, 2.8f, -51)) { Hero = new Vector3(140, 1.66f, -50.6f) },
+        new("town_wood_lane", SceneId.Town, 9.5f, new Vector3(4.2f, 9, -132), new Vector3(8, 8, -150)) { Hero = new Vector3(4.6f, 5.4f, -139) },
+        new("town_far_shore", SceneId.Town, 9.5f, new Vector3(50, 5, -70), new Vector3(110, 6, -70)),
+        new("town_meadow", SceneId.Town, 9.5f, new Vector3(-118, 6, -20), new Vector3(-150, 4, -40)) { Hero = new Vector3(-121.5f, 4, -22.4f) },
+        new("town_willow", SceneId.Town, 9.5f, new Vector3(32.4f, 3.4f, -25), new Vector3(38, 3.4f, -28.25f)) { Hero = new Vector3(35.6f, 1.25f, -25) },
+        new("town_willow_under", SceneId.Town, 12, new Vector3(37, 3, -26.6f), new Vector3(38.4f, 5.6f, -29)) { Fov = 75 },
+        new("town_hedge", SceneId.Town, 10, new Vector3(-59.6f, 3.4f, 11.4f), new Vector3(-66, 2.2f, 8)),
+        new("town_hedge_end", SceneId.Town, 15.5f, new Vector3(-76.4f, 3.7f, 12), new Vector3(-73, 2.4f, 8.4f)),
         new("detail_bakery", SceneId.Town, 10, new Vector3(-26.4f, 5.8f, -13), new Vector3(-30.6f, 5.1f, -14.4f)) { Fov = 66 },
         new("detail_waiting", SceneId.Town, 18.9f, new Vector3(109, 4.7f, -0.6f), new Vector3(101.5f, 4.1f, 1.6f)) { Mood = TownMood.Fair, Fov = 66 },
         new("detail_chandlery", SceneId.Town, 12, new Vector3(-46, 5.4f, 76.6f), new Vector3(-45.4f, 4.6f, 80.4f)) { Fov = 70 },
@@ -64,7 +74,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
         Camera3D camera = new() { Current = true, Far = 1400 };
         AddChild(camera);
 
-        foreach (IGrouping<SceneId, PlaceView> group in views.Concat(Courses()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
+        foreach (IGrouping<SceneId, PlaceView> group in views.Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
         {
             ScenePlan plan = places.Plan(group.Key)!;
             long start = Stopwatch.GetTimestamp();
@@ -129,6 +139,35 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
                 ShotKey key = course.Keys[index];
                 yield return new PlaceView($"shot_{id}_{index}", scene, hour, key.Eye, key.Look) { Mood = mood, Signs = signs, Fov = key.Angle };
             }
+        }
+    }
+
+    // Every home as somebody sees it who comes along the lane, from nearby, from above and from behind.
+    private IEnumerable<PlaceView> Homes()
+    {
+        foreach (Building house in places.Plan(SceneId.Town)!.Buildings.Where(house => house.Home is not null))
+        {
+            Ground ground = places.Ground(SceneId.Town);
+            float far = 5.6f + (house.Half.X * 0.6f) + (house.Eaves * 0.35f);
+            Vector3 target = house.Set(0, (house.Eaves + (house.Pitch * 0.4f)) * 0.5f, house.Half.Y);
+
+            // Whoever looks stands where nothing is in the way, near or far.
+            Vector3 eye = new[] { 1, 0.86f, 0.72f, 0.6f, 0.5f, 0.4f }
+                .SelectMany(_ => new[] { 0.42f, -0.42f, 0.15f, -0.15f, 0.7f, -0.7f }, (share, aside) => house.Set(far * share * aside, 0, house.Half.Y + (far * share)))
+                .Select(place => place with { Y = MathF.Max(MathF.Max(ground.Floor(place with { Y = house.Place.Y + 1 }, 0.5f), house.Place.Y - 1), 0.4f) + 1.75f })
+                .OrderByDescending(place => new[] { -0.8f, 0, 0.8f }.Sum(aside => ground.Sight(place, house.Set(aside * house.Half.X, 1.4f, house.Half.Y + 0.7f), 0.12f)) - (ground.Ceiling(place, 0) < place.Y + 3 ? 1 : 0) - (ground.Holds(place, 1.1f) ? 1.5f : 0))
+                .First();
+            yield return new PlaceView($"home_{house.Number:00}", SceneId.Town, 11, eye, target) { Fov = 66 };
+            yield return new PlaceView($"homenear_{house.Number:00}", SceneId.Town, 12, house.Set(0.6f, 1.9f, house.Half.Y + 4.6f), house.Set(0, 1.5f, 0)) { Fov = 74 };
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                Vector3 beside = house.Set(side * (house.Half.X + 5.4f), 2.3f, 2.4f);
+                yield return new PlaceView($"home{(side < 0 ? "left" : "right")}_{house.Number:00}", SceneId.Town, 12, beside with { Y = MathF.Max(beside.Y, ground.Floor(beside, 2) + 1.7f) }, house.Set(side * house.Half.X * 0.6f, 1.6f, 0.4f)) { Fov = 70 };
+            }
+
+            yield return new PlaceView($"homeover_{house.Number:00}", SceneId.Town, 11, house.Set(-9, house.Eaves + house.Pitch + 3.5f, 9), house.Set(0, house.Eaves * 0.6f, 0)) { Fov = 58 };
+            yield return new PlaceView($"homeback_{house.Number:00}", SceneId.Town, 15, house.Set(8, house.Eaves + house.Pitch + 2, -10), house.Set(0, house.Eaves * 0.6f, 0)) { Fov = 58 };
         }
     }
 

@@ -33,8 +33,14 @@ internal interface IInputBindings
     /// <summary>Jump and glide.</summary>
     StringName Jump { get; }
 
-    /// <summary>Guard and dodge.</summary>
+    /// <summary>Guard and dodge, in a fight or not.</summary>
     StringName Guard { get; }
+
+    /// <summary>Guard and dodge in a fight, and sprint outside of one.</summary>
+    StringName Dash { get; }
+
+    /// <summary>Sprint and nothing else.</summary>
+    StringName Sprint { get; }
 
     /// <summary>The reaction command.</summary>
     StringName Reaction { get; }
@@ -102,6 +108,7 @@ internal sealed class InputBindings : IInputBindings
         ["attack"] = ("the left mouse button", "A"),
         ["jump"] = ("Space", "B"),
         ["guard"] = ("Shift", "X"),
+        ["sprint"] = ("Shift", "X"),
         ["reaction"] = ("E", "Y"),
         ["lock"] = ("Tab", "the right bumper"),
         ["menu"] = ("the arrow keys", "the D-pad"),
@@ -143,6 +150,12 @@ internal sealed class InputBindings : IInputBindings
 
     /// <inheritdoc />
     public StringName Guard { get; } = "guard";
+
+    /// <inheritdoc />
+    public StringName Dash { get; } = "guard_or_sprint";
+
+    /// <inheritdoc />
+    public StringName Sprint { get; } = "sprint";
 
     /// <inheritdoc />
     public StringName Reaction { get; } = "reaction";
@@ -203,7 +216,8 @@ internal sealed class InputBindings : IInputBindings
         ("Camera", "Mouse", "Right stick"),
         ("Attack / confirm command", "Left mouse, J", "A"),
         ("Jump, again in the air, hold to glide", "Space", "B"),
-        ("Guard (still) / dodge (running) / air slide", "Shift, right mouse", "X"),
+        ("Guard (hold, still) / dodge (running) / air slide", "Shift, right mouse", "X"),
+        ("Sprint (hold, running, out of a fight)", "Shift", "X, left stick press"),
         ("Reaction command", "E", "Y"),
         ("Lock on / let go", "Tab, middle mouse", "Right bumper"),
         ("Next target", "R", "Right stick press"),
@@ -233,7 +247,9 @@ internal sealed class InputBindings : IInputBindings
         Bind(LookDown, Axis(JoyAxis.RightY, 1));
         Bind(Attack, Mouse(MouseButton.Left), Key(Godot.Key.J), Pad(JoyButton.A));
         Bind(Jump, Key(Godot.Key.Space), Pad(JoyButton.B));
-        Bind(Guard, Key(Godot.Key.Shift), Mouse(MouseButton.Right), Pad(JoyButton.X));
+        Bind(Guard, Mouse(MouseButton.Right));
+        Bind(Dash, Key(Godot.Key.Shift), Pad(JoyButton.X));
+        Bind(Sprint, Pad(JoyButton.LeftStick));
         Bind(Reaction, Key(Godot.Key.E), Pad(JoyButton.Y));
         Bind(Lock, Key(Godot.Key.Tab), Mouse(MouseButton.Middle), Pad(JoyButton.RightShoulder));
         Bind(Switch, Key(Godot.Key.R), Pad(JoyButton.RightStick));

@@ -22,5 +22,11 @@ internal enum DeckKind
     Trestle,
 
     /// <summary>A piece of lane with grass at its sides, torn out of the ground.</summary>
-    Torn
+    Torn,
+
+    /// <summary>Wooden steps between two walks of different heights.</summary>
+    Flight,
+
+    /// <summary>A round landing of stone, where a stair turns: as long as it is wide.</summary>
+    Landing
 }

@@ -1,8 +1,8 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>
-/// Plays a hero by itself for scripted scenarios: it runs at whoever is nearest, strikes, guards now and then, and uses spells and
-/// forms when it can afford them.
+/// Plays a hero by itself for scripted scenarios: it runs at whoever is nearest, strikes, holds its guard up against some of the
+/// blows that come and answers them, and uses spells and forms when it can afford them.
 /// </summary>
 /// <param name="seed">What makes one bot play differently from another.</param>
 internal sealed class BotInput(int seed) : IInputSource
@@ -27,6 +27,9 @@ internal sealed class BotInput(int seed) : IInputSource
     /// <summary>Whether the bot stands still and does nothing but what is wanted of it.</summary>
     public bool IsIdle { get; set; }
 
+    /// <summary>What the bot does while it is idle: the buttons it holds and the direction it pushes.</summary>
+    public (InputButtons Buttons, Vector3 Wish) Pose { get; set; }
+
     /// <inheritdoc />
     public PlayerInput Sample()
     {
@@ -43,7 +46,7 @@ internal sealed class BotInput(int seed) : IInputSource
 
         if (World?.Self is not { IsAlive: true } self || IsIdle)
         {
-            return PlayerInput.From(InputButtons.None, Vector3.Zero, 0, command);
+            return PlayerInput.From(IsIdle ? Pose.Buttons : InputButtons.None, IsIdle ? Pose.Wish : Vector3.Zero, 0, command);
         }
 
         Vector3 place = World.SelfPosition;
@@ -76,6 +79,15 @@ internal sealed class BotInput(int seed) : IInputSource
             buttons |= InputButtons.Reaction;
         }
 
+        // Whoever's blow was stopped is answered at once, and nobody stands behind a guard for longer than there is somebody to guard against.
+        bool hasStopped = self.Action == PlayerAction.Guard && self.GuardedTick >= self.ActionStart && self.GuardedTick > 0;
+        guardUntil = hasStopped ? tick : guardUntil;
+
+        if (hasStopped && tick % 2 == 0)
+        {
+            return PlayerInput.From(buttons | InputButtons.Attack, Vector3.Zero, found.Id, command);
+        }
+
         if (tick < guardUntil)
         {
             return PlayerInput.From(buttons | InputButtons.Guard, Vector3.Zero, found.Id, command);
@@ -96,9 +108,9 @@ internal sealed class BotInput(int seed) : IInputSource
             buttons |= InputButtons.Jump;
         }
 
-        if (random.Next(260) == 0)
+        if (found.IsAttacking && gap < 4.5f && random.Next(60) == 0)
         {
-            guardUntil = tick + 14;
+            guardUntil = tick + random.Next(20, 75);
         }
 
         if (!IsPlain && command == CommandCode.None && random.Next(240) == 0)

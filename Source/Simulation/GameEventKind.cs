@@ -9,7 +9,7 @@ internal enum GameEventKind
     /// <summary>A blow landed. The value is the damage and the flags are those of the hit.</summary>
     Hit,
 
-    /// <summary>A blow was guarded.</summary>
+    /// <summary>A blow was guarded. The value is one when the guard was fresh.</summary>
     Guarded,
 
     /// <summary>A blow glanced off armor.</summary>
@@ -82,5 +82,8 @@ internal enum GameEventKind
     Sounded,
 
     /// <summary>A bout of tipping was won. The value is the points of the one who won it.</summary>
-    Scored
+    Scored,
+
+    /// <summary>A blow broke a guard and landed.</summary>
+    GuardBroken
 }

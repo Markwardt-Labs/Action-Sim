@@ -17,6 +17,7 @@ internal sealed class FightFoley(int seed) : Foley(seed)
             SoundKind.Hit => Make(0.16f, time => ((Noise() * 0.6f) + Tone(time, 210 - (700 * time)) + (Tone(time, 1400) * 0.25f)) * Fade(time, 26) * 0.7f, 0.6f),
             SoundKind.HeavyHit => Make(0.4f, time => ((Noise() * 0.6f) + (Tone(time, 110 - (170 * time)) * 1.3f) + (Tone(time, 880) * 0.3f * Fade(time, 30))) * Fade(time, 10) * 0.9f, 0.4f),
             SoundKind.Guard => Make(0.3f, time => (Tone(time, 990) + (Tone(time, 1480) * 0.7f) + (Tone(time, 2630) * 0.4f) + (Noise() * 0.3f * Fade(time, 60))) * Fade(time, 14) * 0.35f, 0.9f),
+            SoundKind.GuardBreak => Make(0.75f, time => ((Noise() * 0.7f * Fade(time, 22)) + (Tone(time, 170 - (110 * time)) * 0.9f * Fade(time, 9)) + (((Tone(time, 1240 - (420 * time)) * 0.5f) + (Tone(time, 1873 - (700 * time)) * 0.4f) + (Tone(time, 2790 - (900 * time)) * 0.3f)) * Fade(time, 7)) + (Noise() * 0.25f * Hump(time - 0.1f, 0.5f) * MathF.Max(MathF.Sin(time * 170), 0))) * 0.6f, 0.75f),
             SoundKind.Deflect => Make(0.2f, time => (Tone(time, 420) + (Tone(time, 633) * 0.6f) + (Noise() * 0.5f)) * Fade(time, 24) * 0.4f, 0.5f),
             SoundKind.Whoosh => Make(0.26f, time => Noise() * Hump(time, 0.26f) * 0.45f, 0.08f + 0.0f),
             SoundKind.Jump => Make(0.16f, time => (Tone(time, 300 + (900 * time)) * 0.5f + (Noise() * 0.2f)) * Hump(time, 0.16f) * 0.4f, 0.4f),

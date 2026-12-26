@@ -123,7 +123,7 @@ internal sealed class ProjectileSystem(World world)
 
             switch (world.Combat.StrikePlayer(player, hit, hit.Power * projectile.Strength, state.Owner, from, contact))
             {
-                case StrikeOutcome.Guarded or StrikeOutcome.Absorbed when projectile.Definition.IsReflectable:
+                case StrikeOutcome.Parried or StrikeOutcome.Absorbed when projectile.Definition.IsReflectable:
                     Reflect(projectile, player);
                     return;
 

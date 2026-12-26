@@ -9,23 +9,27 @@ internal sealed class PlacePaints
     /// <param name="kit">Gets the shaders and the noise.</param>
     /// <param name="pictures">The stack of pictures.</param>
     /// <param name="sprays">The leaves.</param>
-    public PlacePaints(IModelKit kit, Texture2DArray pictures, Texture2D sprays)
+    /// <param name="crowns">The pictures of plants far away.</param>
+    public PlacePaints(IModelKit kit, Texture2DArray pictures, Texture2D sprays, Texture2D crowns)
     {
         Scenery = Made(kit, "Scenery");
         Ground = Made(kit, "Ground");
         Soil = Made(kit, "Ground");
         Foliage = Made(kit, "Foliage");
         Grass = Made(kit, "Foliage");
+        Crowns = Made(kit, "Crown");
         Mere = Made(kit, "Mere");
         Stream = Made(kit, "Mere");
         Mist = Made(kit, "Mist");
         Globe = Made(kit, "Globe");
         Smoke = Made(kit, "Mist");
-        all = [Scenery, Ground, Soil, Foliage, Grass, Mere, Stream, Mist, Globe, Smoke];
+        all = [Scenery, Ground, Soil, Foliage, Grass, Crowns, Mere, Stream, Mist, Globe, Smoke];
         Array.ForEach([Scenery, Ground, Soil], paint => paint.SetShaderParameter("pictures", pictures));
         Array.ForEach([Foliage, Grass], paint => paint.SetShaderParameter("sprays", sprays));
         Ground.SetShaderParameter("mapped", 1f);
-        Grass.SetShaderParameter("reach", 46f);
+        Grass.SetShaderParameter("rooted", 1f);
+        Crowns.SetShaderParameter("sprays", crowns);
+        Crowns.SetShaderParameter("extent", Vector2.One / CrownBook.Grid);
         Stream.SetShaderParameter("flow", 0.9f);
         Smoke.SetShaderParameter("pace", 32f);
         Smoke.SetShaderParameter("lean", 1.7f);
@@ -46,6 +50,9 @@ internal sealed class PlacePaints
 
     /// <summary>Grass, which is only there near the eye.</summary>
     public ShaderMaterial Grass { get; }
+
+    /// <summary>Pictures of trees and shrubs far away.</summary>
+    public ShaderMaterial Crowns { get; }
 
     /// <summary>Still water.</summary>
     public ShaderMaterial Mere { get; }
@@ -78,8 +85,11 @@ internal sealed class PlacePaints
     /// <param name="light">The light.</param>
     /// <param name="level">The height the mist lies on.</param>
     /// <param name="line">West of which X the land folds.</param>
-    public void Show(DayLight light, float level, float line)
+    /// <param name="eye">Where the camera is.</param>
+    public void Show(DayLight light, float level, float line, Vector3 eye)
     {
+        Array.ForEach([Scenery, Foliage, Grass, Crowns], paint => paint.SetShaderParameter("viewer", eye));
+
         foreach (ShaderMaterial paint in all)
         {
             paint.SetShaderParameter("mist_color", light.Mist);

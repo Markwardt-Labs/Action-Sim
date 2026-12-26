@@ -10,7 +10,8 @@ Friends on your network find your story under **Story Mode**, **Join a friend's 
 - **Talk, take, look.** Stand close and press the reaction button. The attack button goes on with a talk and gives the answer the cursor is on. Holding it cuts short a scene the camera shows by itself.
 - **Punts.** Step in with the reaction button and pole with the movement keys the way you look.
 - **Tools.** The **reed knife** cuts quickly, three times in a row. The **punt pole** reaches far, and lunges as its third blow or at a foe further off. The **boat mallet** is slow and heavy: keep the attack button pressed until it shakes, then let go.
-- **Blocking and stepping aside.** Guard while standing blocks from the front, guard while moving steps aside. Both are more modest than those of battle mode, until the hero has learned better.
+- **Sprinting.** Hold Shift while you walk, whenever nobody is out to fight you.
+- **Blocking and stepping aside.** Hold guard while standing to block from the front, and press it while moving in a fight to step aside. Stepping aside is more modest than the roll of battle mode, until the hero has learned better, and there is a short rest between two of them.
 - **Food.** Bread and jam heal, from the command menu or with a key of their own. You stand still while you eat.
 - **The pack** holds tools, charms, clothes and what your hero has learned. Two charms count at a time. Tools and charms can be changed whenever nothing is after you, and clothes at any time.
 - **Falling.** A friend who stays beside you helps you up. When everyone has fallen, the fight begins again.
@@ -84,7 +85,8 @@ Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1
 | Camera | Mouse | Right stick |
 | Attack, confirm a command | Left click, J | A |
 | Jump, again in the air, hold to glide | Space | B |
-| Guard (standing), dodge (running), air slide | Shift, right click | X |
+| Guard (hold, standing), dodge (running), air slide | Shift, right click | X |
+| Sprint (hold, running outside of a fight) | Shift | X, or press left stick |
 | Reaction command | E | Y |
 | Lock on, let go | Tab, middle click | Right bumper |
 | Next target | R | Press right stick |
@@ -107,8 +109,9 @@ The **Controls** page of the title screen and of the menu in a match shows the s
 - **Aim.** Attacks go for the target locked on to, or else for whoever is nearest, with a preference for where you push, and close the gap by themselves. Locking on also turns the camera to keep the target ahead. Its name and health stand at the top right.
 - **Combos.** Attack again and again: three blows on the ground or in the air, then a finisher that launches or slams. The first blow becomes a dash at a target that is far away and a rising cut at one overhead, and the finisher becomes a sweep all around when three or more others stand close. The guard button during a ground combo, with no direction pushed, cuts the target skyward, to be followed with a jump, and during an air combo it sweeps around. A press shortly before a move ends is remembered.
 - **Other tools.** With the knife, the pole or the mallet your hero fights as in the story: each has chains, a reach and a step aside of its own.
-- **Guard and counter.** Guard while standing stops blows from the front for a third of a second and throws back whoever struck. Attack right after a blow was stopped for a counter that sweeps everyone near away. Some attacks cannot be guarded.
-- **Dodge.** Guard while running rolls, and nothing touches you for most of the roll. In the air the same button slides once per jump.
+- **Guard and counter.** Hold guard while standing to stop blows from the front. Each wears down the guard gauge above your health, and the blow that empties it breaks the guard, lands and leaves you reeling until part of it has mended. A guard raised just before the blow costs nothing, throws back whoever struck and returns shots. Attack right after a blow was stopped for a counter that sweeps everyone near away. Some attacks cannot be guarded.
+- **Sprint.** With nobody near to fight, nobody locked on to and no blow in the last few seconds, Shift while running sprints instead of dodging. The right mouse button dodges everywhere.
+- **Dodge.** Guard while running rolls, and nothing touches you for most of the roll. There is a rest of half a second before the next one. In the air the same button slides once per jump.
 - **When thrown.** In the air after a blow, jump to catch yourself or attack to dash back at whoever struck you.
 - **Reaction commands.** When a prompt appears above the command menu, the reaction button answers what a monster is doing: **Vault** over a charging Lancer to strike its back, **Topple** a Bulwark that slams or rolls so that it lies helpless, **Rebound** to send bolts back at whoever sent them, and **Clash** to meet the Regent's dash blade on blade.
 - **Magic.** Six spells cost magic: **Flare** burns in a ring around you, **Frost** sends a shard that pierces, **Volt** strikes the target's place from above, **Mend** spends all the magic left and restores three fifths of your health, **Pull** draws monsters into a vortex, and **Mirror** raises a dome that swallows blows and bursts with what it took. When the gauge is empty it refills by itself in ten seconds, and nothing can be cast until then. Magic orbs shorten the wait and an Ether ends it.
@@ -116,7 +119,7 @@ The **Controls** page of the title screen and of the menu in a match shows the s
 - **Items.** Tonics restore health and Ethers fill the magic gauge. Everyone has three and two of them against monsters, and fewer against each other.
 - **Orbs.** Fallen monsters leave green orbs for health, blue for magic and gold for surge, which fly to a player who comes near.
 - **Do not juggle the boss forever.** Struck too often while he is helpless, he bursts free, and that burst cannot be guarded.
-- **On screen.** Top left: the best players and you, with their scores, or the teams, or the bouts being fought. Top middle: the round or the time left, and in a bout both sides with their health. Top right: the target. Bottom left: the command menu, with the reaction command above it while one is on offer. Bottom right: health, magic with the time until it refills, the Surge gauge or the time left of a form, and the items. Rivals nearby carry their health above their heads, and teammates and opponents wear the color of their team.
+- **On screen.** Top left: the best players and you, with their scores, or the teams, or the bouts being fought. Top middle: the round or the time left, and in a bout both sides with their health. Top right: the target. Bottom left: the command menu, with the reaction command above it while one is on offer. Bottom right: the guard while it is raised or worn, health, magic with the time until it refills, the Surge gauge or the time left of a form, and the items. Rivals nearby carry their health above their heads, and teammates and opponents wear the color of their team.
 
 ## Launch options
 

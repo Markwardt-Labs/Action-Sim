@@ -44,6 +44,8 @@ internal sealed partial class PlayerView : Node3D
     private readonly Color outline = new(0.05f, 0.04f, 0.12f);
     private readonly float floating = 0.03f;
     private readonly float ringSize = 0.72f;
+    private readonly float steepness = 0.05f;
+    private readonly float steepest = 0.2f;
     private PuppetGear? gear;
     private BladeTrail? trail;
     private BladeTrail? offTrail;
@@ -55,6 +57,8 @@ internal sealed partial class PlayerView : Node3D
     private float clock;
     private float hurt;
     private float shield;
+    private float bank;
+    private float facing;
     private bool wasAlive = true;
     private bool isPlaced;
     private bool isKindled;
@@ -133,6 +137,10 @@ internal sealed partial class PlayerView : Node3D
         Position = position;
         Rotation = new Vector3(0, yaw, 0);
         float pace = Heading.Flat(velocity).Length();
+        bank = delta > 0 ? Mathf.Lerp(bank, Math.Clamp(Heading.Wrap(yaw - facing) / delta * -steepness, -steepest, steepest), 1 - MathF.Exp(-9 * delta)) : bank;
+        facing = yaw;
+        animator.Bank = bank;
+        animator.Jolt = MathF.Max(0, animator.Jolt - (delta * 4.5f));
         animator.Update(state, tick, pace, velocity.Y, delta, step.Length() > 0.01f ? Heading.Wrap(Heading.Of(step) - yaw) : 0);
         gear?.Slide(animator.Slide, state.Riding != 0);
         puppet.Apply(animator.Pose, 1 - animator.Both);
@@ -169,6 +177,10 @@ internal sealed partial class PlayerView : Node3D
     /// <summary>Lights the hero up for a moment, for a blow that landed on it.</summary>
     public void Hurt()
         => hurt = 1;
+
+    /// <summary>Drives the hero's guard back for a moment, for a blow that it took.</summary>
+    public void Jolt()
+        => animator.Jolt = 1;
 
     // The ring at the feet in the color of the team, which only a hero who is in one ever needs.
     private void Mark(Color? badge)

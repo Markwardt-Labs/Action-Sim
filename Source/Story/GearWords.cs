@@ -6,7 +6,7 @@ internal sealed class GearWords
     private readonly Dictionary<CharmId, (string Name, string Text)> charms = new()
     {
         [CharmId.BakersButton] = ("Baker's button", "Off Dot's old coat. You take more before you fall."),
-        [CharmId.TwineKnot] = ("Knot of net twine", "It holds. So does your block, for longer."),
+        [CharmId.TwineKnot] = ("Knot of net twine", "It holds. So does your block, against more."),
         [CharmId.CorkFloat] = ("Cork float", "Keeps you up. Food does you more good."),
         [CharmId.BentNail] = ("Bent nail", "Somebody hit it hard, once. You hit harder."),
         [CharmId.HeronFeather] = ("Heron's feather", "Gray and light. You step aside faster and further."),

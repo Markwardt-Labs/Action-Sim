@@ -24,8 +24,8 @@ internal sealed record Run(RunKind Kind, IReadOnlyList<Vector3> Points, float He
                 Yaw = MathF.Atan2(-way.Z, way.X),
                 Bottom = MathF.Min(from.Y, to.Y) - Height,
                 Top = MathF.Max(from.Y, to.Y),
-                Surface = Kind is RunKind.Hedge or RunKind.Fence ? Surface.Grass : Surface.Stone,
-                IsLow = Kind is RunKind.Garden or RunKind.Fence or RunKind.Hedge
+                Surface = Kind switch { RunKind.Hedge or RunKind.Fence => Surface.Grass, RunKind.Rail => Surface.Wood, _ => Surface.Stone },
+                IsLow = Kind is RunKind.Garden or RunKind.Fence or RunKind.Hedge or RunKind.Rail
             };
         }
     }

@@ -61,6 +61,10 @@ internal sealed class Ground
     private readonly float edge = 1.2f;
     private readonly float footing = 0.35f;
     private readonly float shore = 0.05f;
+    private readonly float leap = 0.45f;
+    private readonly float seam = 0.02f;
+    private readonly int leaps = 11;
+    private readonly int halvings = 5;
     private readonly Vector3[] sides = [Vector3.Right, Vector3.Left, Vector3.Back, Vector3.Forward];
     private readonly float[] turns = [0.45f, -0.45f, 0.9f, -0.9f, 1.3f, -1.3f];
     private readonly float? level;
@@ -110,7 +114,8 @@ internal sealed class Ground
         {
             Vector2 local = solid.Local(place.X, place.Z);
 
-            if (solid.Covers(local) && solid.TopAt(local) is float top && top > best && top <= place.Y + climb)
+            // Boards that meet at a slant leave a hair between them.
+            if (solid.Covers(local, seam) && solid.TopAt(local) is float top && top > best && top <= place.Y + climb)
             {
                 best = top;
             }
@@ -146,8 +151,9 @@ internal sealed class Ground
     /// <param name="climb">How high a step it takes.</param>
     /// <param name="isCareful">Whether it stops at an edge above deep water instead of going over.</param>
     /// <param name="fence">The number of the stretch or the court it has to stay in, counted from one, or zero.</param>
+    /// <param name="isShy">Whether deep water is a wall to it, however it gets there, unless it is in the air and there is something to land on ahead.</param>
     /// <returns>Where it ends up.</returns>
-    public Vector3 Move(Vector3 from, Vector3 to, float radius, float height, float climb, bool isCareful, int fence = 0)
+    public Vector3 Move(Vector3 from, Vector3 to, float radius, float height, float climb, bool isCareful, int fence = 0, bool isShy = false)
     {
         if (Radius > 0)
         {
@@ -162,7 +168,8 @@ internal sealed class Ground
         {
             Vector3 next = Push(place + (path / steps), radius, height, climb);
 
-            place = isCareful && Sink is not null ? Back(place, next, from.Y) : next;
+            next = isCareful && Sink is not null ? Back(place, next, from.Y) : next;
+            place = isShy && IsWater ? Ashore(place, next, isCareful) : next;
         }
 
         place.X = Math.Clamp(place.X, Bounds.Position.X + radius, Bounds.End.X - radius);
@@ -333,6 +340,55 @@ internal sealed class Ground
     // An edge counts only where there is deep water or mist below. Anywhere else a body may step down as far as it likes.
     private bool IsEdge(Vector3 place, float height)
         => Sink is { } sink && Floor(place with { Y = height }, 0.5f) is float floor && floor < sink && floor < height - edge;
+
+    private bool IsWet(Vector3 place)
+        => Sink is { } sink && Floor(place, 0.5f) is float floor && floor < sink + shore;
+
+    // Whether somebody who jumps over water comes down on something. Low jumps and falls both count, since only the way ahead is asked for.
+    private bool CanLand(Vector3 place, Vector3 way)
+        => Enumerable.Range(1, leaps).Any(step => !IsWet(place + (way * step * leap)));
+
+    // Turns a body along the brink of deep water instead of letting it in. Whoever is in it already gets out again.
+    private Vector3 Ashore(Vector3 before, Vector3 place, bool isWalking)
+    {
+        if (!IsWet(place) || IsWet(before))
+        {
+            return place;
+        }
+
+        Vector3 path = Heading.Flat(place - before);
+        float length = path.Length();
+
+        if (length < 0.0001f || (!isWalking && CanLand(before, path / length)))
+        {
+            return length < 0.0001f ? before with { Y = place.Y } : place;
+        }
+
+        foreach (float turn in turns)
+        {
+            if (IsWet(Slide(turn)))
+            {
+                continue;
+            }
+
+            // The way along the brink lies between this turn and a smaller one that still leads into the water. The closer it is found, the smoother one slides.
+            float dry = turn;
+            float wet = 0;
+
+            for (int halving = 0; halving < halvings; halving++)
+            {
+                float middle = (dry + wet) * 0.5f;
+                (dry, wet) = IsWet(Slide(middle)) ? (dry, middle) : (middle, wet);
+            }
+
+            return Slide(dry);
+        }
+
+        return before with { Y = place.Y };
+
+        Vector3 Slide(float turn)
+            => (before + (path.Rotated(Vector3.Up, turn) * MathF.Cos(turn))) with { Y = place.Y };
+    }
 
     private bool IsShallow(Vector3 place, float draft)
         => Terrain is not null && Terrain.Height(place.X, place.Z) > -draft;

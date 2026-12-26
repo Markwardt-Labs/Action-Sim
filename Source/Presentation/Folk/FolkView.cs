@@ -32,6 +32,10 @@ internal sealed partial class FolkView : Node3D
     private readonly Tinker things = new();
     private readonly Toolsmith tools = new();
     private readonly Trinkets trinkets;
+    private readonly float farthest = 90;
+    private readonly float distant = 45;
+    private readonly int restedPictures = 3;
+    private readonly float rise = 0.7f;
     private readonly Node3D load = new() { Name = "Load" };
     private readonly Node3D hanging = new() { Name = "Hanging" };
     private readonly Node3D pot = new() { Name = "Pot", Position = new Vector3(-0.42f, 0, 0.16f) };
@@ -42,7 +46,12 @@ internal sealed partial class FolkView : Node3D
     private Vector3 velocity;
     private Vector2 swing;
     private Vector2 swinging;
+    private float owed;
+    private int rested;
     private bool isPlaced;
+    private bool isOrdered;
+    private bool isMade;
+    private float shown;
 
     /// <summary>Who it is.</summary>
     public FolkDefinition Person { get; }
@@ -55,6 +64,12 @@ internal sealed partial class FolkView : Node3D
 
     /// <summary>Whether the person is dressed on the spot, for pictures that must show it whole. Otherwise it is not seen until its look was built beside the game.</summary>
     public bool IsPrompt { get; init; }
+
+    /// <summary>Whether the look may be ordered. The people who only live in the town wait until it is their turn, since there are too many of them to build at once.</summary>
+    public bool IsDue { get; set; } = true;
+
+    /// <summary>Whether the look has been ordered and is still being built.</summary>
+    public bool IsAwaited => IsDue && !isMade && !IsDressed;
 
     /// <summary>Whether the person stays turned the way they are while they speak, because they sit, lie or are at work.</summary>
     public bool IsSettled { get; private set; }
@@ -79,13 +94,23 @@ internal sealed partial class FolkView : Node3D
     /// <param name="delta">The seconds since the last call.</param>
     public void Show(FolkState state, Vector3 position, float yaw, Vector3? focus, float delta)
     {
+        float faint = Math.Clamp(state.Faint / 100f, 0, 1);
+        float away = GetViewport()?.GetCamera3D() is { } eye ? eye.GlobalPosition.DistanceTo(position) : 0;
+        Visible = faint < 1 && away < farthest;
         FolkThing thing = animator.ThingOf(state);
         (FolkThing Thing, Grip Grip) wanted = (thing, GripOf(thing, state.Gesture));
 
-        if (worn != wanted && (IsPrompt || IsReady(thing)))
+        // Who cannot be seen yet is only ordered, once, so that nobody in sight waits longer for it.
+        if (IsDue && worn != wanted && (Visible || !isOrdered || (Person.Who.IsResident && !isMade)))
         {
-            worn = wanted;
-            Dress(thing, wanted.Grip);
+            isOrdered = true;
+            isMade = IsPrompt || IsReady(thing);
+
+            if (isMade && Visible)
+            {
+                worn = wanted;
+                Dress(thing, wanted.Grip);
+            }
         }
 
         if (!isPlaced || position.DistanceTo(last) > 5)
@@ -103,6 +128,17 @@ internal sealed partial class FolkView : Node3D
         last = position;
         Position = position;
         Rotation = new Vector3(0, yaw, 0);
+        owed += delta;
+        rested = away < distant ? 0 : (rested + 1) % restedPictures;
+
+        // Whoever is far off moves in fewer pictures, and nobody holds a pose that is not seen.
+        if (!Visible || rested != 0)
+        {
+            return;
+        }
+
+        delta = owed;
+        owed = 0;
         Vector3? seen = focus is { } place ? ((new Transform3D(new Basis(Vector3.Up, yaw), position).AffineInverse() * place) / puppet.Scale) - puppet.Rise : null;
         animator.Update(state, Heading.Flat(velocity).Length(), seen, IsTalking, delta);
         gear?.Slide(animator.Slide);
@@ -117,9 +153,9 @@ internal sealed partial class FolkView : Node3D
             lids.Update(puppet, face, state.Gesture == FolkGesture.Lie, delta);
         }
 
-        float faint = Math.Clamp(state.Faint / 100f, 0, 1);
-        puppet.Pale(faint);
-        Visible = faint < 1;
+        // Whoever is dressed only now, in the sight of a player, is not there from one picture to the next.
+        shown = IsPrompt || !Person.Who.IsResident ? 1 : gear is null ? 0 : MathF.Min(shown + (delta / rise), 1);
+        puppet.Pale(MathF.Max(faint, 1 - shown));
     }
 
     private bool IsReady(FolkThing thing)

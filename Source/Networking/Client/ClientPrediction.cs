@@ -34,6 +34,9 @@ internal sealed class ClientPrediction(PlayerMotor motor)
     /// <summary>The input of the newest tick.</summary>
     public PlayerInput Last { get; private set; }
 
+    /// <summary>Whether the player is in a fight, by the rule that decides whether they can sprint.</summary>
+    public bool IsFighting => motor.IsFighting(State, Last, Tick, Others(Tick));
+
     /// <summary>Predicts the next tick.</summary>
     /// <param name="input">The input for it.</param>
     public void Step(PlayerInput input)

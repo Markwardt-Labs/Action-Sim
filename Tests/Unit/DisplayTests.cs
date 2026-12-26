@@ -126,6 +126,97 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         await Leave(screen);
     }
 
+    /// <summary>Shift sprints outside of a fight for as long as it is held, a press on the left stick until the stick is let go, and the right mouse button dodges even then. Among the posts Shift dodges.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheHandsMakeTheHeroSprint()
+    {
+        GameScreen screen = await Enter();
+        Player hero = Game.PlayerOf(screen.Client);
+        Driver.Hold(Key.W);
+        await Driver.Tap(Key.Shift);
+        (await Driver.Until(() => hero.State.Action == PlayerAction.Dodge, 2)).ShouldBeTrue();
+        (await Driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
+        await Alone();
+        Driver.Hold(Key.Shift);
+        (await Driver.Until(() => Pace() > Tuning.RunSpeed * 1.4f, 2)).ShouldBeTrue();
+        hero.State.Action.ShouldBe(PlayerAction.Idle);
+        Driver.Release(Key.Shift);
+        (await Driver.Until(() => Pace() < Tuning.RunSpeed + 0.1f, 2)).ShouldBeTrue();
+        Pace().ShouldBeGreaterThan(Tuning.RunSpeed * 0.8f);
+        await Alone();
+        Driver.Hold(Key.Shift);
+        (await Driver.Until(() => Pace() > Tuning.RunSpeed * 1.4f, 2)).ShouldBeTrue();
+        await Driver.Click(MouseButton.Right);
+        (await Driver.Until(() => hero.State.Action == PlayerAction.Dodge, 2)).ShouldBeTrue();
+        Driver.Release(Key.Shift);
+        Driver.Release(Key.W);
+
+        await Alone();
+        Driver.Push(JoyAxis.LeftY, -1);
+        await Driver.Tap(JoyButton.LeftStick);
+        (await Driver.Until(() => Pace() > Tuning.RunSpeed * 1.4f, 2)).ShouldBeTrue();
+        Driver.Push(JoyAxis.LeftY, 0);
+        (await Driver.Until(() => Pace() < 0.1f, 2)).ShouldBeTrue();
+        await Alone();
+        Driver.Push(JoyAxis.LeftY, -1);
+        (await Driver.Until(() => Pace() > Tuning.RunSpeed * 0.95f, 2)).ShouldBeTrue();
+        await Driver.Wait(0.3);
+        Pace().ShouldBeLessThan(Tuning.RunSpeed + 0.1f);
+        Driver.Push(JoyAxis.LeftY, 0);
+        await Leave(screen);
+
+        float Pace()
+            => Heading.Flat(hero.State.Velocity).Length();
+
+        // Far from the posts, with all the way across the floor ahead of the camera.
+        async Task Alone()
+        {
+            Hosted.Clear();
+            hero.State.Position = Heading.Forward(screen.Camera.Yaw) * -(Tuning.ArenaRadius - 2);
+            hero.State.FoughtTick = 0;
+            (await Driver.Until(() => screen.Client.Prediction is { IsFighting: false } prediction && prediction.State.Position.DistanceTo(hero.State.Position) < 3 && hero.State.Action == PlayerAction.Idle, 5)).ShouldBeTrue();
+        }
+    }
+
+    /// <summary>The guard is shown above the health for as long as it is raised or worn, tells when it is broken and goes away once it has mended.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheGuardIsShown()
+    {
+        GameScreen screen = await Enter();
+        Player hero = Game.PlayerOf(screen.Client);
+        HitDefinition knock = blow with { Power = 12, Stun = 10 };
+        await Driver.Frames(3);
+        Ui.Written.Clear();
+        await Driver.Frames(3);
+        Ui.Written.ShouldNotContain("GUARD");
+        Driver.Hold(Key.Shift);
+        (await Reads("GUARD")).ShouldBeTrue();
+        (await Driver.Until(() => hero.State.IsGuarding && Hosted.Tick - hero.State.ActionStart > Tuning.GuardFreshTicks)).ShouldBeTrue();
+
+        for (int count = 0; count < 12 && hero.State.Action == PlayerAction.Guard; count++)
+        {
+            hero.State.SafeUntil = 0;
+            Vector3 from = hero.State.Position + Heading.Forward(hero.State.Yaw);
+            Hosted.Combat.StrikePlayer(hero, knock, knock.Power, 0, from, from + Vector3.Up);
+            await Driver.Frames(4);
+        }
+
+        hero.State.Action.ShouldBe(PlayerAction.Flinch);
+        (await Reads("BROKEN")).ShouldBeTrue();
+        await Driver.Wait(0.4);
+        Driver.Release(Key.Shift);
+        hero.State.GuardWear = 0;
+        (await Driver.Until(() => screen.Client.Prediction!.State.GuardWear == 0)).ShouldBeTrue();
+        await Driver.Wait(1.2);
+        Ui.Written.Clear();
+        await Driver.Frames(3);
+        Ui.Written.ShouldNotContain("GUARD");
+        Ui.Written.ShouldNotContain("BROKEN");
+        await Leave(screen);
+    }
+
     /// <summary>A swing is heard as the blade comes by rather than when the button is pressed, and a move with several cuts is heard once for each of them.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -633,6 +724,8 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         Hosted.Emit(GameEventKind.Hit, post.Id, me, 30, (int)HitFlags.Finisher, hero.State.Center);
         Hosted.Emit(GameEventKind.Hit, bo.PlayerId, post.Id, 30, (int)HitFlags.Launch, place);
         Hosted.Emit(GameEventKind.Guarded, post.Id, me, 0, 0, hero.State.Center);
+        Hosted.Emit(GameEventKind.Guarded, post.Id, me, 1, 0, hero.State.Center);
+        Hosted.Emit(GameEventKind.GuardBroken, post.Id, me, 0, 0, hero.State.Center);
         Hosted.Emit(GameEventKind.Deflected, post.Id, me, 0, 0, place);
         Hosted.Emit(GameEventKind.Evaded, post.Id, me, 0, 0, place);
         Hosted.Emit(GameEventKind.Reflected, me, post.Id, 0, 0, place);

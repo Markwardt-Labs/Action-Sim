@@ -6,6 +6,7 @@ namespace Markwardt.ActionSim;
 internal sealed class TownGuide(ScenePlan plan, Ground ground)
 {
     private readonly float haltYaw = -0.224f;
+    private readonly float seatEdge = 0.23f;
 
     /// <summary>In front of the lodging where the heroes live, on the Crook.</summary>
     public Vector3 Home => House(HouseUse.Lodging).Doorstep(1.6f);
@@ -23,7 +24,7 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     public Vector3 WashHouse => House(HouseUse.WashHouse) is { } house ? house.At(-0.3f, 0, house.Front * 0.5f) : default;
 
     /// <summary>By the nets on the quay.</summary>
-    public Vector3 Nets => On(32, 12.6f);
+    public Vector3 Nets => On(32.3f, 11.6f);
 
     /// <summary>In front of the windmill.</summary>
     public Vector3 Mill => Of(FixtureKind.Windmill).At(1.7f, 0, 5.6f);
@@ -41,7 +42,7 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     public IReadOnlyList<Vector3> Punts => [new(43.2f, 0, 20.4f), new(37.4f, 0, 23.8f), new(39.8f, 0, 28)];
 
     /// <summary>In front of the chandlery, at the end of the Planks.</summary>
-    public Vector3 Chandlery => House(HouseUse.Chandlery).Doorstep(1.4f, 1.6f);
+    public Vector3 Chandlery => House(HouseUse.Chandlery).Doorstep(0.8f, 1.6f);
 
     /// <summary>The stage below the chandlery, where a punt can land.</summary>
     public Vector3 Stage => new(-31.6f, 0.75f, 82);
@@ -91,6 +92,18 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     /// <summary>The middle of the Long Walk, where it widens.</summary>
     public Vector3 WalkMiddle => new(68.8f, 1.95f, 0.9f);
 
+    /// <summary>The bench on the quay where the old couple sit by day.</summary>
+    public Fixture LandingBench => Near(FixtureKind.Bench, 20.2f, 12);
+
+    /// <summary>The bench on the Crook they take on the night of the fair.</summary>
+    public Fixture FairBench => Near(FixtureKind.Bench, -36.9f, -34.3f);
+
+    /// <summary>The bench on the Long Walk.</summary>
+    public Fixture WalkBench => Near(FixtureKind.Bench, 68.3f, -3.1f);
+
+    /// <summary>The stall at the Landing that Dot sells bread from.</summary>
+    public Fixture BreadStall => Near(FixtureKind.Stall, 21.6f, 5.6f);
+
     /// <summary>The house whose door is missing on the second day.</summary>
     public Building DoorlessHouse => plan.Buildings[19];
 
@@ -107,11 +120,32 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     public Building House(HouseUse use)
         => plan.Buildings.First(building => building.Use == use);
 
+    /// <summary>Finds a house by the number beside its door.</summary>
+    /// <param name="number">The number.</param>
+    /// <returns>The house, or null when no house has it.</returns>
+    public Building? House(int number)
+        => plan.Buildings.FirstOrDefault(building => building.Number == number);
+
     /// <summary>Finds a fixture.</summary>
     /// <param name="kind">Its kind.</param>
     /// <returns>The first of its kind.</returns>
     public Fixture Of(FixtureKind kind)
         => plan.Fixtures.First(fixture => fixture.Kind == kind);
+
+    /// <summary>Finds where somebody sits on a bench: on the floor before the front edge of its seat, facing as the bench does.</summary>
+    /// <param name="bench">The bench.</param>
+    /// <param name="along">How far from its middle toward its left end, as seen by whoever sits.</param>
+    /// <returns>The place.</returns>
+    public Vector3 SeatOn(Fixture bench, float along)
+        => bench.At(along, 0, seatEdge);
+
+    /// <summary>Finds the fixture of a kind that stands nearest to a place.</summary>
+    /// <param name="kind">Its kind.</param>
+    /// <param name="x">The place to the east.</param>
+    /// <param name="z">The place to the south.</param>
+    /// <returns>The nearest one.</returns>
+    public Fixture Near(FixtureKind kind, float x, float z)
+        => plan.Fixtures.Where(fixture => fixture.Kind == kind).MinBy(fixture => new Vector2(fixture.Place.X - x, fixture.Place.Z - z).LengthSquared()) ?? throw new InvalidOperationException($"There is no {kind}.");
 
     /// <summary>Finds a place on the ground, under any roof there is.</summary>
     /// <param name="x">Its place to the east.</param>
@@ -119,6 +153,13 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     /// <returns>The place on the land.</returns>
     public Vector3 On(float x, float z)
         => ground.Settle(new Vector3(x, (plan.Terrain?.Height(x, z) ?? 0) + 0.3f, z));
+
+    /// <summary>Finds a place on the walks over the water, below the eaves of the houses there, or on a low bridge.</summary>
+    /// <param name="x">Its place to the east.</param>
+    /// <param name="z">Its place to the south.</param>
+    /// <returns>The place on the boards.</returns>
+    public Vector3 OnPlanks(float x, float z)
+        => ground.Settle(new Vector3(x, 5, z));
 
     /// <summary>Finds the way from one place to look at another.</summary>
     /// <param name="from">Where one stands.</param>

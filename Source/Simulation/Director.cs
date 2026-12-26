@@ -433,6 +433,9 @@ internal sealed class Director(World world)
         state.RespawnAt = 0;
         state.HurtBy = 0;
         state.GuardedTick = 0;
+        state.GuardWear = 0;
+        state.FoughtTick = 0;
+        state.StepFrom = 0;
     }
 
     private void Refresh(PlayerState state)

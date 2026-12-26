@@ -6,6 +6,7 @@ namespace Markwardt.ActionSim;
 internal sealed class FocusFinder(World world, StoryDirector story)
 {
     private readonly float folkReach = 2.3f;
+    private readonly float passing = 100;
     private readonly float highest = 1.8f;
     private readonly float highestLanding = 2.4f;
     private readonly float[] landingReaches = [1.6f, 2.1f, 2.6f, 3.1f];
@@ -108,7 +109,15 @@ internal sealed class FocusFinder(World world, StoryDirector story)
 
         foreach (Folk folk in story.Folk)
         {
-            if (folk.Use is not null && folk.State.Verb != Verb.None && (folk.Can?.Invoke(player) ?? true) && Score(state, folk.State.Position, folkReach) is { } score && score < bestScore)
+            if (folk.Use is null || folk.State.Verb == Verb.None || !(folk.Can?.Invoke(player) ?? true) || Score(state, folk.State.Position, folkReach) is not { } score)
+            {
+                continue;
+            }
+
+            // Somebody who only comes by never stands between a hero and what the story is about.
+            score += folk.IsPasserby ? passing : 0;
+
+            if (score < bestScore)
             {
                 bestScore = score;
                 best = (folk.Id, folk.Use);

@@ -112,7 +112,7 @@ internal sealed class TownMap
     /// <summary>Threadside, along the stream.</summary>
     public IReadOnlyList<Vector2> Threadside { get; } = Pairs(
     [
-        9.5f, 0, 9, -27, 8, -32, 7, -34.5f, 0, -46, -1, -50, -0.5f, -54.25f, 4.25f, -65.5f, 5, -68.5f, 4.75f, -73, 0, -86.5f, -0.5f, -91, 1, -96.75f, 5.5f, -105.5f, 7, -111.5f,
+        12.2f, 2, 10.6f, -5, 9, -27, 8, -32, 7, -34.5f, 0, -46, -1, -50, -0.5f, -54.25f, 4.25f, -65.5f, 5, -68.5f, 4.75f, -73, 0, -86.5f, -0.5f, -91, 1, -96.75f, 5.5f, -105.5f, 7, -111.5f,
         6, -117.75f, 2.25f, -127.25f, 1.5f, -130.25f, 1.5f, -133.5f, 2.25f, -136.5f, 4.5f, -141, 8.5f, -147, 10.75f, -151.5f, 11.5f, -155, 11.5f, -158.75f, 10.25f, -167.75f,
         6.5f, -182.5f
     ]);
@@ -134,14 +134,14 @@ internal sealed class TownMap
     /// <summary>The lane from Long Lane to the stream.</summary>
     public IReadOnlyList<Vector2> MillLane { get; } = Pairs(
     [
-        -49, -55.5f, -40.5f, -57, -35.25f, -58.5f, -32, -60, -25, -67.25f, -21, -70, -13.75f, -72.5f, -1, -75
+        -49, -55.5f, -40.5f, -57, -35.25f, -58.5f, -32, -60, -25, -67.25f, -21, -70, -16, -71.6f
     ]);
 
     /// <summary>The lane from the mill to the orchard.</summary>
     public IReadOnlyList<Vector2> OrchardLane { get; } = Pairs(
     [
         -76.5f, -98.5f, -65.5f, -107, -60, -109.5f, -54.5f, -109.75f, -44.25f, -107.75f, -38.5f, -108.25f, -34.5f, -110.25f, -26.75f, -115.25f, -22.5f, -117.25f,
-        -19.5f, -117.75f, -12.25f, -117.75f, 1.5f, -116
+        -19.5f, -117.75f, -12.25f, -117.75f, 1.5f, -116, 6.4f, -115.4f
     ]);
 
     /// <summary>The lane from the Crook to the wash house.</summary>
@@ -189,7 +189,7 @@ internal sealed class TownMap
         new(new Vector2(-45, -25), 2.548f, new Vector2(4.25f, 2.62f), 4, -1, HouseUse.Lodging, null),
         new(new Vector2(-41.75f, -40.5f), 2.496f, new Vector2(3.88f, 3.25f), 5, -1, HouseUse.TeaRoom, null),
         new(new Vector2(-57, -49.25f), 1.396f, new Vector2(3.25f, 2.5f), 2, 1, HouseUse.Home, new Rect2(1.25f, 1.5f, 2.75f, 2.5f)),
-        new(new Vector2(-55.5f, -72.25f), 2.705f, new Vector2(5, 2.75f), 0, -1, HouseUse.Home, null),
+        new(new Vector2(-55.5f, -72.25f), 2.705f, new Vector2(5, 2.75f), 0, 1, HouseUse.Home, null),
         new(new Vector2(-63.25f, -59.5f), 2.618f, new Vector2(5, 3.12f), 1, 1, HouseUse.Home, null),
         new(new Vector2(-22, 13.25f), -2.304f, new Vector2(4.62f, 3.25f), 0, -1, HouseUse.NetLoft, null),
         new(new Vector2(-52, 16), -2.967f, new Vector2(3.62f, 2.5f), 1, -1, HouseUse.Home, new Rect2(1.25f, 1.5f, 3, 2.5f)),

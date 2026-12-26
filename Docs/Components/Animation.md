@@ -22,7 +22,7 @@ The blade is mounted on the right hand along the hand's own axis, and a step of 
 
 An animator is given a state (action, parameter, start tick), the tick to show, which may lie between two whole ticks, and how fast the body moves. It works out the pose of that moment from nothing else and blends from the last pose it showed, the turn of the whole body included, whenever the action changes, so the same state always ends in the same picture and a correction from the host cannot leave an animation in a wrong place.
 
-Standing, running, jumping, falling and gliding are chosen and mixed by pace and rise, and for a few ticks after leaving or meeting the ground a body is some of both, or it would snap into its leap and out of it. Actions with fixed lengths (guard, roll, item, the change of form) are single stretches of clips.
+Standing, running, jumping, falling and gliding are chosen and mixed by pace and rise, and for a few ticks after leaving or meeting the ground a body is some of both, or it would snap into its leap and out of it. A sprint is the run at a quicker beat, so that the feet stay where they are set down, with the chest thrown ahead and a lean into every turn. A guard is held in one pose that breathes, and a blow it takes drives it back for a moment (`PlayerView.Jolt`); one that breaks is a longer stagger with a clip of its own. Actions with fixed lengths (roll, item, the change of form) are single stretches of clips.
 
 ## What the clips do not know
 
@@ -42,7 +42,7 @@ Monsters with a humanoid body use the same clips through `FoeArt`: a stance, a w
 
 ## Townsfolk and creatures
 
-`FolkAnimator` moves the people of the story from one number, the `FolkGesture` they are busy with, and the tick it began: a clip of the library for most, bent by hand for the ones no clip knows (kneading, sweeping, poling, playing), with whatever the gesture needs in the hands. Whoever is spoken to turns the head toward the hero, and whoever speaks nods and gestures along.
+`FolkAnimator` moves the people of the story from one number, the `FolkGesture` they are busy with, and the tick it began: a clip of the library for most, bent by hand for the ones no clip knows (kneading, sweeping, poling, playing), with whatever the gesture needs in the hands. Whoever is spoken to turns the head toward the hero, and whoever speaks nods and gestures along. Walking puts most work aside, but a lantern stays up. `FolkView` poses whoever is more than 45 meters from the camera in every third picture only and does not draw anybody beyond 90, since a town full of people is mostly people far off. Those who only live in the town are dressed two at a time, whoever is near and in sight first and only once the people of the story are; until then they are not seen, nobody waits for them, and they fade in when they are ready.
 
 The creatures of the story have a body of bones that no clip knows. Each `BeastView` poses its own from sines and eases of the ticks of what it does, stands on its feet by reckoning the legs back from where they are put down, and lets what hangs on it swing (`Lash`). A new one brings a body and a view and needs nothing else.
 

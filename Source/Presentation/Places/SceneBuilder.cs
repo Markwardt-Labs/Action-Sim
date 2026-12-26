@@ -2,14 +2,16 @@ namespace Markwardt.ActionSim;
 
 /// <summary>Builds everything one sees of a place beside the game, in squares, and hands it over part by part.</summary>
 /// <param name="plan">The place.</param>
-/// <param name="extents">How many meters each picture covers, by its number.</param>
+/// <param name="kit">Knows how many meters each picture covers, and raises the plants.</param>
 /// <param name="stands">The fixtures it has to build itself.</param>
-internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extents, IReadOnlyList<Fixture> stands)
+internal sealed class SceneBuilder(ScenePlan plan, PlaceKit kit, IReadOnlyList<Fixture> stands)
 {
+    private readonly IReadOnlyList<Vector2> extents = kit.Extents;
     private readonly ConcurrentQueue<ScenePart> parts = new();
     private readonly Dictionary<Vector2I, List<Action<Site>>> squares = [];
     private readonly int square = 40;
     private readonly int fullest = 50000;
+    private readonly int copse = 64;
     private readonly Landscaper? land = plan.Terrain is { } terrain ? new Landscaper(plan, terrain) : null;
     private readonly Gardener gardener = new(plan);
     private readonly Housewright housewright = new(plan);
@@ -58,6 +60,7 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
             }
 
             Begin(Plant);
+            Begin(Forest);
             Begin(() => Deliver(new ScenePart(PaintKind.Mist, Card()) { Crowd = horizon.Mist(), HasShadow = false }));
 
             foreach ((string name, Action<Site> work) in horizon.Passing(joiner, housewright, gardener, street))
@@ -98,6 +101,7 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
                     land.Survey();
                     Begin(Sow);
                     Begin(Strew);
+                    Begin(Comb);
                     Begin(() => Maps = new LandMaps(land.Columns, land.Rows, land.Cover(), land.Growth(), (int)land.Size.X, (int)land.Size.Y, land.Shapes()));
                 });
 
@@ -179,9 +183,9 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
 
     private void Divide()
     {
-        foreach (TreePlan tree in plan.Trees.Concat(horizon.Trees))
+        foreach (PlantPlan plant in plan.Forest?.Plants.Where(plant => plant.Kind > PlantKind.Fern) ?? [])
         {
-            Put(tree.Place, site => gardener.Tree(site, tree));
+            Put(plant.Place, site => gardener.Obstacle(site, plant));
         }
 
         foreach (Building house in plan.Buildings.Concat(horizon.Buildings))
@@ -302,10 +306,43 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
         Deliver(new ScenePart(PaintKind.Smoke, Card()) { Crowd = crowd, HasShadow = false });
     }
 
+    // Trees and shrubs, those that stand alone as well as those of the woods.
+    private void Forest()
+    {
+        Grove grove = new(kit.Nursery, copse);
+
+        foreach (TreePlan tree in plan.Trees.Concat(horizon.Trees))
+        {
+            PlantKind kind = gardener.KindOf(tree);
+            grove.Plant(kind, Likeness(tree.Place), gardener.Stand(tree), gardener.TintOf(kind, tree.Tint, tree.Seed));
+        }
+
+        foreach (PlantPlan plant in plan.Forest?.Plants.Where(plant => plant.Kind <= PlantKind.Fern) ?? [])
+        {
+            // Neighbors have turned the same color, more or less.
+            int tint = (int)(((MathF.Sin(plant.Place.X * 0.07f) + MathF.Sin(plant.Place.Z * 0.09f) + 2) * 1.24f) + (plant.Seed % 3 * 0.5f));
+            float high = 0.92f + (plant.Seed % 17 * 0.012f);
+            Basis turn = new Basis(Vector3.Up, plant.Seed * 0.61f) * Basis.FromScale(new Vector3(plant.Size, plant.Size * high, plant.Size));
+            grove.Plant(plant.Kind, Likeness(plant.Place), new Transform3D(turn, plant.Place), gardener.TintOf(plant.Kind, tint, plant.Seed), MathF.Max(plant.Depth, 0));
+        }
+
+        foreach (ScenePart part in grove.Parts())
+        {
+            Deliver(part);
+        }
+    }
+
+    // All of a kind that stand in a square look alike but for their turn, size and color, so that it takes no more than a few crowds of them.
+    private int Likeness(Vector3 place)
+    {
+        (int across, int along) = ((int)MathF.Floor(place.X / copse), (int)MathF.Floor(place.Z / copse));
+        return Math.Abs((across * 7) + (along * 3));
+    }
+
     // Reeds are the same three shapes over and over.
     private void Plant()
     {
-        foreach (IGrouping<(Vector2I Square, int Variant), Fixture> stand in stands.Where(fixture => fixture.Kind == FixtureKind.Reeds).GroupBy(fixture => (KeyOf(fixture.Place), fixture.Variant % 3)))
+        foreach (IGrouping<(Vector2I Copse, int Variant), Fixture> stand in stands.Where(fixture => fixture.Kind == FixtureKind.Reeds).GroupBy(fixture => ((Vector2I)(new Vector2(fixture.Place.X, fixture.Place.Z) / copse).Floor(), fixture.Variant % 3)))
         {
             Carver carver = new(Transform3D.Identity, extents);
             gardener.Reeds(carver, stand.Key.Variant);
@@ -322,7 +359,7 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
         }
     }
 
-    // Grass and flowers grow wherever nothing is paved, trodden or built. They are only shown near the eye.
+    // Grass and flowers, which are only shown near the eye.
     private void Sow()
     {
         if (land is null || plan.Terrain is not { } terrain || plan.Id != SceneId.Town)
@@ -330,12 +367,33 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
             return;
         }
 
-        Carver carver = new(Transform3D.Identity, extents);
-        gardener.Tuft(carver);
-        carver.Leaf.Seal();
-        PlaceColors colors = new();
-        Weave weave = new(5);
-        Vector2 home = gardener.Shift(Spray.Bunch);
+        Sower sower = new(plan, terrain, land, extents);
+        sower.Prepare();
+
+        for (int row = 0; row < terrain.Rows - 1; row += sower.Square)
+        {
+            for (int column = 0; column < terrain.Columns - 1; column += sower.Square)
+            {
+                Vector2 corner = terrain.Corner + new Vector2(column, row);
+                Begin(() =>
+                {
+                    foreach (ScenePart part in sower.Sow(corner))
+                    {
+                        Deliver(part);
+                    }
+                });
+            }
+        }
+    }
+
+    private void Comb()
+    {
+        if (land is null || plan.Terrain is not { } terrain || plan.Water is null)
+        {
+            return;
+        }
+
+        Beachcomber comber = new(plan, terrain, land, extents);
 
         for (int row = 0; row < terrain.Rows - 1; row += square)
         {
@@ -344,30 +402,10 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
                 Vector2 corner = terrain.Corner + new Vector2(column, row);
                 Begin(() =>
                 {
-                    Random random = new((int)((corner.X * 131) + corner.Y));
-                    Crowd crowd = new();
-
-                    for (int index = 0; index < square * square * 3; index++)
+                    foreach (ScenePart part in comber.Strew(corner, square))
                     {
-                        Vector2 place = corner + (new Vector2(random.NextSingle(), random.NextSingle()) * square);
-                        float patch = weave.Deep(place.X * 0.12f, place.Y * 0.12f, 64, 64);
-                        float chance = random.NextSingle();
-
-                        if (!plan.Bounds.Grow(14).HasPoint(place) || land.Fertile(place) < 0.3f + (chance * 0.7f) || patch < -0.42f + (chance * 0.55f))
-                        {
-                            continue;
-                        }
-
-                        float kind = random.NextSingle();
-                        Spray spray = kind < 0.72f ? Spray.Tuft : kind < 0.88f ? Spray.Seeds : kind < 0.955f ? Spray.Weed : Spray.Flowers;
-                        float dry = Math.Clamp(0.35f + (weave.Deep(place.X * 0.03f, place.Y * 0.03f, 64, 64) * 0.8f), 0, 1);
-                        Color tint = new Color(0.47f, 0.57f, 0.27f).Lerp(new Color(0.74f, 0.65f, 0.33f), dry).Darkened(random.NextSingle() * 0.14f);
-                        float size = (0.6f + (random.NextSingle() * 0.75f)) * (spray == Spray.Tuft ? 0.9f : 1.15f);
-                        Vector2 shift = gardener.Shift(spray) - home;
-                        crowd.Add(new Transform3D(new Basis(Vector3.Up, random.NextSingle() * MathF.Tau).Scaled(new Vector3(size, size * (0.8f + (random.NextSingle() * 0.5f)), size)), new Vector3(place.X, terrain.Height(place.X, place.Y) - 0.02f, place.Y)), tint, new Vector4(shift.X, shift.Y, 0, 0));
+                        Deliver(part);
                     }
-
-                    Deliver(new ScenePart(PaintKind.Grass, carver.Leaf) { Crowd = crowd, Reach = 78, HasShadow = false });
                 });
             }
         }
@@ -490,7 +528,7 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
         return true;
     }
 
-    // The stream lies in its bed as a ribbon that only ever runs down, and ends where it reaches the mere.
+    // The stream lies in its bed as a ribbon that only ever runs down, and ends where it goes underground or reaches the mere.
     private Facets Thread(Terrain terrain, float level)
     {
         Facets faces = new();
@@ -505,6 +543,11 @@ internal sealed class SceneBuilder(ScenePlan plan, IReadOnlyList<Vector2> extent
             least = MathF.Min(least, terrain.Height(place.X, place.Y) + 0.36f);
             float height = MathF.Max(least, level + 0.015f);
             int first = faces.Corners;
+
+            if (terrain.Height(place.X, place.Y) > least + 0.3f)
+            {
+                break;
+            }
 
             for (int lane = -1; lane <= 1; lane++)
             {

@@ -22,6 +22,16 @@ Everyone is always in the same scene, which saves the host from running several 
 
 A `Talk` can be one that all hear, which stops everybody, or one hero's own, which leaves the others free. Any hero can cut a shot short by holding a button.
 
+## People with a day of their own
+
+`TownLife` keeps the 48 people going who live in the numbered houses and have no part in the story (`Townsfolk.IsResident`). It is stepped by the director but knows no script and none knows it: whether they are about, and which round they make, follows from the scene, the beat, the hour and the mood alone, so that any beat can be begun by itself and a scene never has to clear them away. They are there until the sky breaks, run for the nearest doors then, and never come back.
+
+`RoutineBook` is their timetable, written by one `QuarterBook` for each quarter of the town: for every part of the day a round of stops, each with a gesture, a length and perhaps a door to be behind or somebody to meet. The rounds are of different lengths, so they drift apart by themselves, and two who are to meet wait for each other for a while. A round of a single stop is where somebody stays, as the brothers do who sleep by day. How long people are behind their doors decides how full the town is: about twenty are out at a time by day, fewer in the evening, and everybody at the fair, spread from the Crook to the shore. On a day on which the doorless house has no door, whoever lives in it stays out. When the hour leaps in the dark everybody is put somewhere else on their round; in sight nobody is ever moved.
+
+The timetable names places and no ways. `Footways` finds those on the ground of the plan, on lanes rather than over grass, without leaps and with dry feet, so the town can be laid out anew without touching them, and a stop that can no longer be reached is left out. Reading the ground is what costs, so a search is spread over many ticks, begins while the walker still stands at the stop before, and is kept for good.
+
+They must never be in the way. A `Passerby` walks around whoever stands before them, waits a moment for a player where there is no room, and squeezes past after that. The people and things of the story always win the choice of what a player turns to. Behind a door somebody stays on the stage unseen, which costs nothing to send and lets a client keep the body it has dressed. Who is far from a player is not sent to them at all (`Folk.Reach`).
+
 ## Tools, food and gear
 
 `Stage.Lend` puts a tool into every hand for a chore and `Lend(null)` gives the heroes back what is their own, which is nothing before the breach. As long as `Signs.Gauges` is not set nothing can hurt anyone and no gauge is shown. A client asks to change gear, to choose an answer or to use what is in front of it with a `RequestKind`; the director obeys only what the hero owns and what the moment allows.
@@ -34,7 +44,7 @@ A `JourneyRecord` holds how far a story is and the hero of whoever hosts it; a `
 
 ## Words
 
-Everything said or written is in one place: `TalkBook` for talks, `StoryWords` for tasks, hints, titles and calls, `GearWords` for things. Only numbers are sent. `WordsTests` checks that every number has its words, that every name in braces is a button and that every shot has a course.
+Everything said or written is in one place: `TalkBook` for talks, `StoryWords` for tasks, hints, titles and calls, `GearWords` for things, `DoorWords` for the houses. Only numbers are sent. `WordsTests` checks that every number has its words, that every name in braces is a button and that every shot has a course.
 
 ## Playing it without hands
 

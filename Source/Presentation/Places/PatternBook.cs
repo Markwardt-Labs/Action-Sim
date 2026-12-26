@@ -13,6 +13,7 @@ internal sealed class PatternBook
     private readonly Weave fine = new(29);
     private readonly Weave chance = new(71);
     private readonly EmblemBook emblems = new();
+    private readonly LetterBook letters = new();
     private readonly Vector2 toLight = new Vector2(-0.55f, -0.83f).Normalized();
 
     /// <summary>Paints a picture.</summary>
@@ -95,6 +96,7 @@ internal sealed class PatternBook
             Coating.Canvas => Canvas,
             Coating.Panes => Panes,
             Coating.Netting => Netting,
+            Coating.Letters => letters.Letter,
             _ => Plain
         };
 

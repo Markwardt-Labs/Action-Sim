@@ -17,6 +17,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     private CommandCode queued;
     private bool isAttackKept;
     private bool isPressKept;
+    private bool isSprinting;
     private bool wasWatching;
 
     /// <summary>The cursor of the command menu moved or a page opened or closed.</summary>
@@ -67,6 +68,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         {
             latched = InputButtons.None;
             queued = CommandCode.None;
+            isSprinting = false;
             return PlayerInput.From(InputButtons.None, Vector3.Zero, Target);
         }
 
@@ -87,7 +89,8 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         }
 
         buttons |= Input.IsActionPressed(keys.Jump) ? InputButtons.Jump : InputButtons.None;
-        buttons |= Input.IsActionPressed(keys.Guard) ? InputButtons.Guard : InputButtons.None;
+        buttons |= Input.IsActionPressed(keys.Dash) ? InputButtons.Guard | InputButtons.Sprint : InputButtons.None;
+        buttons = Input.IsActionPressed(keys.Guard) ? (buttons | InputButtons.Guard) & ~InputButtons.Sprint : buttons;
         buttons |= Input.IsActionPressed(keys.Reaction) ? InputButtons.Reaction : InputButtons.None;
 
         // The press that finished a line or gave an answer is spent, for as long as it lasts.
@@ -99,6 +102,10 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         }
 
         Vector2 stick = Input.GetVector(keys.MoveLeft, keys.MoveRight, keys.MoveForward, keys.MoveBack);
+
+        // A stick is hard to keep pressed while it is pushed, so one press lasts until it is let go.
+        isSprinting &= stick.Length() > 0.3f;
+        buttons |= isSprinting && !buttons.HasFlag(InputButtons.Guard) ? InputButtons.Sprint : InputButtons.None;
         Vector3 wish = (Heading.Right(camera.Yaw) * stick.X) - (Heading.Forward(camera.Yaw) * stick.Y);
         CommandCode command = queued;
         queued = CommandCode.None;
@@ -168,6 +175,14 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         {
             latched |= InputButtons.Guard;
         }
+        else if (@event.IsActionPressed(keys.Dash))
+        {
+            latched |= InputButtons.Guard | InputButtons.Sprint;
+        }
+        else if (@event.IsActionPressed(keys.Sprint))
+        {
+            isSprinting = !isSprinting;
+        }
         else if (@event.IsActionPressed(keys.Reaction))
         {
             latched |= InputButtons.Reaction;
@@ -216,7 +231,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     private void Watch(InputEvent input)
     {
         int step = input.IsActionPressed(keys.Attack) || input.IsActionPressed(keys.Switch) || input.IsActionPressed(keys.Lock) || input.IsActionPressed(keys.MenuDown) || input.IsActionPressed(keys.MenuConfirm) ? 1
-            : input.IsActionPressed(keys.Guard) || input.IsActionPressed(keys.MenuUp) || input.IsActionPressed(keys.MenuBack) ? -1
+            : input.IsActionPressed(keys.Guard) || input.IsActionPressed(keys.Dash) || input.IsActionPressed(keys.MenuUp) || input.IsActionPressed(keys.MenuBack) ? -1
             : 0;
 
         if (step != 0)

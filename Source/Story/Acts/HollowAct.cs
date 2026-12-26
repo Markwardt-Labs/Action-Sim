@@ -122,7 +122,7 @@ internal sealed class HollowAct(Stage stage) : Act(stage)
         int faint = 30 + (Trips * 25);
         Stage.Cast(Townsfolk.Posy, Town.Along(25.6f, -0.8f), Town.PlatformYaw, FolkGesture.Mend);
         Stage.Cast(Townsfolk.Orrin, Town.Along(15, 0.6f), Town.PlatformYaw, FolkGesture.Sweep);
-        Stage.Cast(Townsfolk.Ida, new Vector3(69.3f, 1.95f, -2.8f), 0.2f, FolkGesture.Sit, TalkId.IdaFaint).State.Faint = faint;
+        Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.WalkBench, -0.3f), Town.WalkBench.Yaw, FolkGesture.Sit, TalkId.IdaFaint).State.Faint = faint;
         Stage.Cast(Townsfolk.Wystan, Town.On(94, 3.6f), 2.6f, FolkGesture.Stand, TalkId.WystanFaint).State.Faint = faint;
         Stage.Cast(Townsfolk.Tace, new Vector3(75.6f, 1.95f, 1.4f), -1.3f, FolkGesture.Fiddle, TalkId.TaceFaint).State.Faint = faint;
         Stage.Cast(Townsfolk.Nell, Town.WaitingRoom.At(3.4f, 0, 0.4f), Town.WaitingRoom.Yaw, FolkGesture.Fold, TalkId.NellFaint).State.Faint = faint;

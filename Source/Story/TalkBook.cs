@@ -17,6 +17,9 @@ internal sealed class TalkBook
         AtTheFair();
         GrownFaint();
         Oddities();
+        PassingBy();
+        AtTheirDoors();
+        OutForTheFair();
     }
 
     /// <summary>Every talk.</summary>
@@ -388,6 +391,115 @@ internal sealed class TalkBook
         Ask(TalkId.NameTrain,
             [new("The Tomorrow"), new("The Long Way Round"), new("The Lamplighter"), new("The Gray Heron"), new("The Thirteenth Turn"), new("The Warm Loaf"), new("Decide later")],
             Say(Townsfolk.Posy, "It wants a name on the side. What do we call it?"));
+    }
+
+    // Those who only live in the town know nothing of the story, and are not to sound as if they did.
+    private void PassingBy()
+    {
+        Add(TalkId.BessDay, Say(Townsfolk.Bess, "Three pairs of socks, and every one of them odd. I've stopped asking whose."));
+        Add(TalkId.OdoDay, Say(Townsfolk.Odo, "I walk down so that I can walk back up. It's the up I like."), Say(Townsfolk.Odo, "Don't tell my knees."));
+        Add(TalkId.TildaDay, Say(Townsfolk.Tilda, "I sweep it out, and it comes back in. We've an understanding, me and the dust."));
+        Add(TalkId.GilDay, Say(Townsfolk.Gil, "This is going up. The one I took up yesterday is coming down. It's mostly the same basket."));
+        Add(TalkId.HobDay, Say(Townsfolk.Hob, "See that roof? Leans a bit to the left."), Say(Townsfolk.Hob, "I leaned with it for a year before I noticed."));
+        Add(TalkId.WinnieDay, Say(Townsfolk.Winnie, "I've come out for something. It'll come to me."), Say(Townsfolk.Winnie, "I'll just walk about until it does."));
+        Add(TalkId.AviceDay, Say(Townsfolk.Avice, "There's a table free by the window. There's always a table free by the window."));
+        Add(TalkId.RafeDay, Say(Townsfolk.Rafe, "I'm building a boat. This is the thinking part."), Say(Townsfolk.Rafe, "I've been at the thinking part a good while."));
+        Add(TalkId.LinnetDay, Say(Townsfolk.Linnet, "I'm not running. I'm walking, only quicker."));
+        Add(TalkId.PimDay, Say(Townsfolk.Pim, "If you stand still, the ducks come."), Say(Townsfolk.Pim, "I can't do it yet. The still bit."));
+        Add(TalkId.SorrelDay, Say(Townsfolk.Sorrel, "The beans have gone up the wrong pole again. I've decided it's the right pole."));
+        Add(TalkId.CuthbertDay, Say(Townsfolk.Cuthbert, "I had a chair out here. Then I found I was standing anyway, so I gave the chair away."));
+        Add(TalkId.GretaDay, Say(Townsfolk.Greta, "It went in blue and it came out green. I've told everybody it was meant to be green."));
+        Add(TalkId.BarnabyDay, Say(Townsfolk.Barnaby, "It holds water, if that's what you want to know. It won't hold still, but it holds water."));
+        Add(TalkId.BessFair, Say(Townsfolk.Bess, "I've got my good apron on. It's the same as the other one, but I know."));
+        Add(TalkId.OdoFair, Say(Townsfolk.Odo, "I've seen every one of these, I should think. This is the best one. It's always the best one."));
+        Add(TalkId.TildaFair, Say(Townsfolk.Tilda, "Crumbs! Everywhere! Oh, it's going to be a lovely morning."));
+        Add(TalkId.GilFair, Say(Townsfolk.Gil, "I carried every one of those stalls up here. Nobody's said yet who's carrying them down."));
+        Add(TalkId.HobFair, Say(Townsfolk.Hob, "You can see every slate by these lamps. That one's mine. And that one."));
+        Add(TalkId.WinnieFair, Say(Townsfolk.Winnie, "I've remembered what I came out for! It was this."));
+        Add(TalkId.AviceFair, Say(Townsfolk.Avice, "I've shut the tea room. There's a note on the door. It says 'open'."));
+        Add(TalkId.RafeFair, Say(Townsfolk.Rafe, "I was going to sail her round for the fair. Next time, maybe. She wants a bottom."));
+        Add(TalkId.LinnetFair, Say(Townsfolk.Linnet, "I've had two buns. I'm only telling you about the one."));
+        Add(TalkId.PimFair, Say(Townsfolk.Pim, "Did you see me? I stood still for a whole song."));
+        Add(TalkId.SorrelFair, Say(Townsfolk.Sorrel, "That's my marrow, on the end. It didn't win. It's not that sort of marrow."));
+        Add(TalkId.CuthbertFair, Say(Townsfolk.Cuthbert, "A lot of people, isn't it? I came early, so I could get used to them one at a time."));
+        Add(TalkId.GretaFair, Say(Townsfolk.Greta, "Those ribbons are mine. That's yellow. It was meant to be, too."));
+        Add(TalkId.BarnabyFair, Say(Townsfolk.Barnaby, "Elderflower, out of my own barrel. Have a cup. Have two, it only leaks if you stop."));
+    }
+
+    private void AtTheirDoors()
+    {
+        Add(TalkId.PerrinDay, Say(Townsfolk.Perrin, "The plaits are mine. Over, under, over."), Say(Townsfolk.Perrin, "Dot says rolls before long. I don't like to rush it."));
+        Add(TalkId.AlwinDay, Say(Townsfolk.Alwin, "Somebody's been watering that window box of yours. It wasn't me."), Say(Townsfolk.Alwin, "Best tenants I've ever had, you are."));
+        Add(TalkId.MarnieDay, Say(Townsfolk.Marnie, "The year of the two marrows? Third shelf, behind the teapot."), Say(Townsfolk.Marnie, "Don't tidy it. I'd never find a thing again."));
+        Add(TalkId.FennerDay, Say(Townsfolk.Fenner, "It was going to be a dog, for the well. Then it got a mane."), Say(Townsfolk.Fenner, "You don't argue with stone. It's had longer to think."));
+        Add(TalkId.TobitDay, Say(Townsfolk.Tobit, "The post's right, and the platform's right. Mine at home hasn't any hands."), Say(Townsfolk.Tobit, "That one's never been wrong either."));
+        Add(TalkId.CorwinDay, Say(Townsfolk.Corwin, "I've run up the flag for mist. And look, there's the mist."), Say(Townsfolk.Corwin, "You get a feeling for it."));
+        Add(TalkId.HesterDay, Say(Townsfolk.Hester, "The right money's in the box, and the eggs are all still here."), Say(Townsfolk.Hester, "You tell me. I've stopped counting out loud."));
+        Add(TalkId.OsgoodDay, Say(Townsfolk.Osgood, "The brown one's the clever one. She's worked out the gate."), Say(Townsfolk.Osgood, "She hasn't worked out what for."));
+        Add(TalkId.IsoldeDay, Say(Townsfolk.Isolde, "Alder for the fish. Apple only if there's company."), Say(Townsfolk.Isolde, "No, I can't stand the stuff. I like the fire."));
+        Add(TalkId.BasilDay, Say(Townsfolk.Basil, "There goes the heron. North. I'll write that down."), Say(Townsfolk.Basil, "I've never once had to write down south."));
+        Add(TalkId.EddaDay, Say(Townsfolk.Edda, "Hold still. You've grown a hand longer in the arm, or the coat's thought better of it."), Say(Townsfolk.Edda, "Mind the draft. It's about the same either way."));
+        Add(TalkId.BettanyDay, Say(Townsfolk.Bettany, "You look like somebody with a question. Have a lemonade."), Say(Townsfolk.Bettany, "There. That was the advice."));
+        Add(TalkId.AldousDay, Say(Townsfolk.Aldous, "Somebody ordered a kettle as big as a barrel. I polish it on Sundays, in case they come by."));
+        Add(TalkId.YaraDay, Say(Townsfolk.Yara, "This one came out crooked. I'm keeping it."), Say(Townsfolk.Yara, "The straight ones can look after themselves."));
+        Add(TalkId.FerrisDay, Say(Townsfolk.Ferris, "The torn sheets make the best kites. They've already somewhere to let the wind out."));
+        Add(TalkId.OrlaDay, Say(Townsfolk.Orla, "I've told the bees about you. Only the nice things."), Say(Townsfolk.Orla, "They did ask about the rest."));
+        Add(TalkId.SilasDay, Say(Townsfolk.Silas, "There's a gap there, and one there, and one behind you."), Say(Townsfolk.Silas, "You can't have gaps without a hedge. People forget that."));
+        Add(TalkId.RonanDay, Say(Townsfolk.Ronan, "Blue's a good color for a door."), Say(Townsfolk.Ronan, "That's all. I only say it now and then."));
+        Add(TalkId.ElsbethDay, Say(Townsfolk.Elsbeth, "I've painted every sign in this town, and never a door. Don't bring it up."));
+        Add(TalkId.IngramDay, Say(Townsfolk.Ingram, "I'd got the whole town in, down to the well. Then somebody moved a bench."));
+        Add(TalkId.MerleDay, Say(Townsfolk.Merle, "For a cough, mint. For a sore knee, mint. For worry, mint, but hot."));
+        Add(TalkId.SunnivaDay, Say(Townsfolk.Sunniva, "Lessons are over. Somebody asked what comes after the last number."), Say(Townsfolk.Sunniva, "We've all gone off to think."));
+        Add(TalkId.ThaneDay, Say(Townsfolk.Thane, "Nothing came out of the mist today. Nothing yesterday, either."), Say(Townsfolk.Thane, "There's a second chair, if you'd like to see it not come."));
+        Add(TalkId.MabelDay, Say(Townsfolk.Mabel, "That was the third board from the rail. You lean to the left when you walk."), Say(Townsfolk.Mabel, "They tell me everything, boards."));
+        Add(TalkId.LeopoldDay, Say(Townsfolk.Leopold, "There's a corner here that wasn't on Tuesday's map."), Say(Townsfolk.Leopold, "Tuesday's map is right, too. I was very careful."));
+        Add(TalkId.PhilippaDay, Say(Townsfolk.Philippa, "If you see a traveler, I've three rooms, all aired."), Say(Townsfolk.Philippa, "You'd know one by the bags, I expect."));
+        Add(TalkId.CoralieDay, Say(Townsfolk.Coralie, "Green glass goes with green glass. The blue won't go with anything. I've asked it."));
+        Add(TalkId.AgnesDay, Say(Townsfolk.Agnes, "Small jerseys, these. They're for the ducks."), Say(Townsfolk.Agnes, "They haven't said no."));
+        Add(TalkId.BarrowDay, Say(Townsfolk.Barrow, "Keep it down. They're listening. The fish, I mean."));
+        Add(TalkId.TuckDay, Say(Townsfolk.Tuck, "That's Barrow. I'm Tuck. People ask."), Say(Townsfolk.Tuck, "Well. They would, if they were up."));
+        Add(TalkId.LucanDay, Say(Townsfolk.Lucan, "The long pipe's flat when it's damp, so the whole house is flat when it's damp."), Say(Townsfolk.Lucan, "You get to like it."));
+        Add(TalkId.PellDay, Say(Townsfolk.Pell, "Going anywhere nice?"), Say(Townsfolk.Pell, "No. No, nobody ever is. Sit down, it won't take a minute."));
+        Add(TalkId.IsauraDay, Say(Townsfolk.Isaura, "It's the same water. I check every day."), Say(Townsfolk.Isaura, "It's only the picture that keeps changing."));
+        Add(TalkId.DunstanDay, Say(Townsfolk.Dunstan, "One ring for mist, one for storms, and one for supper."), Say(Townsfolk.Dunstan, "It's the same ring. You soon learn."));
+    }
+
+    private void OutForTheFair()
+    {
+        Add(TalkId.PerrinFair, Say(Townsfolk.Perrin, "The plaits went first. I counted them. I'm allowed to count now, as well."));
+        Add(TalkId.AlwinFair, Say(Townsfolk.Alwin, "Every one of those lanterns hangs on my rope. People will look at the lanterns, though."));
+        Add(TalkId.MarnieFair, Say(Townsfolk.Marnie, "Buns, forty. Lanterns, plenty. It's all going in the ledger. One of the ledgers."));
+        Add(TalkId.FennerFair, Say(Townsfolk.Fenner, "Good steps, these. Nobody's looked at them all evening. That's how you know."));
+        Add(TalkId.TobitFair, Say(Townsfolk.Tobit, "I've left the clocks to themselves tonight. They'll want to know what time I call this."));
+        Add(TalkId.CorwinFair, Say(Townsfolk.Corwin, "Plenty of water under the quay tonight. I checked. You never really stop checking."));
+        Add(TalkId.HesterFair, Say(Townsfolk.Hester, "I came with four dozen eggs, and I'm going home with five. It's been a good fair."));
+        Add(TalkId.OsgoodFair, Say(Townsfolk.Osgood, "Hens don't care for lanterns. One of us will have to tell them about it, gently."));
+        Add(TalkId.IsoldeFair, Say(Townsfolk.Isolde, "Eleven cats came down with me tonight. I only know nine of them."));
+        Add(TalkId.BasilFair, Say(Townsfolk.Basil, "It's too loud for birds, so I'm watching the people. They come back, mostly."));
+        Add(TalkId.EddaFair, Say(Townsfolk.Edda, "Half the town's walking about in my hems. I haven't looked anybody in the face yet."));
+        Add(TalkId.BettanyFair, Say(Townsfolk.Bettany, "I've only ever seen people halfway. They look different when they've arrived."));
+        Add(TalkId.AldousFair, Say(Townsfolk.Aldous, "Every pot at this fair is one of mine. The dent's mine as well. I'm fond of the dent."));
+        Add(TalkId.YaraFair, Say(Townsfolk.Yara, "That's my jug they're pouring from. My mark's on the bottom. I don't remember the jug."));
+        Add(TalkId.FerrisFair, Say(Townsfolk.Ferris, "I was going to fly one tonight. But there's one on my roof already, and I'd only make it jealous."));
+        Add(TalkId.OrlaFair, Say(Townsfolk.Orla, "I'll have to remember all this for the bees. Who came, and who wore what. They're very particular."));
+        Add(TalkId.SilasFair, Say(Townsfolk.Silas, "I told the goat there was a fair on. It looked at me, and went on chewing the roof."));
+        Add(TalkId.RonanFair, Say(Townsfolk.Ronan, "We went out by different doors and got here together. It works every time."));
+        Add(TalkId.ElsbethFair, Say(Townsfolk.Elsbeth, "F, A, I, R. Four letters, and people came. That's a good sign."));
+        Add(TalkId.IngramFair, Say(Townsfolk.Ingram, "If they'd all stand still a moment, I could get them in. No? I'll leave tonight out, then."));
+        Add(TalkId.MerleFair, Say(Townsfolk.Merle, "I was asked to bring something that isn't mint. It's parsley. There may be some mint in it."));
+        Add(TalkId.SunnivaFair, Say(Townsfolk.Sunniva, "I set them to count the lanterns. I've had six answers so far, and I like every one of them."));
+        Add(TalkId.ThaneFair, Say(Townsfolk.Thane, "I've left the lantern lit up there. If anybody does come, they'll think I'm in."));
+        Add(TalkId.MabelFair, Say(Townsfolk.Mabel, "Stone! It doesn't say a word when you walk on it. I don't know how people stand it."));
+        Add(TalkId.LeopoldFair, Say(Townsfolk.Leopold, "With the stalls up it all comes out wider. I'll need another sheet."));
+        Add(TalkId.PhilippaFair, Say(Townsfolk.Philippa, "Not one stranger here, and I've looked twice. Well. The rooms will keep."));
+        Add(TalkId.CoralieFair, Say(Townsfolk.Coralie, "I hung some shells up by the water, for the sound. Now I keep thinking somebody's at the door."));
+        Add(TalkId.AgnesFair, Say(Townsfolk.Agnes, "Has Pim eaten? He'll say he has. Give him a bun, and watch his face."));
+        Add(TalkId.BarrowFair, Say(Townsfolk.Barrow, "So this is what everybody does with the light on."));
+        Add(TalkId.TuckFair, Say(Townsfolk.Tuck, "I've met nine people tonight. That's most of them, I should think."));
+        Add(TalkId.LucanFair, Say(Townsfolk.Lucan, "That's one of my fiddles. It was slower when I made it."));
+        Add(TalkId.PellFair, Say(Townsfolk.Pell, "Half the heads here are mine. I'm saying nothing about the teeth."));
+        Add(TalkId.IsauraFair, Say(Townsfolk.Isaura, "I don't do evenings. By the time I've mixed the dark, it's darker."));
+        Add(TalkId.DunstanFair, Say(Townsfolk.Dunstan, "I've tied the bell up for the night. If there's supper, somebody will have to shout."));
     }
 
     private TalkLine Say(Townsfolk who, string text, FolkGesture gesture = FolkGesture.Talk)
