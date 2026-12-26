@@ -5,5 +5,6 @@ namespace Markwardt.ActionSim;
 /// <param name="Name">The player's name.</param>
 /// <param name="Look">What the player's hero looks like.</param>
 /// <param name="Runner">The host, when this game runs it, or null.</param>
-/// <param name="Hero">What the player's hero brings to a story, or null for a new one.</param>
-internal sealed record MatchTicket(IPEndPoint Host, string Name, Appearance Look, ServerRunner? Runner, HeroRecord? Hero = null);
+/// <param name="Hero">What the player's hero brings, or null for a new one.</param>
+/// <param name="IsStory">Whether the story is expected there rather than a battle.</param>
+internal sealed record MatchTicket(IPEndPoint Host, string Name, Appearance Look, ServerRunner? Runner, HeroRecord? Hero = null, bool IsStory = false);

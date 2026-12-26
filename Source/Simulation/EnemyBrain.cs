@@ -198,7 +198,7 @@ internal sealed class EnemyBrain(World world)
             enemy.AlertUntil = Math.Max(enemy.AlertUntil, world.Tick + chaseTicks);
         }
 
-        // A monster that has noticed no one and was struck by no one just wanders the plaza.
+        // A monster that has noticed no one and was struck by no one just wanders the arena.
         if (target is null || world.Tick >= enemy.AlertUntil)
         {
             state.Target = 0;

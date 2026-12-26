@@ -25,7 +25,7 @@ internal sealed partial class PlayerView : Node3D
             FontSize = 44,
             PixelSize = 0.0052f,
             OutlineSize = 12,
-            OutlineModulate = new Color(0.05f, 0.04f, 0.12f),
+            OutlineModulate = outline,
             Position = new Vector3(0, 2.05f, 0),
             NoDepthTest = true,
             FixedSize = false,
@@ -41,9 +41,13 @@ internal sealed partial class PlayerView : Node3D
     private readonly Puppet puppet;
     private readonly Label3D label;
     private readonly Eyelids lids = new();
+    private readonly Color outline = new(0.05f, 0.04f, 0.12f);
+    private readonly float floating = 0.03f;
+    private readonly float ringSize = 0.72f;
     private PuppetGear? gear;
     private BladeTrail? trail;
     private BladeTrail? offTrail;
+    private GroundRing? ring;
     private (Appearance? Look, FormId Form, WeaponId Weapon, bool IsEating) worn;
     private Appearance? ordered;
     private Vector3 last;
@@ -72,6 +76,12 @@ internal sealed partial class PlayerView : Node3D
 
     /// <summary>The color the hero's player is known by.</summary>
     public Color Tint { get; private set; } = Colors.White;
+
+    /// <summary>The color of the team the hero fights for, which its name and a ring at its feet are shown in, or null for none.</summary>
+    public Color? Badge { get; set; }
+
+    /// <summary>How well the name can be read, from not at all at zero to one, since the names of a crowd would hide it.</summary>
+    public float Closeness { get; set; } = 1;
 
     /// <summary>The middle of the body.</summary>
     public Vector3 Chest => GlobalPosition + new Vector3(0, 0.95f, 0);
@@ -149,14 +159,32 @@ internal sealed partial class PlayerView : Node3D
         puppet.Fade(shield > 0 ? 0.55f + (0.35f * MathF.Sin(clock * 22)) : fallen);
         puppet.Flash(hurt > 0 ? new Color(1, 0.5f, 0.4f, hurt * 0.65f) : state.Form == FormId.Ember ? new Color(1, 0.4f, 0.1f, 0.2f) : state.Form == FormId.Tide ? new Color(0.2f, 0.7f, 1, 0.2f) : default);
         Kindle(animator.Charge);
-        label.Visible = name.Length > 0 && state.IsAlive && gear is not null;
+        label.Visible = name.Length > 0 && state.IsAlive && gear is not null && Closeness > 0.02f;
         label.Text = name;
-        label.Modulate = Tint.Lightened(0.45f);
+        label.Modulate = (Badge?.Lightened(0.25f) ?? Tint.Lightened(0.45f)) with { A = Closeness };
+        label.OutlineModulate = outline with { A = Closeness };
+        Mark(state.IsAlive ? Badge : null);
     }
 
     /// <summary>Lights the hero up for a moment, for a blow that landed on it.</summary>
     public void Hurt()
         => hurt = 1;
+
+    // The ring at the feet in the color of the team, which only a hero who is in one ever needs.
+    private void Mark(Color? badge)
+    {
+        if (ring is null && badge is not null)
+        {
+            ring = new GroundRing(kit);
+            AddChild(ring);
+        }
+
+        if (ring is not null)
+        {
+            ring.Position = new Vector3(0, floating - Position.Y, 0);
+            ring.Shine(badge ?? Colors.White, ringSize, 0.66f, badge is null ? 0 : 0.75f);
+        }
+    }
 
     // One look is built after the other, so that a player who leafs through many of them only waits for the one they stop at.
     private bool IsReady(Appearance appearance)

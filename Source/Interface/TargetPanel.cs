@@ -15,7 +15,8 @@ internal sealed partial class TargetPanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Target is not { } target || Hud.World.Story is { } story && (!story.Signs.HasFlag(Signs.Gauges) || story.Shot != ShotId.None))
+        // In a bout the health of both sides stands at the top already.
+        if (Target is not { } target || Hud.World.Bout is not null || Hud.World.Story is { } story && (!story.Signs.HasFlag(Signs.Gauges) || story.Shot != ShotId.None))
         {
             return;
         }

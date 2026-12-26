@@ -20,6 +20,9 @@ internal sealed class LaunchOptions
     /// <summary>Whether to host a match and play in it at once, skipping the menu.</summary>
     public bool IsHost => values.ContainsKey("host");
 
+    /// <summary>The kind of battle a match is set up for at first, or null for the usual one.</summary>
+    public BattleKind? Battle => Enum.TryParse(values.GetValueOrDefault("battle"), true, out BattleKind battle) && Enum.IsDefined(battle) ? battle : null;
+
     /// <summary>The journey to go on with at once, counted from one, or null.</summary>
     public int? Story => values.ContainsKey("story") ? Number("story") ?? 1 : null;
 
@@ -49,6 +52,9 @@ internal sealed class LaunchOptions
 
     /// <summary>How many bots a scripted scenario adds to its match, or null for none.</summary>
     public int? Bots => Number("bots");
+
+    /// <summary>For the scripted match: how many teams there are, or how many fighters stand on each side in a tournament. Null for what a battle begins with.</summary>
+    public int? Sides => Number("sides");
 
     /// <summary>How many seconds a scripted scenario plays, or null for its usual length.</summary>
     public int? Seconds => Number("seconds");

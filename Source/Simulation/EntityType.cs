@@ -31,5 +31,8 @@ internal enum EntityType
     Folk,
 
     /// <summary>A thing that can be used, carried, struck or watched.</summary>
-    Prop
+    Prop,
+
+    /// <summary>A bout of a tournament.</summary>
+    Bout
 }

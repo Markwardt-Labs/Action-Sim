@@ -105,7 +105,8 @@ internal sealed class InputBindings : IInputBindings
         ["reaction"] = ("E", "Y"),
         ["lock"] = ("Tab", "the right bumper"),
         ["menu"] = ("the arrow keys", "the D-pad"),
-        ["pack"] = ("I", "The left bumper"),
+        ["pack"] = ("I", "the left bumper"),
+        ["start"] = ("Enter", "Start"),
         ["bread"] = ("Z", "Items"),
         ["jam"] = ("X", "Items")
     };
@@ -212,8 +213,9 @@ internal sealed class InputBindings : IInputBindings
         ("Tonic / Ether", "Z / X", "Command menu"),
         ("Ember / Tide / revert", "F / G / V", "Command menu"),
         ("Bread / jam, in the story", "Z / X", "Command menu"),
-        ("Pack, in the story", "I", "Left bumper"),
-        ("Start the match (host)", "Enter", "Start"),
+        ("Pack in the story, rules in the lobby, scores in a battle", "I", "Left bumper"),
+        ("Next / previous fighter, while you look on", "Attack / guard", "A / X"),
+        ("Start the battle (leader)", "Enter", "Start"),
         ("Pause", "Escape", "Back"),
         ("Connection figures", "F3", "")
     ];

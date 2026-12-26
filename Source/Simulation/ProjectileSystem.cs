@@ -43,6 +43,13 @@ internal sealed class ProjectileSystem(World world)
         world.Emit(GameEventKind.Reflected, player.Id, sender, position: state.Position);
     }
 
+    /// <summary>Tells whether a projectile could strike a player, who could then send it back.</summary>
+    /// <param name="projectile">The projectile.</param>
+    /// <param name="player">The player.</param>
+    /// <returns>Whether it is still in the air, meant for the player and can be sent back.</returns>
+    public bool Threatens(Projectile projectile, Player player)
+        => !projectile.IsSpent && projectile.Definition.IsReflectable && IsMeantFor(projectile.State, player);
+
     private void Step(Projectile projectile)
     {
         ProjectileState state = projectile.State;
@@ -79,7 +86,7 @@ internal sealed class ProjectileSystem(World world)
 
         Vector3 from = position - (speed > 0.01f ? velocity / speed * 2 : Vector3.Zero);
 
-        // What a monster sends strikes players. What a player sends strikes monsters and every other player.
+        // What a monster sends strikes players. What a player sends strikes monsters and rivals.
         if (!state.IsHostile)
         {
             StrikeEnemies(projectile, from);
@@ -90,6 +97,9 @@ internal sealed class ProjectileSystem(World world)
             StrikePlayers(projectile, from);
         }
     }
+
+    private bool IsMeantFor(ProjectileState state, Player player)
+        => player.Id != state.Owner && (state.IsHostile || world.AreRivals(world.FindPlayer(state.Owner), player));
 
     private Vector3? Aim(Projectile projectile)
         => projectile.Target == 0 ? null : world.CenterOf(projectile.Target);
@@ -104,8 +114,7 @@ internal sealed class ProjectileSystem(World world)
             PlayerState victim = player.State;
 
             if (!victim.IsAlive
-                || player.Id == state.Owner
-                || (!state.IsHostile && !world.AreRivals(world.FindPlayer(state.Owner), player))
+                || !IsMeantFor(state, player)
                 || projectile.Struck.Contains(player.Id)
                 || !world.Combat.Touches(state.Position, hit.Radius, victim.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact))
             {

@@ -527,7 +527,7 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
         first.Blink.ShouldNotBeSameAs(first.Face);
 
         // The same number further around the list of faces is the same face, but a look of its own.
-        CharacterModel[] others = [.. Enumerable.Range(1, 24).Select(number => own.Forge(look.With(LookPart.Face, number * wardrobe.Faces.Count)))];
+        CharacterModel[] others = [.. Enumerable.Range(1, 40).Select(number => own.Forge(look.With(LookPart.Face, number * wardrobe.Faces.Count)))];
         others.ShouldNotContain(first);
         others.ShouldAllBe(other => !other.IsReady);
         own.Forge(look.With(LookPart.Face, wardrobe.Faces.Count)).ShouldBeSameAs(others[0]);

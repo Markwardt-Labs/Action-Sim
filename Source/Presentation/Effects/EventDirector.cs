@@ -40,19 +40,40 @@ internal sealed class EventDirector
     private readonly float earshot = 24;
     private readonly Color foe = new(1, 0.35f, 0.6f);
     private readonly Color steel = new(0.75f, 0.9f, 1);
+    private readonly Color[] confetti = [new(1, 0.8f, 0.3f), new(1, 0.45f, 0.5f), new(0.4f, 0.75f, 1), new(0.5f, 0.95f, 0.6f), new(0.8f, 0.55f, 1)];
+    private readonly float besides = 10;
+    private readonly int counted = 10;
+    private readonly int cheerTicks = SimTime.Ticks(6);
+    private readonly int cheerInterval = 24;
     private MatchPhase phase;
+    private (int Stage, int Number, BoutPhase Phase) bout;
+    private int lastCount;
+    private int lastCheer;
 
     /// <summary>Shows something that happened.</summary>
     /// <param name="happening">What happened.</param>
     public void Handle(GameEvent happening)
     {
-        int self = world.SelfId;
+        int self = world.Viewed;
         Vector3 place = happening.Position;
         Vector3 toEye = camera.Lens.GlobalPosition - place;
         HitFlags flags = (HitFlags)happening.Flags;
 
         switch (happening.Kind)
         {
+            case GameEventKind.Hit or GameEventKind.Guarded or GameEventKind.Deflected or GameEventKind.Evaded or GameEventKind.Reflected when IsAside(happening):
+                // In a crowd the blows of others are only hinted at, or nobody would see their own.
+                effects.Burst(place, world.EdgeOf(happening.Source), 4, 5, 0.25f, 0.08f, SparkShape.Star, 6);
+                world.Enemy(happening.Target)?.Hurt();
+                world.Player(happening.Target)?.Hurt();
+
+                if (happening.Kind == GameEventKind.Hit)
+                {
+                    sounds.Play(SoundKind.Hit, place, -10);
+                }
+
+                break;
+
             case GameEventKind.Hit when happening.Value == 0 && world.Enemy(happening.Source) is not null:
                 // Wind pushes and does no harm.
                 effects.Burst(place, Colors.White with { A = 0.6f }, 12, 5, 0.45f, 0.14f, SparkShape.Glow, 0, 1);
@@ -127,6 +148,12 @@ internal sealed class EventDirector
                 effects.Burst(place, new Color(1, 0.5f, 0.5f), 24, 7, 0.7f, 0.12f, SparkShape.Star, 4, 0.5f);
                 effects.Ring(Foot(place) + new Vector3(0, 0.06f, 0), new Color(1, 0.4f, 0.4f), 0.4f, 3, 0.5f);
                 sounds.Play(SoundKind.Fall, place);
+
+                if (IsAside(happening))
+                {
+                    break;
+                }
+
                 feed.Add(client.Roster.ContainsKey(happening.Source) && happening.Source != happening.Target ? $"{Name(happening.Source)} felled {Name(happening.Target)}" : $"{Name(happening.Target)} fell", new Color(1, 0.6f, 0.6f));
                 break;
 
@@ -179,7 +206,7 @@ internal sealed class EventDirector
                 effects.Ring(place with { Y = place.Y + 0.06f }, new Color(1, 0.8f, 0.5f), 0.5f, 4, 0.4f, 0.6f);
                 effects.Burst(place, new Color(0.9f, 0.8f, 0.7f), 20, 7, 0.6f, 0.2f, SparkShape.Glow, 12, 1);
                 sounds.Play(SoundKind.Quake, place, 2);
-                camera.Shake(Math.Clamp(1.2f - (place.DistanceTo(world.SelfPosition) * 0.06f), 0, 0.7f));
+                camera.Shake(Math.Clamp(1.2f - (place.DistanceTo(world.Focus) * 0.06f), 0, 0.7f));
                 break;
 
             case GameEventKind.Revenge:
@@ -238,6 +265,13 @@ internal sealed class EventDirector
     {
         foreach (ScoreLine line in world.Scores)
         {
+            // The voices would not reach for all that a crowd does.
+            if (line.State.IsWatching || (world.IsCrowded && (world.CenterOf(line.Id) ?? line.State.Center).DistanceTo(world.Focus) > earshot))
+            {
+                doing.Remove(line.Id);
+                continue;
+            }
+
             (PlayerState state, double tick) = line.Id == world.SelfId && world.Self is { } self ? (self, client.PredictedTick) : (line.State, world.Tick);
             SoundKind[] heard = [.. Beats(state).Where(beat => tick >= state.ActionStart + beat.Tick).Select(beat => beat.Sound)];
             (PlayerAction Action, int Param, int Start, int Jump, int Beats) now = (state.Action, state.Param, state.ActionStart, state.JumpTick, heard.Length);
@@ -271,9 +305,13 @@ internal sealed class EventDirector
             Tread(id, somebody.Position, true, -21);
         }
 
+        Announce();
+        Cheer();
+
         if (world.Match.Phase != phase)
         {
             phase = world.Match.Phase;
+            lastCheer = 0;
 
             if (phase == MatchPhase.Intro)
             {
@@ -286,12 +324,94 @@ internal sealed class EventDirector
         }
     }
 
+    // Whether something is the business of others in a crowd, some way off from the player the picture is about.
+    private bool IsAside(GameEvent happening)
+        => world.IsCrowded && happening.Source != world.Viewed && happening.Target != world.Viewed && happening.Source != world.SelfId && happening.Target != world.SelfId && happening.Position.DistanceTo(world.Focus) > besides;
+
+    // Counts the last seconds before a fight begins or ends, and sets the scene for a bout.
+    private void Announce()
+    {
+        BoutState? shown = world.Bout;
+        MatchState match = world.Match;
+        bool isTimed = match.Kind is BattleKind.FreeForAll or BattleKind.Teams;
+        int end = shown is not null ? shown.Phase is BoutPhase.Ready or BoutPhase.Fight ? shown.PhaseEnd : 0 : isTimed && match.Phase is MatchPhase.Intro or MatchPhase.Fight ? match.PhaseEnd : 0;
+        bool isStarting = shown?.Phase == BoutPhase.Ready || (shown is null && match.Phase == MatchPhase.Intro);
+        int count = end == 0 || end <= world.Tick ? 0 : (int)Math.Ceiling((end - world.Tick) * SimTime.Delta);
+
+        if (count != lastCount && count > 0 && count <= (isStarting ? 3 : counted))
+        {
+            sounds.Play(SoundKind.Peg, -4, isStarting ? 0.8f : 1.2f);
+        }
+
+        lastCount = count;
+        (int Stage, int Number, BoutPhase Phase) now = shown is null ? default : (shown.Stage, shown.Number, shown.Phase);
+
+        if (now == bout || shown is null)
+        {
+            bout = now;
+            return;
+        }
+
+        bout = now;
+
+        switch (now.Phase)
+        {
+            case BoutPhase.Ready:
+                foreach (ScoreLine fighter in world.Scores.Where(line => shown.SideOf(line.Id) != 0 && world.Player(line.Id) is not null))
+                {
+                    effects.Pillar(Heading.Flat(fighter.State.Position), world.ColorOf(fighter.State) ?? Colors.White, 0.9f, 12, 1.5f);
+                }
+
+                sounds.Play(SoundKind.Revive, -6);
+                break;
+
+            case BoutPhase.Fight:
+                sounds.Play(SoundKind.RoundStart, -2);
+                break;
+
+            case BoutPhase.Over:
+                sounds.Play(shown.Winner != 0 ? SoundKind.Cheer : SoundKind.RoundClear, -3);
+                break;
+        }
+    }
+
+    // Whoever has won stands in light and falling paper for a while.
+    private void Cheer()
+    {
+        MatchState match = world.Match;
+
+        if (match.Phase != MatchPhase.Results || match.Winner == 0 || world.Tick - match.PhaseStart > cheerTicks || world.Tick - lastCheer < cheerInterval)
+        {
+            return;
+        }
+
+        bool isFirst = lastCheer == 0;
+        lastCheer = (int)world.Tick;
+        BoutState? final = match.Kind == BattleKind.Tournament && world.Bouts.Count > 0 ? world.Bouts[^1] : null;
+
+        foreach (ScoreLine line in world.Scores.Where(line => final is not null ? final.SideOf(line.Id) == final.Winner : match.Kind == BattleKind.Teams ? Side.Of(line.State.Side).Team == match.Winner : line.Id == match.Winner).Take(8))
+        {
+            if (world.Player(line.Id) is not { Visible: true } winner)
+            {
+                continue;
+            }
+
+            effects.Burst(winner.Chest + new Vector3(0, 1.4f, 0), confetti[(lastCheer / cheerInterval + line.Id) % confetti.Length], 14, 4.5f, 1.6f, 0.09f, SparkShape.Star, 5, 1.2f);
+
+            if (isFirst)
+            {
+                effects.Pillar(winner.Position, confetti[0], 1.1f, 16, 2.2f);
+                sounds.Play(SoundKind.Cheer, winner.Chest, 0);
+            }
+        }
+    }
+
     // When a move is heard: a blade a little before it cuts, so that it is loudest while it comes by, and a shot as it leaves the hand. A swing held back is heard building up.
     private IEnumerable<(int Tick, SoundKind Sound)> Beats(PlayerState state)
         => state.Action switch
         {
-            PlayerAction.Move when content.Moves.Find((MoveId)state.Param) is { } move => [.. move.Hits.Select(hit => (IsHeavy(hit.Flags, hit.Power) ? hit.Start - 6 : hit.Start - 2, SwingOf(state.Weapon, hit))), .. move.Shots.Select(shot => (shot.Tick, SoundKind.Shot))],
-            PlayerAction.Charge => [(6, SoundKind.ChargeUp), (content.Weapons[state.Weapon].ChargeTicks, SoundKind.ChargeFull)],
+            PlayerAction.Move when content.Moves.Find((MoveId)state.Param) is { } move => [.. move.Hits.Select(hit => (IsHeavy(hit.Flags, hit.Power) ? hit.Start - 6 : hit.Start - 2, SwingOf(state.Wielded, hit))), .. move.Shots.Select(shot => (shot.Tick, SoundKind.Shot))],
+            PlayerAction.Charge => [(6, SoundKind.ChargeUp), (content.Weapons[state.Wielded].ChargeTicks, SoundKind.ChargeFull)],
             _ => []
         };
 
@@ -305,9 +425,9 @@ internal sealed class EventDirector
         };
 
     private WeaponId? WeaponOf(int id)
-        => world.Scores.FirstOrDefault(line => line.Id == id)?.State.Weapon;
+        => world.Scores.FirstOrDefault(line => line.Id == id)?.State.Wielded;
 
-    // The ground below a place, which is level on the plaza only.
+    // The ground below a place, which is level in the arenas only.
     private Vector3 Foot(Vector3 place)
         => place with { Y = camera.Ground?.Floor(place, 1.2f) ?? 0 };
 
@@ -325,7 +445,7 @@ internal sealed class EventDirector
         {
             gone -= stride;
 
-            if (place.DistanceTo(world.SelfPosition) < earshot)
+            if (place.DistanceTo(world.Focus) < earshot)
             {
                 sounds.Play((camera.Ground?.SurfaceAt(place) ?? Surface.Stone) switch
                 {

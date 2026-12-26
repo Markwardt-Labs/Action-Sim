@@ -7,21 +7,21 @@ internal sealed class SimulatedMatchmaker : IMatchmaker
     public TestGame Game { get; set; } = new();
 
     /// <inheritdoc />
-    public ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null)
+    public ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds)
     {
         problem = "A simulated match has no host of its own.";
         return null;
     }
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null)
-        => Join("", name, look, out problem, journey?.Hero);
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null, HeroRecord? hero = null, BattleKind battle = BattleKind.Rounds)
+        => Join("", name, look, out problem, journey?.Hero ?? hero, journey is not null);
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null)
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null, bool isStory = false)
     {
         problem = "";
-        return new MatchTicket(Game.Host, name, look, null, hero);
+        return new MatchTicket(Game.Host, name, look, null, hero, isStory);
     }
 
     /// <inheritdoc />

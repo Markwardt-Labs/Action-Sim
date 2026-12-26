@@ -40,6 +40,15 @@ internal sealed class TestWorld
     public Player Join(string name = "Tester")
         => World.Add(name, Appearance.Plain) ?? throw new InvalidOperationException("The match is full.");
 
+    /// <summary>Sets everyone who is there against everyone else, as a battle does in which everybody fights for themselves.</summary>
+    public void Feud()
+    {
+        for (int index = 0; index < World.Players.Count; index++)
+        {
+            World.Players[index].State.Side = new Side(1, index + 1).Code;
+        }
+    }
+
     /// <summary>Lets time pass.</summary>
     /// <param name="ticks">The number of ticks.</param>
     public void Run(int ticks = 1)
@@ -56,6 +65,41 @@ internal sealed class TestWorld
     /// <param name="moment">The tick of the move to wait for.</param>
     public void RunTo(Player player, Func<MoveDefinition, int> moment)
         => Run(player.State.ActionStart + moment(Content.Moves[(MoveId)player.State.Param]) - World.Tick);
+
+    /// <summary>Fills the lobby and begins a battle.</summary>
+    /// <param name="kind">The kind of battle.</param>
+    /// <param name="players">How many players there are to be.</param>
+    /// <param name="rules">What the leader sets beforehand.</param>
+    /// <returns>The players, the leader first.</returns>
+    public IReadOnlyList<Player> Begin(BattleKind kind, int players, params (RequestKind Kind, int Value)[] rules)
+    {
+        while (World.Players.Count < players)
+        {
+            Join($"Player {World.Players.Count + 1}");
+        }
+
+        foreach ((RequestKind rule, int value) in rules.Prepend((RequestKind.Battle, (int)kind)))
+        {
+            World.Director.Obey(World.Players[0], rule, value);
+        }
+
+        World.Director.Start(World.Match.Leader).ShouldBeTrue();
+        return [.. World.Players];
+    }
+
+    /// <summary>Lets time pass until the battle is under way.</summary>
+    public void RunToFight()
+        => RunUntil(() => World.Match.Phase == MatchPhase.Fight, SimTime.Ticks(10)).ShouldBeTrue();
+
+    /// <summary>Fells a player, whether they are safe or not.</summary>
+    /// <param name="player">Who falls.</param>
+    /// <param name="by">The player who gets the credit, or null for nobody.</param>
+    public void Fell(Player player, Player? by = null)
+    {
+        player.State.SafeUntil = 0;
+        World.Combat.StrikePlayer(player, Deathblow, Deathblow.Power, by?.Id ?? 0, player.State.Position + Vector3.Back, player.State.Center);
+        player.State.IsAlive.ShouldBeFalse();
+    }
 
     /// <summary>Lets time pass while a player holds an input.</summary>
     /// <param name="player">The player.</param>

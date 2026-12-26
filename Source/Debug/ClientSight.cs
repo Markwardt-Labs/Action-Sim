@@ -25,6 +25,7 @@ internal sealed class ClientSight(GameClient client, IGameContent content) : IBa
             {
                 readTick = frame.Tick;
                 targets.Clear();
+                Side side = Side.Of(Self?.Side ?? 0);
 
                 foreach ((int id, EntityRecord record) in frame.Entities)
                 {
@@ -33,9 +34,9 @@ internal sealed class ClientSight(GameClient client, IGameContent content) : IBa
                         EnemyDefinition definition = content.Enemies[enemy.Kind];
                         targets.Add(new TargetInfo(id, false, enemy.Position + new Vector3(0, definition.Height * 0.5f, 0), definition.Height, definition.Name, enemy.Health, enemy.MaxHealth, definition.Bars, definition.IsFoe));
                     }
-                    else if (record.Type == EntityType.Player && id != client.PlayerId && StateCodec<PlayerState>.Read(record.Values) is { IsAlive: true } player)
+                    else if (record.Type == EntityType.Player && id != client.PlayerId && StateCodec<PlayerState>.Read(record.Values) is { IsAlive: true } player && side.Opposes(Side.Of(player.Side)))
                     {
-                        targets.Add(new TargetInfo(id, true, player.Center, Tuning.PlayerHeight, "", player.Health, Tuning.MaxHealth, 1, false));
+                        targets.Add(new TargetInfo(id, true, player.Center, Tuning.PlayerHeight, "", player.Health, player.MaxHealth, 1, false));
                     }
                 }
             }

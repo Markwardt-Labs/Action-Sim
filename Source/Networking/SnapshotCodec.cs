@@ -18,6 +18,7 @@ internal sealed class SnapshotCodec
             EntityType.Story => StateCodec<StoryState>.FieldCount,
             EntityType.Folk => StateCodec<FolkState>.FieldCount,
             EntityType.Prop => StateCodec<PropState>.FieldCount,
+            EntityType.Bout => StateCodec<BoutState>.FieldCount,
             _ => 0
         };
 

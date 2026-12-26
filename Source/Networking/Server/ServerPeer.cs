@@ -1,7 +1,11 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>A player as the host knows it over the network.</summary>
-internal sealed class ServerPeer(IPEndPoint address, uint session, Player player)
+/// <param name="address">Where the player is reached.</param>
+/// <param name="session">The number that marks the packets of this connection.</param>
+/// <param name="player">The player in the world.</param>
+/// <param name="view">What the player is told.</param>
+internal sealed class ServerPeer(IPEndPoint address, uint session, Player player, PeerView view)
 {
     private readonly Dictionary<int, PlayerInput> inputs = [];
     private readonly Queue<GameEvent> events = new();
@@ -15,6 +19,9 @@ internal sealed class ServerPeer(IPEndPoint address, uint session, Player player
 
     /// <summary>The player in the world.</summary>
     public Player Player => player;
+
+    /// <summary>What the player is told of the world.</summary>
+    public PeerView View => view;
 
     /// <summary>Splits the snapshots that are too long for one datagram.</summary>
     public FragmentAssembler Fragments { get; } = new();
@@ -73,11 +80,11 @@ internal sealed class ServerPeer(IPEndPoint address, uint session, Player player
     public PlayerInput TakeInput(int tick)
         => inputs.Remove(tick, out PlayerInput input) ? input : player.Input.Repeated;
 
-    /// <summary>Queues events to be told to the player.</summary>
+    /// <summary>Queues events to be told to the player, as far as they concern them.</summary>
     /// <param name="happenings">The events.</param>
     public void AddEvents(IReadOnlyList<GameEvent> happenings)
     {
-        foreach (GameEvent happening in happenings)
+        foreach (GameEvent happening in happenings.Where(view.Concerns))
         {
             if (events.Count >= maxEvents)
             {

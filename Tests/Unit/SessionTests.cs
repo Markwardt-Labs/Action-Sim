@@ -174,6 +174,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Run(150);
         game.Server.World.Match.Phase = MatchPhase.Intro;
         game.Server.World.Match.PhaseEnd = int.MaxValue;
+        game.Feud();
         Player struck = game.PlayerOf(victim);
         Player striker = game.PlayerOf(attacker);
         striker.State.Position = new Vector3(0, 0, -15);

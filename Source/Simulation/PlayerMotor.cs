@@ -31,6 +31,14 @@ internal sealed class PlayerMotor(IGameContent content)
     /// <param name="bodies">The other bodies as far as they are known.</param>
     public void Step(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies)
     {
+        if (state.IsWatching)
+        {
+            state.Held = input.Buttons;
+            state.Velocity = Vector3.Zero;
+            StateCodec<PlayerState>.Round(state);
+            return;
+        }
+
         input = input.Sanitize();
         InputButtons pressed = input.Buttons & ~state.Held;
         state.Held = input.Buttons;
@@ -133,6 +141,16 @@ internal sealed class PlayerMotor(IGameContent content)
                 Slow(state, 0.7f);
                 state.Buffered = BufferedKind.None;
                 break;
+
+            case PlayerAction.Poise:
+                Slow(state, 0.7f);
+
+                if (tick >= state.ActionEnd)
+                {
+                    Free(state);
+                }
+
+                break;
         }
 
         Integrate(state, bodies, hangs, passes);
@@ -188,7 +206,7 @@ internal sealed class PlayerMotor(IGameContent content)
     /// <param name="state">The player.</param>
     /// <returns>The style.</returns>
     public FormDefinition StyleOf(PlayerState state)
-        => content.Weapons[state.Weapon].Style ?? content.Forms[state.Form];
+        => content.Weapons[state.Wielded].Style ?? content.Forms[state.Form];
 
     private bool Has(PlayerState state, Talents talent)
         => (state.Talents & talent) != 0;
@@ -478,7 +496,7 @@ internal sealed class PlayerMotor(IGameContent content)
             return false;
         }
 
-        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        WeaponDefinition weapon = content.Weapons[state.Wielded];
 
         if (state.Grounded && pushes)
         {
@@ -551,7 +569,7 @@ internal sealed class PlayerMotor(IGameContent content)
         }
 
         int time = tick - state.ActionStart;
-        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        WeaponDefinition weapon = content.Weapons[state.Wielded];
 
         if (move.Id == weapon.ChargeFrom && time == weapon.ChargeStart && state.Grounded && input.Buttons.HasFlag(InputButtons.Attack))
         {
@@ -694,8 +712,8 @@ internal sealed class PlayerMotor(IGameContent content)
     private void Guard(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
     {
         int time = tick - state.ActionStart;
-        int whole = GuardTicks(state, content.Weapons[state.Weapon]);
-        int held = whole - content.Weapons[state.Weapon].GuardTicks + content.Weapons[state.Weapon].GuardEnd;
+        int whole = GuardTicks(state, content.Weapons[state.Wielded]);
+        int held = whole - content.Weapons[state.Wielded].GuardTicks + content.Weapons[state.Wielded].GuardEnd;
         Slow(state, 0.6f);
 
         if (state.Buffered == BufferedKind.Reaction && state.Reaction != ReactionKind.None)
@@ -719,7 +737,7 @@ internal sealed class PlayerMotor(IGameContent content)
     private void Roll(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
     {
         int time = tick - state.ActionStart;
-        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        WeaponDefinition weapon = content.Weapons[state.Wielded];
         bool rolls = state.Param == 1;
         float start = weapon.StepSpeed * (state.Wears(CharmId.HeronFeather) ? Tuning.FeatherPace : 1) * (rolls && weapon.Id != WeaponId.Blade ? Tuning.RollPace : 1);
         float speed = Mathf.Lerp(start, start * 0.3f, (float)time / weapon.StepTicks);
@@ -741,7 +759,7 @@ internal sealed class PlayerMotor(IGameContent content)
     // A blow that is held back builds up. Let go, it falls, and the longer it was held the harder.
     private void Hold(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies, FormDefinition form)
     {
-        WeaponDefinition weapon = content.Weapons[state.Weapon];
+        WeaponDefinition weapon = content.Weapons[state.Wielded];
         int time = tick - state.ActionStart;
         Walk(state, input, form, Tuning.ChargePace);
 

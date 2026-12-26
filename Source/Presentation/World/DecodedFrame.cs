@@ -37,6 +37,10 @@ internal sealed class DecodedFrame
                     Orbs[id] = StateCodec<OrbState>.Read(record.Values);
                     break;
 
+                case EntityType.Bout:
+                    Bouts[id] = StateCodec<BoutState>.Read(record.Values);
+                    break;
+
                 case EntityType.Story:
                     Story = StateCodec<StoryState>.Read(record.Values);
                     break;
@@ -72,6 +76,9 @@ internal sealed class DecodedFrame
 
     /// <summary>The orbs by entity.</summary>
     public Dictionary<int, OrbState> Orbs { get; } = [];
+
+    /// <summary>The bouts of a tournament by entity.</summary>
+    public Dictionary<int, BoutState> Bouts { get; } = [];
 
     /// <summary>The story, or null in a match.</summary>
     public StoryState? Story { get; }

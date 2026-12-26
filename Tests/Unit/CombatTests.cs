@@ -116,8 +116,9 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheFallenComeBack()
     {
-        TestWorld test = new();
+        TestWorld test = new(false);
         Player player = test.Join();
+        test.World.Director.Start(player.Id).ShouldBeTrue();
         Vector3 place = new(0, 0, -15);
         test.Place(player, place);
         test.World.Combat.StrikePlayer(player, test.Deathblow, test.Deathblow.Power, 0, Vector3.Zero, player.State.Center);
@@ -144,6 +145,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         TestWorld test = new();
         Player attacker = test.Join("Attacker");
         Player victim = test.Join("Victim");
+        test.Feud();
         test.Place(attacker, new Vector3(0, 0, -15));
         test.Place(victim, new Vector3(0, 0, -13.4f), MathF.PI / 2);
         test.Tap(attacker, InputButtons.Attack);
@@ -158,13 +160,14 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Events.Count(happened => happened.Kind == GameEventKind.Hit && happened.Source == attacker.Id && happened.Target == victim.Id).ShouldBe(1);
     }
 
-    /// <summary>Felling another player scores.</summary>
+    /// <summary>Whoever fells another player is given the credit.</summary>
     [Test]
-    public void AKnockoutScores()
+    public void AKnockoutCounts()
     {
         TestWorld test = new();
         Player attacker = test.Join("Attacker");
         Player victim = test.Join("Victim");
+        test.Feud();
         test.Place(attacker, new Vector3(0, 0, -15));
         test.Place(victim, new Vector3(0, 0, -13.4f));
         victim.State.Health = 1;
@@ -172,7 +175,6 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.RunTo(attacker, move => move.Hits[0].End);
         victim.State.IsAlive.ShouldBeFalse();
         attacker.State.Knockouts.ShouldBe(1);
-        attacker.State.Score.ShouldBe(Tuning.KnockoutScore);
         test.Events.ShouldContain(happened => happened.Kind == GameEventKind.Downed && happened.Source == attacker.Id && happened.Target == victim.Id);
     }
 
@@ -183,6 +185,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         TestWorld test = new();
         Player attacker = test.Join("Attacker");
         Player victim = test.Join("Victim");
+        test.Feud();
         test.Place(attacker, new Vector3(0, 0, -15));
         test.Place(victim, new Vector3(0, 0, -13.4f), MathF.PI);
         test.Tap(attacker, InputButtons.Attack);
@@ -204,6 +207,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         TestWorld test = new();
         Player caster = test.Join("Caster");
         Player victim = test.Join("Victim");
+        test.Feud();
         test.Place(caster, new Vector3(0, 0, -15));
         test.Place(victim, new Vector3(0, 0, -13));
         test.Order(caster, CommandCode.Flare);

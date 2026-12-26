@@ -114,19 +114,23 @@ internal sealed class TogetherTests(Node testScene) : TestClass(testScene)
         client.Prediction.ShouldNotBeNull().State.Weapon.ShouldBe(WeaponId.Mallet);
     }
 
-    /// <summary>A match that is no story takes no story's requests and lets no hero's kit in.</summary>
+    /// <summary>A match knows no story: a hero brings the tools and skills it has learned there, but neither its charms nor the health they give, and what the story alone asks for is passed over.</summary>
     [Test]
     public void AMatchKnowsNoStory()
     {
         TestGame game = new();
-        GameClient client = game.Join("Ada", new ScriptedInput(_ => default), shortcut.To(StoryBeat.Magpie, WeaponId.Pole).Hero);
+        HeroRecord hero = shortcut.To(StoryBeat.Magpie, WeaponId.Pole).Hero;
+        GameClient client = game.Join("Ada", new ScriptedInput(_ => default), hero);
         game.Run(120);
-        client.Ask(RequestKind.Hold, (int)WeaponId.Pole);
-        client.Ask(RequestKind.Choose, 1);
-        game.Run(60);
         PlayerState state = game.PlayerOf(client).State;
+        state.Weapon.ShouldBe(WeaponId.Pole);
+        state.Kit.ShouldBe(hero.Kit);
+        client.Ask(RequestKind.Wear, (int)CharmId.BakersButton);
+        client.Ask(RequestKind.Choose, 1);
+        client.Ask(RequestKind.Hold, (int)WeaponId.Blade);
+        game.Run(60);
         state.Weapon.ShouldBe(WeaponId.Blade);
-        state.Kit.ShouldBe(Kit.None);
+        state.Charms.ShouldBe(0);
         state.MaxHealth.ShouldBe(Tuning.MaxHealth);
         client.Frames.Latest.Entities.ContainsKey(World.StoryId).ShouldBeFalse();
     }

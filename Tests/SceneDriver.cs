@@ -49,7 +49,7 @@ internal sealed class SceneDriver(Node scene)
     public void Hold(Key key)
     {
         held.Add(key);
-        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
     }
 
     /// <summary>Lets go of a key.</summary>
@@ -57,7 +57,7 @@ internal sealed class SceneDriver(Node scene)
     public void Release(Key key)
     {
         held.Remove(key);
-        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Pressed = false });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = false });
     }
 
     /// <summary>Presses a key and lets go of it a few frames later.</summary>

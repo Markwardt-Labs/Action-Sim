@@ -12,10 +12,12 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
 {
     private readonly float lockRange = 30;
     private readonly PlayerState nobody = new();
+    private readonly Spectator spectator = new(world);
     private InputButtons latched;
     private CommandCode queued;
     private bool isAttackKept;
     private bool isPressKept;
+    private bool wasWatching;
 
     /// <summary>The cursor of the command menu moved or a page opened or closed.</summary>
     public event Action? Moved;
@@ -53,13 +55,15 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
 
     private bool IsListening => world.Self is { Action: PlayerAction.Talk };
 
-    /// <summary>The entity locked on to, or zero.</summary>
+    private bool IsWatching => world.Self is { IsWatching: true };
+
+    /// <summary>The entity locked on to, or the one who is followed by somebody who only looks on, or zero.</summary>
     public int Target { get; private set; }
 
     /// <inheritdoc />
     public PlayerInput Sample()
     {
-        if (!IsEnabled)
+        if (!IsEnabled || IsWatching)
         {
             latched = InputButtons.None;
             queued = CommandCode.None;
@@ -106,6 +110,20 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     {
         menu.Refresh(world.Self ?? nobody);
 
+        if (IsWatching)
+        {
+            spectator.Refresh();
+            Target = spectator.Watched;
+            wasWatching = true;
+            return;
+        }
+
+        if (wasWatching)
+        {
+            wasWatching = false;
+            Target = 0;
+        }
+
         if (Target != 0 && !world.Targets.Any(target => target.Id == Target && target.Center.DistanceTo(world.SelfPosition) < lockRange * 1.3f))
         {
             Target = 0;
@@ -122,6 +140,12 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
 
         if (IsListening && Listen(@event))
         {
+            return;
+        }
+
+        if (IsWatching)
+        {
+            Watch(@event);
             return;
         }
 
@@ -185,6 +209,21 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
                     Give(IsStory ? code switch { CommandCode.Tonic => CommandCode.Bread, CommandCode.Ether => CommandCode.Jam, _ => code } : code);
                 }
             }
+        }
+    }
+
+    // Whoever looks on goes from one fighter to the next.
+    private void Watch(InputEvent input)
+    {
+        int step = input.IsActionPressed(keys.Attack) || input.IsActionPressed(keys.Switch) || input.IsActionPressed(keys.Lock) || input.IsActionPressed(keys.MenuDown) || input.IsActionPressed(keys.MenuConfirm) ? 1
+            : input.IsActionPressed(keys.Guard) || input.IsActionPressed(keys.MenuUp) || input.IsActionPressed(keys.MenuBack) ? -1
+            : 0;
+
+        if (step != 0)
+        {
+            spectator.Turn(step);
+            Target = spectator.Watched;
+            Moved?.Invoke();
         }
     }
 

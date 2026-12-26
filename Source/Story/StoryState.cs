@@ -81,9 +81,6 @@ internal sealed class StoryState : IEntityState
     /// <summary>Whether the heroes are out of the picture, because they are inside something that is shown from outside.</summary>
     public bool IsHidden { get; set; }
 
-    /// <summary>Whether the heroes can strike each other, as they can when only they are left on the raft.</summary>
-    public bool IsRivalry { get; set; }
-
     /// <inheritdoc />
     public void Pass(FieldStream stream)
     {
@@ -113,7 +110,6 @@ internal sealed class StoryState : IEntityState
         Scene = (SceneId)stream.Whole((int)Scene);
         SceneStart = stream.Whole(SceneStart);
         IsHidden = stream.Truth(IsHidden);
-        IsRivalry = stream.Truth(IsRivalry);
     }
 
     /// <summary>Copies the state.</summary>

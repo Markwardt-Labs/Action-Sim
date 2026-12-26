@@ -5,6 +5,7 @@ namespace Markwardt.ActionSim;
 internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
 {
     private readonly float margin = 160;
+    private readonly float readable = 24;
 
     /// <inheritdoc />
     public override void _Draw()
@@ -60,7 +61,7 @@ internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
                 }
             }
 
-            if (target.IsPlayer)
+            if (target.IsPlayer && far < readable)
             {
                 Vector3 above = target.Center + new Vector3(0, target.Height * 0.86f, 0);
 

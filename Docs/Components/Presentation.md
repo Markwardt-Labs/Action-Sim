@@ -20,7 +20,7 @@ A model is built once and shared, on worker threads when it is asked for ahead o
 
 Two per-instance values let a whole body flash and fade. The flash, in a color of its own for a blow taken, a warning and a form, bleaches the picture toward that color instead of laying light over it, which would hide what is painted all through a busy fight. The fade is a dither pattern, which needs no sorted transparency: monsters come and go with it, a fallen hero fades, and one who has just returned flickers for as long as nothing can touch it.
 
-The stage is set by `ArenaView` (the round plaza with its inlay, the lamps and the islands around it) and `Atmosphere` (a dusk sky from a shader, one sun with shadows from over the camera's shoulder, fog and glow). The simulation only knows the round floor, so none of it can be in anybody's way.
+The stage is set by `ArenaView`, which builds the arena the match names (`ArenaPalette` gives each its stone and inlay, with lamps and islands around it), and `Atmosphere` (a dusk sky from a shader, one sun with shadows from over the camera's shoulder, fog and glow). The simulation only knows the round floor, so none of it can be in anybody's way. A `CourtFence` of light rises around each court while a bout is fought on it.
 
 ## Effects from pools
 

@@ -1,6 +1,6 @@
 # Interface
 
-`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match, `StoryHud` those over the story, and `PackScreen` is the hero's bag; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
+`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match, `LobbyScreen` is the page of its rules, `StoryHud` those over the story, and `PackScreen` is the hero's bag; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
 
 ## From buttons to input
 
@@ -16,13 +16,21 @@ The attack button means Attack only while the cursor rests on the first row of t
 
 ## Locking on
 
-The lock is a choice of the client: the entity's id travels in every input and the motor prefers it to its own pick. The lock button takes the target nearest to the middle of the picture, with nearness and being a monster rather than a rival counting a little, and lets go when pressed again; the switch button takes the next one to the right. The lock lets go by itself when the target is gone or far out of reach.
+The lock is a choice of the client: the entity's id travels in every input and the motor prefers it to its own pick. The lock button takes the target nearest to the middle of the picture, with nearness and being a monster rather than a rival counting a little, and lets go when pressed again; the switch button takes the next one to the right. The lock lets go by itself when the target is gone or far out of reach, and it takes only those whom the hero can harm.
+
+Whoever watches has no hero to steer: `Spectator` picks a fighter to follow, attack and guard go to the next and the one before, and the choice travels as the target of the input, by which the host knows what the watcher is near to.
 
 ## The display
 
 Every `HudPanel` covers the screen, ignores the mouse and redraws itself each frame from a shared `HudContext` (the world as shown, the menu, the camera, the controls, the client), so a panel keeps nothing but what it animates itself. Shapes are slanted slabs and bars drawn by `UiKit`, placed from the panel's own size so that they follow the window. A slab is drawn as a quad of its own rather than as a polygon: the engine cuts a polygon into triangles first and refuses one whose area is lost in the rounding of its coordinates, which is what the last sliver of a bar comes to.
 
-What is drawn over the world is projected through the camera each frame and left out when it lies behind it or beside the picture: a golden mark on the locked target, a faint white one on the target the motor picked by itself, and the health of rivals above their heads. The banner reads the round and the phase from the match state of every snapshot and times its announcements from the moment it sees the phase change, so it needs no event and a player who joins in the middle is told the round at once. The feed is given its lines by `EventDirector` as events arrive.
+What is drawn over the world is projected through the camera each frame and left out when it lies behind it or beside the picture: a golden mark on the locked target, a faint white one on the target the motor picked by itself, and the health of rivals above their heads, in full for those near and fading with distance, so that a crowd stays readable. The banner reads the round and the phase from the match state of every snapshot and times its announcements from the moment it sees the phase change, so it needs no event and a player who joins in the middle is told the round at once. The feed is given its lines by `EventDirector` as events arrive.
+
+## Battles
+
+`BattleWords` holds what a kind of battle, its rules and its moments are called. With teams or a bout on, `WorldView.ColorOf` gives everyone the color of their side (`TeamPalette`), the same on the ring under their feet, their name and every score. `ScorePanel` lists no more than fit: the first few and the player's own line, or the teams. `DuelPanel` shows both sides of the bout one is in or looks at, `WatchPanel` says whom one watches and what is being waited for, and `BoardPanel`, behind the pack button, lists everybody, or the bracket of a tournament.
+
+`LobbyScreen` lies over the lobby with the rules on one side and the hero's own weapon, skill and team on the other. Like the pack of the story it changes nothing by itself: it asks the host and shows what the next snapshot says. Its lines are `LookPicker`s, locked for everyone but the leader where they set a rule.
 
 ## Over the story
 

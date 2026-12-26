@@ -8,6 +8,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 {
     private readonly List<Action<float>> showing = [];
     private readonly List<GameClient> guests = [];
+    private readonly List<BotInput> rivals = [];
 
     private bool IsOver => main.Game is not { } game || game.World.Match.Phase == MatchPhase.Results;
 
@@ -135,7 +136,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         Node3D stage = new();
         main.AddChild(stage);
         stage.AddChild(new Atmosphere(main.Kit));
-        stage.AddChild(new ArenaView(main.Kit));
+        stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 42, Current = true };
         stage.AddChild(camera);
         camera.LookAtFromPosition(new Vector3(0, 1.9f, 8.2f), new Vector3(0, 1.0f, 0), Vector3.Up);
@@ -862,7 +863,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         Node3D stage = new();
         main.AddChild(stage);
         stage.AddChild(new Atmosphere(main.Kit));
-        stage.AddChild(new ArenaView(main.Kit));
+        stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 40, Current = true };
         stage.AddChild(camera);
         float gap = Room(kind);
@@ -915,7 +916,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         Node3D stage = new();
         main.AddChild(stage);
         stage.AddChild(new Atmosphere(main.Kit));
-        stage.AddChild(new ArenaView(main.Kit));
+        stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 42, Current = true };
         stage.AddChild(camera);
         camera.LookAtFromPosition(new Vector3(0, 2.6f, 11.5f), new Vector3(0, 1.3f, 0), Vector3.Up);
@@ -1130,50 +1131,98 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     private IEnumerable<LookPicker> Lines(Node node)
         => node.GetChildren().SelectMany(child => child is LookPicker line ? [line] : Lines(child));
 
-    // A whole match played by bots: the one whose picture is shown hosts, the others join it over the loopback.
+    // A whole battle of any kind played by bots: the one whose picture is shown hosts, the others join it over the loopback.
     private async Task PlayMatch()
     {
         BotInput bot = new(3);
         int port = options.Port ?? 27981;
-        main.Host(options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, (uint)(options.Seed ?? 11), bot);
-        string[] names = ["Ben", "Cyd", "Dee"];
+        main.Host(options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, (uint)(options.Seed ?? 11), bot, null, options.Battle ?? BattleKind.Rounds);
+        string[] names = ["Ben", "Cyd", "Dee", "Eli", "Fay", "Gus", "Hal", "Ida", "Jon", "Kit", "Lea", "Max", "Nia", "Oto", "Pia", "Quin", "Rae", "Sol", "Tam", "Una", "Vic", "Wen", "Xan", "Yve", "Zoe", "Abe", "Bea", "Cal", "Dot", "Eva", "Finn"];
+        int bots = Math.Clamp(options.Bots ?? 1, 0, names.Length);
 
         // Whoever enters first leads the match, and that should be the one who hosts it.
         await Wait(0.7);
+        main.Game?.Client.Ask(RequestKind.Open, 1);
 
-        for (int index = 0; index < Math.Clamp(options.Bots ?? 1, 0, 3); index++)
+        if (options.Sides is { } sides)
+        {
+            main.Game?.Client.Ask(options.Battle == BattleKind.Tournament ? RequestKind.Partners : RequestKind.Teams, sides);
+        }
+
+        for (int index = 0; index < bots; index++)
         {
             Invite(names[index], main.Wardrobe.Shuffle(new Random(index + 20)), port, index + 20);
         }
 
-        await Wait(2);
+        for (double waited = 0; waited < 15 && main.Game is { } lobby && lobby.World.Scores.Count <= bots; waited += 0.25)
+        {
+            await Wait(0.25);
+        }
+
+        // Everyone fights with something else, so that all of it is seen. What is in hand is only changed by somebody who stands still.
+        await Wait(1.5);
+
+        for (int index = 0; index < guests.Count; index++)
+        {
+            guests[index].Ask(RequestKind.Hold, 1 + (index % 4));
+        }
+
+        await Wait(0.6);
+        rivals.ForEach(rival => rival.IsIdle = false);
+        await Wait(1.6 + (bots * 0.1));
         await Shoot("match_lobby");
+        await Press(main.Keys.Pack);
+        await Shoot("match_lobby_page");
+        await Press(main.Keys.Pack);
         main.Game?.Client.Start();
         int seconds = options.Seconds ?? 40;
         double pause = Math.Max(4, seconds / 14.0);
         HashSet<int> seen = [];
+        await Wait(1.6);
+        await Shoot("match_intro");
+        Rid screen = main.GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(screen, true);
 
-        for (int shot = 0; shot * pause < seconds && !IsOver; shot++)
+        double played = 0;
+
+        for (int shot = 0; played < seconds && !IsOver; shot++)
         {
-            // In steps, since the results may be up for less time than a long match pauses between its pictures.
-            for (double waited = 0; waited < pause && !IsOver; waited++)
+            // In steps, since the results may be up, or a stage of a tournament fought, for less time than a long match pauses between its pictures.
+            for (double waited = 0; waited < pause && !IsOver && (waited == 0 || main.Game?.World.Match is not { Phase: MatchPhase.Fight } match || seen.Contains(match.Round)); waited++)
             {
-                await Wait(Math.Min(1, pause - waited));
+                double step = Math.Min(1, pause - waited);
+                await Wait(step);
+                played += step;
+            }
+
+            if (main.Game is { } measured)
+            {
+                GD.Print($"{measured.World.Match.Phase}, {measured.World.Scores.Count} players, {Performance.GetMonitor(Performance.Monitor.TimeFps)} pictures a second, {RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen):0.0} ms to draw, {RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen):0.0} ms to order, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms to think, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} calls, {measured.Client.Stats.DownRate:0.0} kB/s down");
             }
 
             await Shoot($"match_{shot:00}");
 
-            // Every round is worth a picture of its own, whenever the regular ones fall.
-            if (main.Game is { } running && running.World.Match.Phase == MatchPhase.Fight && seen.Add(running.World.Match.Round))
+            if (main.Game is not { } running)
+            {
+                break;
+            }
+
+            // Every round, and every stage of a tournament, is worth a picture of its own, whenever the regular ones fall.
+            if (running.World.Match.Phase == MatchPhase.Fight && seen.Add(running.World.Match.Round))
             {
                 await Wait(2.5);
                 await Shoot($"match_round{running.World.Match.Round}");
+                await Press(main.Keys.Pack);
+                await Shoot($"match_board{running.World.Match.Round}");
+                await Press(main.Keys.Pack);
             }
         }
 
         if (main.Game?.World.Match.Phase == MatchPhase.Results)
         {
-            await Wait(2);
+            await Wait(1.5);
+            await Shoot("match_winner");
+            await Wait(4);
             await Shoot("match_results");
         }
 
@@ -1353,10 +1402,20 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
     private void Invite(string name, Appearance look, int port, int seed)
     {
-        BotInput bot = new(seed);
+        BotInput bot = new(seed) { IsIdle = true };
+        rivals.Add(bot);
         GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), name, look, null), bot);
         bot.World = new ClientSight(guest, main.Content);
         guests.Add(guest);
+    }
+
+    // A key as the player would press it.
+    private async Task Press(StringName action)
+    {
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
+        await Wait(0.1);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
+        await Wait(0.3);
     }
 
     private bool Skips(string name)

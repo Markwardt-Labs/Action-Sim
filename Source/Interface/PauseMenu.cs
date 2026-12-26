@@ -36,6 +36,8 @@ internal sealed partial class PauseMenu : Control
         help = new ControlsList(ui, keys) { Visible = false };
         column.AddChild(Button("Controls", () => help.Visible = !help.Visible));
         column.AddChild(help);
+        stop = Button("End the battle", () => Stopped?.Invoke());
+        column.AddChild(stop);
         leave = Button("Leave the match", () => Left?.Invoke());
         column.AddChild(leave);
     }
@@ -44,17 +46,23 @@ internal sealed partial class PauseMenu : Control
     private readonly ControlsList help;
     private readonly Label note;
     private readonly Button leave;
+    private readonly Button stop;
 
     /// <summary>The player wants back into the match.</summary>
     public event Action? Resumed;
+
+    /// <summary>The leader wants the battle to end and everyone to go back to the lobby.</summary>
+    public event Action? Stopped;
 
     /// <summary>The player wants to leave the match.</summary>
     public event Action? Left;
 
     /// <summary>Shows the menu.</summary>
     /// <param name="isStory">Whether it lies over the story rather than over a match.</param>
-    public void Open(bool isStory)
+    /// <param name="canStop">Whether the player may end the battle for everyone.</param>
+    public void Open(bool isStory, bool canStop = false)
     {
+        stop.Visible = canStop;
         note.Text = isStory ? "The story goes on while this menu is open. It is kept at every new part." : "The match goes on while this menu is open.";
         resume.Text = isStory ? "Back to the story" : "Back to the match";
         leave.Text = isStory ? "Leave the story" : "Leave the match";

@@ -42,16 +42,16 @@ internal sealed class MatchTests(Node testScene) : TestClass(testScene)
         test.World.Director.Start(second.Id).ShouldBeFalse();
     }
 
-    /// <summary>A match holds four players and no more, and a place that is left can be taken again.</summary>
+    /// <summary>A match holds 32 players and no more, and a place that is left can be taken again.</summary>
     [Test]
-    public void AMatchHoldsFour()
+    public void AMatchHoldsThirtyTwo()
     {
         TestWorld test = new(false);
         List<Player> players = [.. Enumerable.Range(0, Tuning.MaxPlayers).Select(index => test.Join($"Player {index}"))];
-        players.Select(player => player.Id).Distinct().Count().ShouldBe(Tuning.MaxPlayers);
-        test.World.Add("Fifth", Appearance.Plain).ShouldBeNull();
+        players.Select(player => player.Id).Distinct().Count().ShouldBe(32);
+        test.World.Add("One more", Appearance.Plain).ShouldBeNull();
         test.World.Remove(players[1].Id);
-        test.World.Add("Fifth", Appearance.Plain)?.Id.ShouldBe(players[1].Id);
+        test.World.Add("One more", Appearance.Plain).ShouldNotBeNull().Id.ShouldBe(players[1].Id);
     }
 
     /// <summary>A round sends its waves one after another and is cleared when the last monster is gone.</summary>
@@ -168,7 +168,7 @@ internal sealed class MatchTests(Node testScene) : TestClass(testScene)
         test.World.Match.Round.ShouldBe(0);
     }
 
-    /// <summary>The results give way to the lobby by themselves when their time is over, the lobby mends only those who stand, and the next match begins with everyone back on their feet and the scores at nothing.</summary>
+    /// <summary>The results give way to the lobby by themselves when their time is over. There everyone is back on their feet and mended, and the next match begins with the scores at nothing.</summary>
     [Test]
     public void AMatchBeginsAnew()
     {
@@ -179,6 +179,10 @@ internal sealed class MatchTests(Node testScene) : TestClass(testScene)
         test.World.Director.Start(player.Id).ShouldBeTrue();
         test.RunUntil(() => match.Phase == MatchPhase.Fight, 400).ShouldBeTrue();
         player.State.Score = 70;
+        other.State.SafeUntil = 0;
+        test.World.Combat.StrikePlayer(other, test.Deathblow, test.Deathblow.Power, 0, other.State.Position + Vector3.Back, other.State.Position).ShouldBe(StrikeOutcome.Landed);
+        other.State.IsAlive.ShouldBeFalse();
+        other.State.Falls.ShouldBe(1);
         match.Phase = MatchPhase.Results;
         match.PhaseEnd = test.World.Tick + 20;
         test.Run(18);
@@ -186,13 +190,11 @@ internal sealed class MatchTests(Node testScene) : TestClass(testScene)
         test.Run(4);
         match.Phase.ShouldBe(MatchPhase.Lobby);
         test.World.Enemies.ShouldAllBe(enemy => !enemy.Definition.IsFoe);
-
-        other.State.SafeUntil = 0;
-        test.World.Combat.StrikePlayer(other, test.Deathblow, test.Deathblow.Power, 0, other.State.Position + Vector3.Back, other.State.Position).ShouldBe(StrikeOutcome.Landed);
-        other.State.IsAlive.ShouldBeFalse();
+        other.State.IsAlive.ShouldBeTrue();
+        other.State.Health.ShouldBe(Tuning.MaxHealth);
+        player.State.Score.ShouldBe(70);
         player.State.Health = 50;
         test.Run(40);
-        other.State.Health.ShouldBe(0);
         player.State.Health.ShouldBeGreaterThan(50);
 
         test.World.Director.Start(player.Id).ShouldBeTrue();

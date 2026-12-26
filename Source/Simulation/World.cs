@@ -6,14 +6,14 @@ internal sealed class World
     /// <summary>The entity of the match itself.</summary>
     public static readonly int MatchId = 1;
 
-    /// <summary>The entity of the story, where one is told.</summary>
-    public static readonly int StoryId = 15;
-
     /// <summary>The entity of the first player. The others follow.</summary>
     public static readonly int FirstPlayerId = 2;
 
+    /// <summary>The entity of the story, where one is told.</summary>
+    public static readonly int StoryId = FirstPlayerId + Tuning.MaxPlayers;
+
     /// <summary>The first entity that is neither the match nor a player.</summary>
-    public static readonly int FirstFreeId = 16;
+    public static readonly int FirstFreeId = StoryId + 1;
 
     /// <summary>Makes a world in its lobby.</summary>
     /// <param name="content">The game content.</param>
@@ -35,6 +35,7 @@ internal sealed class World
         Story = journey is null ? null : new StoryDirector(this, journey);
     }
 
+    private readonly float goldenTurn = 2.39996f;
     private readonly PlayerMotor motor;
     private readonly List<Player> players = [];
     private readonly List<Enemy> enemies = [];
@@ -113,16 +114,13 @@ internal sealed class World
     /// <summary>The orbs.</summary>
     public IReadOnlyList<Orb> Orbs => orbs;
 
-    /// <summary>Whether players strike each other.</summary>
-    public bool IsRivalry => Story?.State.IsRivalry ?? true;
-
     /// <summary>The players still standing.</summary>
     public IEnumerable<Player> Standing => players.Where(player => player.State.IsAlive);
 
     /// <summary>Adds a player.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
-    /// <param name="hero">What the player's hero brings to the story.</param>
+    /// <param name="hero">What the player's hero brings.</param>
     /// <returns>The player, or null when the match is full.</returns>
     public Player? Add(string name, Appearance look, HeroRecord? hero = null)
     {
@@ -134,8 +132,10 @@ internal sealed class World
         }
 
         Player player = new(id, name, look);
-        float angle = (id - FirstPlayerId) * MathF.Tau / Tuning.MaxPlayers;
-        player.State.Position = new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)) * -4;
+
+        // Each comes in a golden turn on from the one before and a little further out, which leaves room for a full lobby.
+        float angle = (id - FirstPlayerId) * goldenTurn;
+        player.State.Position = new Vector3(MathF.Sin(angle), 0, MathF.Cos(angle)) * -4 * MathF.Sqrt(1 + ((id - FirstPlayerId) * 0.2f));
         player.State.Yaw = angle;
         player.State.SafeUntil = Tick + 120;
         StateCodec<PlayerState>.Round(player.State);
@@ -146,7 +146,15 @@ internal sealed class World
             Match.Leader = id;
         }
 
-        Story?.Admit(player, hero ?? new HeroRecord());
+        if (Story is null)
+        {
+            Director.Admit(player, hero ?? new HeroRecord());
+        }
+        else
+        {
+            Story.Admit(player, hero ?? new HeroRecord());
+        }
+
         Emit(GameEventKind.Joined, id, text: name);
         return player;
     }
@@ -162,6 +170,11 @@ internal sealed class World
 
         players.Remove(player);
         Emit(GameEventKind.Left, id, text: player.Name);
+
+        if (Story is null)
+        {
+            Director.Release(player);
+        }
 
         if (Match.Leader == id)
         {
@@ -243,6 +256,7 @@ internal sealed class World
             entities[orb.Id] = new EntityRecord(EntityType.Orb, StateCodec<OrbState>.Write(orb.State));
         }
 
+        Director.Capture(entities);
         Story?.Capture(entities);
         return new WorldFrame(Tick, entities);
     }
@@ -298,12 +312,13 @@ internal sealed class World
     /// <summary>Lets an enemy enter.</summary>
     /// <param name="kind">Its kind.</param>
     /// <param name="position">Where it enters.</param>
+    /// <param name="strength">The factor on its health, or null for one that fits the number of players.</param>
     /// <returns>The enemy.</returns>
-    public Enemy SpawnEnemy(EnemyKind kind, Vector3 position)
+    public Enemy SpawnEnemy(EnemyKind kind, Vector3 position, float? strength = null)
     {
         EnemyDefinition definition = Content.Enemies[kind];
         Enemy enemy = new(nextId++, definition) { Home = Heading.Flat(position), Haunt = Heading.Flat(position), NextThink = Tick + definition.SpawnTicks + Random.Next(10, 50), StrafeSign = Random.Next(2) == 0 ? 1 : -1 };
-        float scale = 1 + ((definition.Weight == EnemyWeight.Boss ? 0.6f : 0.3f) * Math.Max(players.Count - 1, 0));
+        float scale = strength ?? 1 + ((definition.Weight == EnemyWeight.Boss ? 0.6f : 0.3f) * Math.Max(players.Count - 1, 0));
         EnemyState state = enemy.State;
         state.MaxHealth = (int)MathF.Round(definition.Health * (definition.IsFoe ? scale : 1));
         state.Health = state.MaxHealth;
@@ -412,7 +427,7 @@ internal sealed class World
     /// <param name="victim">Who might be struck.</param>
     /// <returns>Whether they do.</returns>
     public bool AreRivals(Player? striker, Player victim)
-        => IsRivalry && striker != victim;
+        => striker is not null && Side.Of(striker.State.Side).Opposes(Side.Of(victim.State.Side));
 
     /// <summary>Takes everyone to another place.</summary>
     /// <param name="scene">Which place.</param>
@@ -421,6 +436,33 @@ internal sealed class World
         Clear();
         Scene = scene;
         Enclose(0);
+    }
+
+    /// <summary>Has the battle take place in another arena. Everyone stays where they are, as far as it reaches.</summary>
+    /// <param name="scene">Which arena.</param>
+    public void Settle(SceneId scene)
+    {
+        if (scene == Scene)
+        {
+            return;
+        }
+
+        Scene = scene;
+
+        foreach (Player player in players)
+        {
+            player.State.Scene = scene;
+            player.State.Position = Ground.Move(player.State.Position, player.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, 0, false);
+            StateCodec<PlayerState>.Round(player.State);
+        }
+    }
+
+    /// <summary>Takes away whatever some players have cast or thrown.</summary>
+    /// <param name="owners">The players.</param>
+    public void Quench(IReadOnlyList<Player> owners)
+    {
+        projectiles.RemoveAll(projectile => owners.Any(owner => owner.Id == projectile.State.Owner));
+        zones.RemoveAll(zone => owners.Any(owner => owner.Id == zone.State.Owner));
     }
 
     /// <summary>Raises or takes down the fence around a stretch of the place.</summary>
@@ -458,13 +500,15 @@ internal sealed class World
             : FindEnemy(id) is { State.IsTargetable: true } enemy ? enemy.Center
             : null;
 
-    /// <summary>Picks a place on the plaza at random, as far from everyone as a few tries find.</summary>
-    /// <param name="inner">The least distance from the middle of the plaza.</param>
-    /// <param name="outer">The greatest distance from the middle of the plaza.</param>
+    /// <summary>Picks a place in the arena at random, as far from everyone as a few tries find.</summary>
+    /// <param name="inner">The least distance from the middle of the arena.</param>
+    /// <param name="edge">The least distance from its edge.</param>
     /// <param name="room">The distance from everyone that is good enough.</param>
+    /// <param name="whom">Whom the place is for, who only keeps away from rivals, or null for somebody who keeps away from every player.</param>
     /// <returns>The place, on the ground.</returns>
-    public Vector3 FreePlace(float inner, float outer, float room)
+    public Vector3 FreePlace(float inner, float edge, float room, Player? whom = null)
     {
+        float outer = Ground.Radius - edge;
         Vector3 best = Vector3.Zero;
         float bestRoom = -1;
 
@@ -477,7 +521,10 @@ internal sealed class World
 
             foreach (Player player in players)
             {
-                free = MathF.Min(free, Heading.FlatDistance(place, player.State.Position) * 0.5f);
+                if (!player.State.IsWatching && (whom is null || AreRivals(whom, player)))
+                {
+                    free = MathF.Min(free, Heading.FlatDistance(place, player.State.Position) * 0.5f);
+                }
             }
 
             foreach (Enemy enemy in enemies)
@@ -503,12 +550,13 @@ internal sealed class World
     private IReadOnlyList<BodyInfo> BodiesFor(Player player)
     {
         bodies.Clear();
+        Side side = Side.Of(player.State.Side);
 
         foreach (BodyInfo body in surveyed)
         {
             if (body.Id != player.Id)
             {
-                bodies.Add(body);
+                bodies.Add(body.SeenFrom(side));
             }
         }
 
@@ -529,7 +577,7 @@ internal sealed class World
         foreach (Player player in players)
         {
             bool isThere = player.State.IsAlive;
-            surveyed.Add(new BodyInfo(player.Id, BodyKind.Player, player.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, isThere && IsRivalry, isThere, player.State.Velocity, Ground.Floor(player.State.Position, 0.5f)));
+            surveyed.Add(new BodyInfo(player.Id, BodyKind.Player, player.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, isThere, isThere, player.State.Velocity, Ground.Floor(player.State.Position, 0.5f), Side.Of(player.State.Side)));
         }
 
         Story?.Survey(surveyed);
@@ -549,7 +597,7 @@ internal sealed class World
         {
             PlayerState state = player.State;
 
-            if (!state.IsAlive && Tick >= state.RespawnAt)
+            if (state.Action == PlayerAction.Fallen && state.RespawnAt != 0 && Tick >= state.RespawnAt)
             {
                 Combat.Respawn(player);
             }

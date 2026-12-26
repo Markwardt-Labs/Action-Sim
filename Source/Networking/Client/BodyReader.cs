@@ -17,7 +17,7 @@ internal sealed class BodyReader(IGameContent content)
         float seconds = (frame.Tick - before.Tick) * SimTime.Delta;
         PlayerState? own = frame.Entities.TryGetValue(self, out EntityRecord? mine) && mine.Type == EntityType.Player ? StateCodec<PlayerState>.Read(mine.Values) : null;
         Ground ground = content.Places.Ground(own?.Scene ?? SceneId.Plaza);
-        bool isRivalry = !frame.Entities.TryGetValue(World.StoryId, out EntityRecord? story) || story.Type != EntityType.Story || StateCodec<StoryState>.Read(story.Values).IsRivalry;
+        Side side = Side.Of(own?.Side ?? 0);
 
         foreach ((int id, EntityRecord record) in frame.Entities)
         {
@@ -34,7 +34,7 @@ internal sealed class BodyReader(IGameContent content)
             {
                 PlayerState other = StateCodec<PlayerState>.Read(record.Values);
                 Vector3 drift = earlier is null ? Vector3.Zero : (other.Position - StateCodec<PlayerState>.Read(earlier.Values).Position) / seconds;
-                bodies.Add(new BodyInfo(id, BodyKind.Player, other.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, other.IsAlive && isRivalry, other.IsAlive, Steady(drift), ground.Floor(other.Position, 0.5f)));
+                bodies.Add(new BodyInfo(id, BodyKind.Player, other.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, other.IsAlive, other.IsAlive, Steady(drift), ground.Floor(other.Position, 0.5f), Side.Of(other.Side)).SeenFrom(side));
             }
             else if (record.Type == EntityType.Prop && content.Props.BodyOf(id, StateCodec<PropState>.Read(record.Values)) is { } prop)
             {
@@ -49,7 +49,7 @@ internal sealed class BodyReader(IGameContent content)
         return bodies;
     }
 
-    // How far a body really came since the frame before says more than any velocity, but a jump across the plaza is no movement to carry on.
+    // How far a body really came since the frame before says more than any velocity, but a jump across the arena is no movement to carry on.
     private Vector3 Steady(Vector3 drift)
         => drift.Length() < fastestDrift ? drift : Vector3.Zero;
 }

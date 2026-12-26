@@ -1,40 +1,48 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>What a match or the story happens in front of: the plaza under its sky, or the places of the story, each built beside the game before the picture comes back.</summary>
+/// <summary>What a match or the story happens in front of: an arena under its sky, or the places of the story, each built beside the game before the picture comes back.</summary>
 /// <param name="kit">The shapes and materials.</param>
 /// <param name="views">Makes the places.</param>
 /// <param name="places">The plans of the places.</param>
 internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBook places) : Node3D
 {
     private readonly Dictionary<SceneId, SceneView> scenes = [];
-    private readonly List<Node3D> plaza = [];
+    private Atmosphere? dusk;
+    private ArenaView? arena;
     private StorySky? sky;
     private SceneId shown;
 
     /// <summary>Whether everything of the place that is shown is there.</summary>
-    public bool IsReady => sky is null ? plaza.Count > 0 : scenes.TryGetValue(shown, out SceneView? scene) && scene.IsReady;
+    public bool IsReady => sky is null ? arena is not null : scenes.TryGetValue(shown, out SceneView? scene) && scene.IsReady;
 
-    /// <summary>The ground of the place that is shown, or null on the plaza, which is open to all sides.</summary>
+    /// <summary>The ground of the place that is shown, or null in an arena, which is open to all sides.</summary>
     public Ground? Ground => sky is null ? null : places.Ground(shown);
 
     /// <summary>The room that is shown, or null in the open.</summary>
     public Aabb? Room => sky is null ? null : places.Plan(shown)?.Room;
 
-    /// <summary>Shows the plaza.</summary>
-    public void ShowPlaza()
+    /// <summary>Shows an arena.</summary>
+    /// <param name="definition">Which one.</param>
+    /// <returns>What is seen of it.</returns>
+    public ArenaView ShowArena(ArenaDefinition definition)
     {
-        if (plaza.Count == 0)
+        if (arena?.Scene == definition.Scene)
+        {
+            return arena;
+        }
+
+        if (dusk is null)
         {
             Clear();
             Part(Vector3.Zero, Vector4.Zero);
-            plaza.Add(new Atmosphere(kit));
-            plaza.Add(new ArenaView(kit));
-
-            foreach (Node3D part in plaza)
-            {
-                AddChild(part);
-            }
+            dusk = new Atmosphere(kit);
+            AddChild(dusk);
         }
+
+        arena?.QueueFree();
+        arena = new ArenaView(kit, definition);
+        AddChild(arena);
+        return arena;
     }
 
     /// <summary>Shows the place the story is in.</summary>
@@ -118,14 +126,17 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
 
     private void Clear()
     {
-        foreach (Node3D part in plaza.Concat(scenes.Values))
+        foreach (SceneView scene in scenes.Values)
         {
-            part.QueueFree();
+            scene.QueueFree();
         }
 
         sky?.QueueFree();
+        dusk?.QueueFree();
+        arena?.QueueFree();
         sky = null;
-        plaza.Clear();
+        dusk = null;
+        arena = null;
         scenes.Clear();
     }
 }

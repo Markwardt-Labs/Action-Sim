@@ -8,7 +8,7 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OptionsAreRead()
     {
-        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--look=01020304", "--auto=match", "--bots=3", "--seconds=20", "--out=/tmp/shots", "--only=_strip", "--join=10.0.0.5:4001", "-x"]);
+        LaunchOptions options = new(["--server", "stray", "--port=4000", "--name=Ann", "--seed=9", "--look=01020304", "--auto=match", "--bots=3", "--sides=2", "--seconds=20", "--out=/tmp/shots", "--only=_strip", "--join=10.0.0.5:4001", "-x"]);
         options.IsServer.ShouldBeTrue();
         options.IsHost.ShouldBeFalse();
         options.Port.ShouldBe(4000);
@@ -17,6 +17,7 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
         options.Look.ShouldBe(Appearance.Plain.With(LookPart.Body, 1).With(LookPart.Face, 2).With(LookPart.Eyes, 3).With(LookPart.Skin, 4));
         options.Auto.ShouldBe("match");
         options.Bots.ShouldBe(3);
+        options.Sides.ShouldBe(2);
         options.Seconds.ShouldBe(20);
         options.Out.ShouldBe("/tmp/shots");
         options.Only.ShouldBe("_strip");
@@ -58,6 +59,17 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
         none.Beat.ShouldBeNull();
         none.Tool.ShouldBeNull();
         none.Foe.ShouldBeNull();
+    }
+
+    /// <summary>A match can be set up for a kind of battle from the start.</summary>
+    [Test]
+    public void ABattleIsAskedFor()
+    {
+        new LaunchOptions(["--battle=freeforall"]).Battle.ShouldBe(BattleKind.FreeForAll);
+        new LaunchOptions(["--battle=Tournament"]).Battle.ShouldBe(BattleKind.Tournament);
+        new LaunchOptions(["--battle=77"]).Battle.ShouldBeNull();
+        new LaunchOptions(["--battle=chess"]).Battle.ShouldBeNull();
+        new LaunchOptions([]).Battle.ShouldBeNull();
     }
 
     /// <summary>An option given twice counts as given last.</summary>

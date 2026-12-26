@@ -16,11 +16,15 @@ internal sealed class PlaceBook
             [SceneId.Train] = new(() => new TrainPlan().Draw())
         };
         grounds = plans.ToDictionary(pair => pair.Key, pair => new Lazy<Ground>(() => pair.Value.Value.Lay()));
+
+        foreach (ArenaDefinition arena in new ArenaBook().All)
+        {
+            grounds[arena.Scene] = new Lazy<Ground>(() => new Ground(arena.Radius, arena.Courts));
+        }
     }
 
     private readonly Lazy<ScenePlan> town;
     private readonly Lazy<TrainRun> departure = new(() => new LullmerePlan().Departure);
-    private readonly Ground plaza = new(Tuning.ArenaRadius);
     private readonly Dictionary<SceneId, Lazy<ScenePlan>> plans;
     private readonly Dictionary<SceneId, Lazy<Ground>> grounds;
 
@@ -32,7 +36,7 @@ internal sealed class PlaceBook
 
     /// <summary>Gets what stands in a place.</summary>
     /// <param name="scene">Which place.</param>
-    /// <returns>Its plan, or null for the plaza, which has none, and for a number that no place has.</returns>
+    /// <returns>Its plan, or null for an arena, which has none, and for a number that no place has.</returns>
     public ScenePlan? Plan(SceneId scene)
         => plans.TryGetValue(scene, out Lazy<ScenePlan>? plan) ? plan.Value : null;
 
@@ -40,5 +44,5 @@ internal sealed class PlaceBook
     /// <param name="scene">Which place, which may be a number off the network.</param>
     /// <returns>Its ground.</returns>
     public Ground Ground(SceneId scene)
-        => grounds.TryGetValue(scene, out Lazy<Ground>? ground) ? ground.Value : plaza;
+        => (grounds.TryGetValue(scene, out Lazy<Ground>? ground) ? ground : grounds[SceneId.Plaza]).Value;
 }

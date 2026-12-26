@@ -17,30 +17,57 @@ Friends on your network find your story under **Story Mode**, **Join a friend's 
 
 ## Battle mode
 
-**Battle Mode** on the title screen leads to the matches: blades, magic and monsters in random waves, in which everyone can strike everyone.
+**Battle Mode** on the title screen leads to the matches: battles between players, each for themselves, in teams or through a tournament, and rounds against monsters, for up to 32 players.
 
 ### Hosting
 
-Choose **Host a match**, enter your name, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Host a match**, enter your name, pick which of your heroes comes along and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
-A match holds four players. It ends for everyone when the host leaves.
+A match ends for everyone when the host leaves. Whoever hosts sends as much as all the others receive together, about two to six megabits a second with 32 players, so a large match is best run by a dedicated server (see below).
 
 ### Joining
 
-Choose **Join a match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why.
+Choose **Join a match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why. If a battle is under way you watch until the next one: attack and guard go through the fighters.
 
-### The rounds
+### The lobby
 
-Everyone arrives in the lobby, where a training post stands in the middle and whatever is spent comes back, so that moves can be tried out, on the post or on each other. The leader, who is the first player to have entered (the host, when the match is hosted from the title screen), starts the match with Enter or Start.
+Everyone arrives in the lobby, where training posts stand, whatever is spent comes back and nobody can be harmed, so that moves can be tried out. The pack button opens a page with the rules of the battle on one side and your hero on the other. The leader, who is the first player to have entered (the host, when the match is hosted from the title screen), sets the rules and starts the battle, from the page or with Enter or Start.
 
-A match is six rounds. In each one monsters enter in waves at random places; which monsters come is drawn anew every time from what the round allows, and there are more of them the more players there are. They wander until they notice someone. The last round is the boss, The Hollow Regent, who calls help once half his health is gone. Between rounds everyone standing gets some health back.
+| Rule | Choices |
+| --- | --- |
+| Battle | Monster Rounds, Free for All, Team Battle, Tournament |
+| Time | 3, 5 or 10 minutes; in a tournament 60, 90 or 150 seconds for a fight |
+| First to | The score that wins at once, or none; in a tournament one to three won fights |
+| Teams | Two to four |
+| Each side | One or two fighters in a tournament, with partners drawn by lot |
+| Monsters | Whether they roam a free for all or a team battle |
+| Weapons and skills | What each hero has found in the story, or everything for everyone |
+| Arena | A larger one is taken by itself when there are more players than it has room for |
 
-Players can strike each other at any time, with every blow and spell, for two fifths of the damage it does to a monster. Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1000 of the boss are shared by the damage each player did to him), and felling a rival scores 100. Whoever falls leaves orbs behind and returns after five seconds at a quiet place, safe for a moment. After the boss the results list every player's score, monsters and rivals felled, falls and damage, and the leader returns everyone to the lobby with Enter (or half a minute does).
+Your hero brings the tools, clothes and skills it has found in the story, and everyone has the blade. Nobody is tougher or strikes harder for it: all have the same health, every weapon is worth the same, and charms do not count here. Weapon, skill and, in a team battle, the team are chosen on the page.
+
+After a battle the results list every player's score and how it came about, and the leader returns everyone to the lobby with Enter (or half a minute does). The leader can also end a battle early, from the menu.
+
+### Free for all and team battle
+
+The best score when the time is up wins. Felling a rival scores 100, and so do monsters, by their kind, if they are let in. Whoever falls leaves orbs behind and returns after five seconds at a quiet place, with full health and items and safe for a moment. If the best are level when the time is up, the battle goes on until one of them pulls ahead, but no longer than a minute.
+
+Blows and spells do two fifths of the damage to a player that they do to a monster. Teammates cannot harm each other.
+
+### Tournament
+
+Everyone is drawn into a bracket, and whoever has no opponent goes on without a fight. Bouts are fought at the same time on courts inside a fence of light, which nobody can leave. Fighters have twice the usual health, one without a partner against two has twice that again, and a fall is final. When the time for a fight is up, whoever has more health left wins it. Those waiting or out watch, and the pack button shows the bracket. The final is fought in the middle, once all other bouts are over.
+
+### Monster rounds
+
+Everyone fights together against six rounds, and nobody can harm a friend. In each round monsters enter in waves at random places; which monsters come is drawn anew every time from what the round allows, and there are more of them the more players there are, then tougher ones. They wander until they notice someone. The last round is the boss, The Hollow Regent, one for every eight players, who calls help once half his health is gone. Between rounds everyone standing gets some health back, and whoever falls returns after five seconds.
+
+Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1000 of the boss are shared by the damage each player did to him).
 
 | Monster | What it does |
 | --- | --- |
 | Mote | Small and quick. Swipes and pounces. |
-| Lancer | Thrusts twice, the second of which throws, and charges across the plaza. |
+| Lancer | Thrusts twice, the second of which throws, and charges across the arena. |
 | Wisp | Floats above the ground, sends slow bolts that follow from afar, and blinks elsewhere when someone comes close. |
 | Bulwark | A golem that ordinary blows do not stagger and whose face plate turns blows from the front aside, so strike from behind, use magic or a finisher. Slams the ground, which sends a wave along it, and rolls over whoever is in the way. |
 | The Hollow Regent | The boss: three cuts in a row, a dash, a leap that sends a wave along the ground, stars that follow, and a cyclone once half his health is gone. Only a finisher, magic or a reaction command takes his last health. |
@@ -67,8 +94,9 @@ Players can strike each other at any time, with every blow and spell, for two fi
 | Tonic, Ether | Z, X | Command menu |
 | Ember, Tide, revert | F, G, V | Command menu |
 | Bread, jam (story) | Z, X | Command menu |
-| Pack (story) | I | Left bumper |
-| Start the match (leader) | Enter | Start |
+| Pack (story), rules (lobby), scores (battle) | I | Left bumper |
+| Next, previous fighter (watching) | Attack, guard | A, X |
+| Start the battle (leader) | Enter | Start |
 | Menu | Esc | Back |
 | Connection figures | F3 | |
 
@@ -78,16 +106,17 @@ The **Controls** page of the title screen and of the menu in a match shows the s
 
 - **Aim.** Attacks go for the target locked on to, or else for whoever is nearest, with a preference for where you push, and close the gap by themselves. Locking on also turns the camera to keep the target ahead. Its name and health stand at the top right.
 - **Combos.** Attack again and again: three blows on the ground or in the air, then a finisher that launches or slams. The first blow becomes a dash at a target that is far away and a rising cut at one overhead, and the finisher becomes a sweep all around when three or more others stand close. The guard button during a ground combo, with no direction pushed, cuts the target skyward, to be followed with a jump, and during an air combo it sweeps around. A press shortly before a move ends is remembered.
+- **Other tools.** With the knife, the pole or the mallet your hero fights as in the story: each has chains, a reach and a step aside of its own.
 - **Guard and counter.** Guard while standing stops blows from the front for a third of a second and throws back whoever struck. Attack right after a blow was stopped for a counter that sweeps everyone near away. Some attacks cannot be guarded.
 - **Dodge.** Guard while running rolls, and nothing touches you for most of the roll. In the air the same button slides once per jump.
 - **When thrown.** In the air after a blow, jump to catch yourself or attack to dash back at whoever struck you.
 - **Reaction commands.** When a prompt appears above the command menu, the reaction button answers what a monster is doing: **Vault** over a charging Lancer to strike its back, **Topple** a Bulwark that slams or rolls so that it lies helpless, **Rebound** to send bolts back at whoever sent them, and **Clash** to meet the Regent's dash blade on blade.
 - **Magic.** Six spells cost magic: **Flare** burns in a ring around you, **Frost** sends a shard that pierces, **Volt** strikes the target's place from above, **Mend** spends all the magic left and restores three fifths of your health, **Pull** draws monsters into a vortex, and **Mirror** raises a dome that swallows blows and bursts with what it took. When the gauge is empty it refills by itself in ten seconds, and nothing can be cast until then. Magic orbs shorten the wait and an Ether ends it.
 - **Surge and forms.** Blows of the plain form fill the Surge gauge, finishers twice as much, and so do gold orbs. Three of its four bars buy a form for 25 seconds; taking it restores health and magic and throws back everyone near. **Ember** fights with two blades in longer chains, hits harder and takes less, but cannot cast. **Tide** puts the blade away, turns every attack into shots that seek their target, and casts for less with more effect. Gold orbs lengthen a form, and **Revert** ends it early.
-- **Items.** A match gives three Tonics, which restore health, and two Ethers, which fill the magic gauge.
+- **Items.** Tonics restore health and Ethers fill the magic gauge. Everyone has three and two of them against monsters, and fewer against each other.
 - **Orbs.** Fallen monsters leave green orbs for health, blue for magic and gold for surge, which fly to a player who comes near.
 - **Do not juggle the boss forever.** Struck too often while he is helpless, he bursts free, and that burst cannot be guarded.
-- **On screen.** Top left: the players and their scores. Top middle: the round and what is left of it. Top right: the target. Bottom left: the command menu, with the reaction command above it while one is on offer. Bottom right: health, magic with the time until it refills, the Surge gauge or the time left of a form, and the items. Rivals carry their health above their heads.
+- **On screen.** Top left: the best players and you, with their scores, or the teams, or the bouts being fought. Top middle: the round or the time left, and in a bout both sides with their health. Top right: the target. Bottom left: the command menu, with the reaction command above it while one is on offer. Bottom right: health, magic with the time until it refills, the Surge gauge or the time left of a form, and the items. Rivals nearby carry their health above their heads, and teammates and opponents wear the color of their team.
 
 ## Launch options
 
@@ -97,6 +126,7 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 | --- | --- |
 | `--story=<1 to 3>` | Goes on with a journey at once, the first unless a number is given |
 | `--host` | Hosts a match and plays in it at once |
+| `--battle=<kind>` | The kind of battle a hosted match begins with: `rounds`, `freeforall`, `teams` or `tournament` |
 | `--join=<address[:port]>` | Joins a match at once |
 | `--server` | Only hosts, without a player |
 | `--port=<number>` | The port to host on |
@@ -106,4 +136,4 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 
 ## Dedicated server
 
-Run the game without a window as `Markwardt.ActionSim.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.
+Run the game without a window as `Markwardt.ActionSim.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads and sets the rules. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.

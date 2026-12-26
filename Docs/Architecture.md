@@ -2,11 +2,11 @@
 
 ## An original game in a familiar genre
 
-The game takes the kind of fight that lock-on action RPGs are known for: a target to lock on to, combos that end in finishers, a guard and a dodge, magic from a command menu, forms bought with a gauge, and reaction commands that answer what an enemy does. Everything that carries it is made here: the heroes, the people and the monsters, the town and the plaza, the display, the names, the sounds and the music. Copying the characters or the look of an existing game was rejected, since those belong to their makers and mechanics do not.
+The game takes the kind of fight that lock-on action RPGs are known for: a target to lock on to, combos that end in finishers, a guard and a dodge, magic from a command menu, forms bought with a gauge, and reaction commands that answer what an enemy does. Everything that carries it is made here: the heroes, the people and the monsters, the town and the arenas, the display, the names, the sounds and the music. Copying the characters or the look of an existing game was rejected, since those belong to their makers and mechanics do not.
 
 ## Two modes, one world
 
-Story mode is the adventure the game is built around, and battle mode holds the matches of rounds. Both run in the same `World`, with the same motor, combat, snapshots and prediction, and differ in who leads: a `StoryDirector` or a `Director`. A mode of its own for the story, or a story that runs on each machine by itself, was rejected, since every fight rule would then exist twice and friends could not be in the same scene.
+Story mode is the adventure the game is built around, and battle mode holds the battles between players and against monsters. Both run in the same `World`, with the same motor, combat, snapshots and prediction, and differ in who leads: a `StoryDirector` or a `Director`. A mode of its own for the story, or a story that runs on each machine by itself, was rejected, since every fight rule would then exist twice and friends could not be in the same scene.
 
 ## The host decides everything
 
@@ -44,9 +44,15 @@ Every attack is a record of ticks: when it can strike, how it carries the player
 
 A place is a plan: where its lanes run, what stands on each plot, where a deck lies and how high. From the same plan the simulation builds what one stands on and runs into, the display builds what one sees, and the scripts find where to put people. A scene file from the editor was rejected because the host needs the ground without an engine, and a second description of the same town would sooner or later disagree with the first.
 
-## Monsters and rivals in one fight
+## One number says who is an enemy
 
-A match is neither a pure duel nor a pure hunt: monsters are drawn at random for every wave and attack whoever they notice, and every blow and spell of a player also strikes the other players. Blows between players do two fifths of their damage and stagger for half a second at most, so that a combo meant to juggle a monster does not finish a rival in one go, and the scoreboard counts both kinds of victory. Teams were left out to keep one rule: everyone else is a target. In the story, which is played together, nobody can harm a friend.
+Every player carries a side, made of a ring and a team, and a blow lands on another player only in the same ring and from another team. Free for all, teams, bouts beside each other, the peace of a lobby and the story, where nobody can harm a friend, are all nothing but who stands on which side. A rule per kind of battle inside the combat was rejected, since every blow, spell, shot and target would have had to know all of them.
+
+Blows between players do two fifths of their damage and stagger for half a second at most, so that a combo meant to juggle a monster does not finish a rival in one go. What balances players against each other (that share, the weights of the weapons, the health in a bout) applies in battles alone, so the story can be tuned without it.
+
+## Telling less of what is far away
+
+A full lobby has 32 heroes and as many monsters, and the host sends each player a picture of them 30 times a second. Beyond eight players everyone is told of what is far from them only every third time, and not of small events beyond hearing, while the player's own state, their target and whoever they watch always arrive in full. Leaving out what is far altogether was rejected, since the lock, the scores and the board need everyone. The host still sends in proportion to the square of the players, which is why a dedicated server is advised for a full lobby.
 
 ## Bodies are built, not modeled
 

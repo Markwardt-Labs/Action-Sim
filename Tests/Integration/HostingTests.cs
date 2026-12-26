@@ -9,7 +9,7 @@ internal sealed class HostingTests(Node testScene) : TestClass(testScene)
     public void AHostGivesATicketToItself()
     {
         Matchmaker matchmaker = new(TestWorld.Content);
-        MatchTicket ticket = matchmaker.Host("Ada", Appearance.Plain.With(LookPart.Outfit, 2), 0, 5, out string problem).ShouldNotBeNull();
+        MatchTicket ticket = matchmaker.Host("Ada", Appearance.Plain.With(LookPart.Outfit, 2), 0, 5, out string problem, battle: BattleKind.Tournament).ShouldNotBeNull();
         using ServerRunner runner = ticket.Runner.ShouldNotBeNull();
         problem.ShouldBeEmpty();
         ticket.Host.Address.ShouldBe(IPAddress.Loopback);
@@ -18,6 +18,16 @@ internal sealed class HostingTests(Node testScene) : TestClass(testScene)
         ticket.Name.ShouldBe("Ada");
         ticket.Look[LookPart.Outfit].ShouldBe(2);
         runner.Failure.ShouldBeNull();
+        ticket.IsStory.ShouldBeFalse();
+        BattleKind battle = BattleKind.Rounds;
+        using ManualResetEventSlim isSeen = new();
+        runner.Change(server =>
+        {
+            battle = server.World.Match.Kind;
+            isSeen.Set();
+        });
+        isSeen.Wait(5000).ShouldBeTrue();
+        battle.ShouldBe(BattleKind.Tournament);
     }
 
     /// <summary>What is to be changed about a running host is changed between two of its steps, in the order it was asked for.</summary>

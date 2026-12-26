@@ -13,6 +13,12 @@ internal sealed partial class CommandPanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
+        // Whoever looks on has nothing to choose.
+        if (Hud.World.Self is { IsWatching: true })
+        {
+            return;
+        }
+
         // Where there is nothing to strike with and nothing to eat there is nothing to choose either.
         if (Hud.World.Story is { } story && (story.Shot != ShotId.None || Hud.World.Self is not { } hero || hero.Action == PlayerAction.Talk || (hero.Weapon == WeaponId.Bare && !(hero.Bread + hero.Jam > 0 && hero.Health < hero.MaxHealth))))
         {

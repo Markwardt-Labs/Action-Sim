@@ -17,7 +17,7 @@ internal sealed class CharacterForge(IClipLibrary clips, IWardrobe wardrobe) : I
     private readonly FacePainter painter = new();
     private readonly MeasureBook measures = new();
     private readonly float takesOn = 0.3f;
-    private readonly int kept = 24;
+    private readonly int kept = 40;
     private Physique? man;
     private Physique? woman;
 

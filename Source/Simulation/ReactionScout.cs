@@ -60,7 +60,7 @@ internal sealed class ReactionScout(World world)
         {
             Vector3 path = state.Center - projectile.State.Position;
 
-            if (projectile.State.Owner != player.Id && !projectile.IsSpent && projectile.Definition.IsReflectable && path.Length() <= reboundRange && path.Dot(projectile.State.Velocity) > 0)
+            if (world.Shots.Threatens(projectile, player) && path.Length() <= reboundRange && path.Dot(projectile.State.Velocity) > 0)
             {
                 return (ReactionKind.Rebound, 0);
             }

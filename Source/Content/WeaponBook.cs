@@ -7,7 +7,7 @@ internal sealed class WeaponBook
     public WeaponBook()
         => All =
         [
-            new() { Id = WeaponId.Blade, Name = "Blade" },
+            new() { Id = WeaponId.Blade, Name = "Blade", Text = "The blade of battle mode. Three cuts and a finisher, on the ground and in the air." },
             new()
             {
                 Id = WeaponId.Bare,
@@ -20,6 +20,7 @@ internal sealed class WeaponBook
                 Name = "Reed Knife",
                 Class = WeaponClass.Duelist,
                 Text = "Three quick cuts, one after another. Short, light and easy to break off.",
+                BattleScale = 1.55f,
                 Style = Style("Reed Knife", [MoveId.Knife1, MoveId.Knife2], MoveId.Knife3, MoveId.None, [MoveId.KnifeAir]),
                 GuardTicks = 26,
                 GuardEnd = 18,
@@ -33,6 +34,7 @@ internal sealed class WeaponBook
                 Name = "Punt Pole",
                 Class = WeaponClass.Vanguard,
                 Text = "Reaches far, and lunges further. Strongest at the tip.",
+                BattleScale = 1.36f,
                 Style = Style("Punt Pole", [MoveId.Pole1, MoveId.Pole2], MoveId.PoleLunge, MoveId.PoleLunge, [MoveId.PoleAir]),
                 StepTicks = 24,
                 StepSpeed = 12.5f
@@ -43,6 +45,7 @@ internal sealed class WeaponBook
                 Name = "Boat Mallet",
                 Class = WeaponClass.Breaker,
                 Text = "Slow and heavy. Hold the swing back to let it build, and small blows will not stop it.",
+                BattleScale = 1.1f,
                 Style = Style("Boat Mallet", [MoveId.Mallet1], MoveId.Mallet2, MoveId.None, [MoveId.MalletAir]) with { SpeedScale = 0.94f },
                 GuardTicks = 36,
                 GuardEnd = 28,
@@ -74,7 +77,6 @@ internal sealed class WeaponBook
             GroundFinisher = finisher,
             CrowdFinisher = finisher,
             AirFinisher = MoveId.None,
-            FarOpener = far,
-            CanCast = false
+            FarOpener = far
         };
 }

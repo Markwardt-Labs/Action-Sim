@@ -126,11 +126,11 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
     public void Start()
         => commands.Add(new ClientCommand { Id = ++nextCommand, Start = new StartMatch() });
 
-    /// <summary>Asks the host for something in the story.</summary>
+    /// <summary>Asks the host for something besides fighting.</summary>
     /// <param name="kind">What.</param>
     /// <param name="value">A number whose meaning depends on that.</param>
     public void Ask(RequestKind kind, int value)
-        => commands.Add(new ClientCommand { Id = ++nextCommand, Request = new StoryRequest { Kind = (uint)kind, Value = (uint)value } });
+        => commands.Add(new ClientCommand { Id = ++nextCommand, Request = new Request { Kind = (uint)kind, Value = (uint)value } });
 
     /// <inheritdoc />
     public void Dispose()

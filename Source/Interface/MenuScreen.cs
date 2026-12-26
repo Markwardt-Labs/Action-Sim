@@ -26,7 +26,7 @@ internal sealed partial class MenuScreen : Node
         Node3D stage = new();
         AddChild(stage);
         stage.AddChild(new Atmosphere(kit));
-        stage.AddChild(new ArenaView(kit));
+        stage.AddChild(new ArenaView(kit, new ArenaBook().All[0]));
         hero = views.Player();
         stage.AddChild(hero);
         lens = new Camera3D { Fov = 40, Current = true };
@@ -69,6 +69,7 @@ internal sealed partial class MenuScreen : Node
     private readonly IMatchmaker matchmaker;
     private readonly IJourneyStore journeys;
     private readonly StoryWords words = new();
+    private readonly BattleBook battles = new();
     private readonly PlayerView hero;
     private readonly Camera3D lens;
     private readonly Control root;
@@ -90,6 +91,7 @@ internal sealed partial class MenuScreen : Node
     private int focused;
     private bool isDressing;
     private bool isStory;
+    private BattleKind battle;
     private int? erasing;
     private Action? entering;
     private bool isCloseUp;
@@ -100,8 +102,8 @@ internal sealed partial class MenuScreen : Node
     /// <summary>The player wants to join a friend's story at an address, with the hero of one of their own journeys.</summary>
     public event Action<string, int>? Accompanied;
 
-    /// <summary>The player wants to host a match on a port.</summary>
-    public event Action<int>? Hosted;
+    /// <summary>The player wants to host a match on a port, set up for a kind of battle at first.</summary>
+    public event Action<int, BattleKind>? Hosted;
 
     /// <summary>The player wants to join the match at an address.</summary>
     public event Action<string>? Joined;
@@ -150,24 +152,26 @@ internal sealed partial class MenuScreen : Node
             case MenuTab.Company:
                 Head(page, "JOIN A FRIEND", "Your hero comes along with everything they have, and keeps whatever they come by.");
                 Who(page);
-                Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot => journeys.Last = slot);
+                Bring(page);
                 Find(page, "Stories on your network", () => Accompanied?.Invoke(settings.Address, journeys.Last));
                 break;
 
             case MenuTab.Battle:
-                Head(page, "BATTLE MODE", "Blades, magic and monsters in random waves for up to four players, and everyone can strike everyone.");
+                Head(page, "BATTLE MODE", "Blades, magic and monsters for up to 32 players: each for themselves, team against team, through a tournament, or everyone together against waves of monsters.");
                 Act(page, "Host a match", () => Open(MenuTab.Host)).GrabFocus();
                 Act(page, "Join a match", () => Open(MenuTab.Join));
                 break;
 
             case MenuTab.Host:
-                Head(page, "HOST A MATCH", "You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Monsters come in random waves, and everyone can strike everyone.");
+                Head(page, "HOST A MATCH", "You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Everything about the battle can still be changed in the lobby.");
                 Who(page);
+                Bring(page);
+                Toggle(page, "Battle", [.. battles.All.Select(kind => kind.Name)], (int)battle, kind => battle = battles.All[kind].Kind);
                 LineEdit port = Field(page, "Port", settings.Port.ToString(CultureInfo.InvariantCulture), 5, text => settings.Port = int.TryParse(text, out int number) && number is >= 1024 and <= 65535 ? number : settings.Port);
                 Button host = Act(page, "Start hosting", () =>
                 {
                     settings.Save();
-                    Hosted?.Invoke(settings.Port);
+                    Hosted?.Invoke(settings.Port, battle);
                 });
                 port.TextSubmitted += _ => host.EmitSignal(BaseButton.SignalName.Pressed);
                 host.GrabFocus();
@@ -176,6 +180,7 @@ internal sealed partial class MenuScreen : Node
             case MenuTab.Join:
                 Head(page, "JOIN A MATCH", "Pick a match found on your network, or enter the address of its host.");
                 Who(page);
+                Bring(page);
                 Find(page, "Matches on your network", () => Joined?.Invoke(settings.Address));
                 break;
 
@@ -237,7 +242,7 @@ internal sealed partial class MenuScreen : Node
         {
             browser.Update(delta);
             IReadOnlyList<FoundGame> games = [.. browser.Games.Where(game => game.Beat is not null == isStory)];
-            string now = string.Join('|', games.Select(game => $"{game.Address}/{game.Name}/{game.Players}/{game.Round}/{game.Beat}"));
+            string now = string.Join('|', games.Select(game => $"{game.Address}/{game.Name}/{game.Players}/{game.Round}/{game.Beat}/{game.Battle}/{game.IsUnderway}"));
 
             if (now != listed)
             {
@@ -246,8 +251,8 @@ internal sealed partial class MenuScreen : Node
 
                 foreach (FoundGame game in games)
                 {
-                    string stage = game.Beat is { } beat ? words.Beat(beat).ToLowerInvariant() : game.Round == 0 ? "in the lobby" : $"round {game.Round}";
-                    int index = found.AddItem($"{game.Name}    {game.Players}/{game.Capacity} players, {stage}    {game.Address}{(game.IsCompatible ? "" : "    (other version)")}");
+                    string stage = game.Beat is { } beat ? words.Beat(beat).ToLowerInvariant() : $"{battles[game.Battle].Name}, {(!game.IsUnderway ? "in the lobby" : game.Battle is BattleKind.Rounds && game.Round > 0 ? $"round {game.Round}" : "under way")}";
+                    int index = found.AddItem($"{game.Name}    {game.Players}/{game.Capacity}, {stage}    {game.Address}{(game.IsCompatible ? "" : "    (other version)")}");
                     found.SetItemMetadata(index, game.Address.ToString());
                     found.SetItemDisabled(index, !game.IsCompatible);
                 }
@@ -290,6 +295,10 @@ internal sealed partial class MenuScreen : Node
         listed = "?";
         join.GrabFocus();
     }
+
+    // Which of the player's heroes comes along, each with what it has found on its journey.
+    private void Bring(Container page)
+        => Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot => journeys.Last = slot);
 
     // One of the player's journeys: how far it is, and what is left of the room for it once it is given up.
     private void Journey(Container page, int slot)

@@ -3,7 +3,7 @@ namespace Markwardt.ActionSim;
 /// <summary>The numbers of the player's body and of the arena, shared by the simulation and by what shows it.</summary>
 internal static class Tuning
 {
-    /// <summary>The radius of the round floor.</summary>
+    /// <summary>The radius of the smallest arena.</summary>
     public static readonly float ArenaRadius = 19;
 
     /// <summary>The radius of a player's body.</summary>
@@ -168,8 +168,8 @@ internal static class Tuning
     /// <summary>The ticks a form is extended by for each surge orb.</summary>
     public static readonly int FormTicksPerOrb = 60;
 
-    /// <summary>The most players in a match.</summary>
-    public static readonly int MaxPlayers = 4;
+    /// <summary>The most players in a battle.</summary>
+    public static readonly int MaxPlayers = 32;
 
     /// <summary>The health a hero of the story starts with.</summary>
     public static readonly int StoryHealth = 60;

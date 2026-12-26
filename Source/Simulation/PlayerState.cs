@@ -90,6 +90,9 @@ internal sealed class PlayerState : IEntityState
     /// <summary>What the hero wears over what the player chose.</summary>
     public Dress Dress { get; set; }
 
+    /// <summary>Whom the player stands with, as the number of a <see cref="Side"/>.</summary>
+    public int Side { get; set; }
+
     /// <summary>The velocity.</summary>
     public Vector3 Velocity { get; set; }
 
@@ -174,7 +177,7 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The skill the hero has trained.</summary>
     public SkillId Skill { get; set; }
 
-    /// <summary>The stretch of the place the player cannot leave, counted from one, or zero.</summary>
+    /// <summary>The stretch or the court of the place the player cannot leave, counted from one, or zero.</summary>
     public int Fence { get; set; }
 
     /// <summary>The first charm carried.</summary>
@@ -183,8 +186,14 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The second charm carried.</summary>
     public CharmId SecondCharm => (CharmId)((Charms >> 8) & 0xFF);
 
-    /// <summary>Whether the player is still standing.</summary>
-    public bool IsAlive => Action != PlayerAction.Fallen;
+    /// <summary>What the player truly has in hand: a form brings blades of its own.</summary>
+    public WeaponId Wielded => Form == FormId.Base ? Weapon : WeaponId.Blade;
+
+    /// <summary>Whether the player is in the fight and still standing.</summary>
+    public bool IsAlive => Action is not (PlayerAction.Fallen or PlayerAction.Watch);
+
+    /// <summary>Whether the player only looks on.</summary>
+    public bool IsWatching => Action == PlayerAction.Watch;
 
     /// <summary>Whether an enemy has taken control from the player.</summary>
     public bool IsReeling => Action is PlayerAction.Flinch or PlayerAction.Tumble or PlayerAction.Down or PlayerAction.Fallen;
@@ -226,6 +235,7 @@ internal sealed class PlayerState : IEntityState
         Carry = (PropKind)stream.Whole((int)Carry);
         Riding = stream.Whole(Riding);
         Dress = (Dress)stream.Whole((int)Dress);
+        Side = stream.Whole(Side);
         stream.MarkPrivate();
         Velocity = stream.Vector(Velocity, 64);
         ActionEnd = stream.Whole(ActionEnd);

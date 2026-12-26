@@ -110,13 +110,13 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     /// <param name="state">What the hero does.</param>
     /// <returns>The weapon.</returns>
     public WeaponId Held(PlayerState state)
-        => state.Riding != 0 ? WeaponId.Pole : state.Carry != PropKind.None ? WeaponId.Bare : state.Weapon;
+        => state.Riding != 0 ? WeaponId.Pole : state.Carry != PropKind.None ? WeaponId.Bare : state.Wielded;
 
     /// <summary>Tells whether a hero eats, which is what one does with an item who does not hold the blade.</summary>
     /// <param name="state">What the hero does.</param>
     /// <returns>Whether there is bread in the left hand.</returns>
     public bool IsEating(PlayerState state)
-        => state.Action == PlayerAction.Item && state.Weapon != WeaponId.Blade;
+        => state is { Action: PlayerAction.Item, Param: (int)CommandCode.Bread or (int)CommandCode.Jam };
 
     /// <summary>Takes over how long the arms of the body are that is to be posed.</summary>
     /// <param name="puppet">The body.</param>
@@ -172,7 +172,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
                 hold = tool?.Guard;
                 break;
 
-            case PlayerAction.Dodge when state.Weapon != WeaponId.Blade && state.Param == 0:
+            case PlayerAction.Dodge when state.Wielded != WeaponId.Blade && state.Param == 0:
                 Sidestep(state, time, aim);
                 break;
 
@@ -397,7 +397,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private void Sidestep(PlayerState state, float time, float aim)
     {
         Ready(target);
-        float share = Math.Clamp(time / content.Weapons[state.Weapon].StepTicks, 0, 1);
+        float share = Math.Clamp(time / content.Weapons[state.Wielded].StepTicks, 0, 1);
         (float aside, float ahead) = MathF.SinCos(aim);
         int lead = aside >= -0.05f ? 1 : -1;
         float wide = MathF.Abs(aside);
@@ -430,7 +430,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private void Gather(PlayerState state, float time)
     {
         Play(build, time, target);
-        Charge = Math.Clamp(time / Math.Max(content.Weapons[state.Weapon].ChargeTicks, 1), 0, 1);
+        Charge = Math.Clamp(time / Math.Max(content.Weapons[state.Wielded].ChargeTicks, 1), 0, 1);
         float strength = Charge * Charge;
         Vector3 tremble = new Vector3(MathF.Sin(clock * 71), MathF.Sin((clock * 83) + 1), MathF.Sin((clock * 67) + 2)) * 0.007f * strength;
         Vector3 sway = new Vector3(MathF.Sin(clock * 59), 0, MathF.Sin((clock * 77) + 1)) * 0.02f * strength;

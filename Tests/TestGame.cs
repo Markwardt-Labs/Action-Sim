@@ -5,10 +5,11 @@ internal sealed class TestGame
 {
     /// <summary>Opens a match, or a story.</summary>
     /// <param name="journey">How far the story has come, or null for a match.</param>
-    public TestGame(JourneyRecord? journey = null)
+    /// <param name="battle">The kind of battle the match begins with.</param>
+    public TestGame(JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds)
     {
         transport = Network.Open();
-        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3, Journey = journey });
+        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3, Journey = journey, Battle = battle });
     }
 
     private readonly List<GameClient> clients = [];
@@ -59,6 +60,15 @@ internal sealed class TestGame
     /// <returns>The player.</returns>
     public Player PlayerOf(GameClient client)
         => Server.World.FindPlayer(client.PlayerId) ?? throw new InvalidOperationException("The client has no player.");
+
+    /// <summary>Sets everyone who is there against everyone else, as a battle does in which everybody fights for themselves.</summary>
+    public void Feud()
+    {
+        for (int index = 0; index < Server.World.Players.Count; index++)
+        {
+            Server.World.Players[index].State.Side = new Side(1, index + 1).Code;
+        }
+    }
 
     /// <summary>Lets time pass for everyone.</summary>
     /// <param name="ticks">The number of ticks.</param>

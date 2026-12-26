@@ -26,6 +26,16 @@ internal sealed class BotTests(Node testScene) : TestClass(testScene)
         bot.Sample().ShouldBe(PlayerInput.From(InputButtons.None, Vector3.Zero, 0, CommandCode.Tonic));
     }
 
+    /// <summary>A bot goes for a rival who is the only one there, as in a bout, and not for one it is told to spare.</summary>
+    [Test]
+    public void ABotFightsItsRival()
+    {
+        BotInput bot = new(3) { World = Sight(new PlayerState(), Vector3.Zero, rival) };
+        bot.Sample().Target.ShouldBe(rival.Id);
+        bot.FightsPlayers = false;
+        bot.Sample().Target.ShouldBe(0);
+    }
+
     /// <summary>A bot runs at the nearest monster, locks on to it and strikes when it is in reach, and takes a rival only when one is clearly nearer and it may.</summary>
     [Test]
     public void ABotGoesForWhoeverIsNearest()

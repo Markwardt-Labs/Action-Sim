@@ -25,6 +25,13 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private readonly Dictionary<int, Vector3> centers = [];
     private readonly List<TargetInfo> targets = [];
     private readonly List<ScoreLine> scores = [];
+    private readonly List<BoutState> bouts = [];
+    private readonly Dictionary<int, string> names = [];
+    private readonly TeamPalette teams = new();
+    private readonly int crowd = 8;
+    private readonly float glideFrom = 11;
+    private readonly float glideFull = 17;
+    private readonly float readable = 30;
     private readonly float farthestStep = 6;
     private readonly float chestToEyes = 0.32f;
     private readonly float settledReach = 45;
@@ -61,6 +68,24 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
     /// <summary>The players, best score first.</summary>
     public IReadOnlyList<ScoreLine> Scores => scores;
+
+    /// <summary>The bouts of a tournament, from the first stage to the last.</summary>
+    public IReadOnlyList<BoutState> Bouts => bouts;
+
+    /// <summary>The player who is followed while the own one looks on, or zero.</summary>
+    public int Watched { get; set; }
+
+    /// <summary>The player the picture is about: the one who is followed by somebody who looks on, or else the own one.</summary>
+    public int Viewed => Self is { IsWatching: true } ? Watched : SelfId;
+
+    /// <summary>Where the player the picture is about is, or the middle of the arena when there is nobody to follow.</summary>
+    public Vector3 Focus => Self is { IsWatching: true } ? players.TryGetValue(Watched, out PlayerView? view) ? view.Position : Vector3.Zero : SelfPosition;
+
+    /// <summary>The bout that is fought by the player the picture is about, or null.</summary>
+    public BoutState? Bout => bouts.Find(bout => bout.IsOn && bout.SideOf(Viewed) != 0);
+
+    /// <summary>Whether there are so many players that not everything about all of them can be shown.</summary>
+    public bool IsCrowded => Story is null && scores.Count > crowd;
 
     /// <summary>How far the story is at the moment that is shown, or null in a match.</summary>
     public StoryState? Story { get; private set; }
@@ -101,6 +126,25 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     public Vector3? CenterOf(int id)
         => centers.TryGetValue(id, out Vector3 center) ? center : null;
 
+    /// <summary>Gets what a player is called.</summary>
+    /// <param name="id">The entity.</param>
+    /// <returns>The name, even of somebody who has left, or nothing when nobody like that was ever here.</returns>
+    public string NameOf(int id)
+        => names.GetValueOrDefault(id, "");
+
+    /// <summary>Gets what one side of a bout is called.</summary>
+    /// <param name="first">Its first player.</param>
+    /// <param name="second">Its second player, or zero.</param>
+    /// <returns>The names of both.</returns>
+    public string NamesOf(int first, int second)
+        => second == 0 ? NameOf(first) : first == 0 ? NameOf(second) : $"{NameOf(first)} & {NameOf(second)}";
+
+    /// <summary>Gets the color a player's team is known by.</summary>
+    /// <param name="state">The player.</param>
+    /// <returns>The color, or null when there are no teams.</returns>
+    public Color? ColorOf(PlayerState state)
+        => Story is null && Match.Kind is BattleKind.Teams or BattleKind.Tournament ? teams.Color(Side.Of(state.Side).Team) : null;
+
     /// <summary>Gets the color someone's effects are shown in.</summary>
     /// <param name="id">The entity.</param>
     /// <returns>The color of a player's blade, or white for anyone else.</returns>
@@ -127,6 +171,14 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         SelfId = client.PlayerId;
         // What the story says is shown when its moment has come, in step with the bodies.
         Story = to.Tick <= tick ? to.Story : from.Story ?? to.Story;
+        bouts.Clear();
+        bouts.AddRange((to.Tick <= tick ? to : from).Bouts.OrderBy(entry => entry.Key).Select(entry => entry.Value));
+
+        foreach ((int id, RosterName known) in client.Roster)
+        {
+            names[id] = known.Name;
+        }
+
         centers.Clear();
         targets.Clear();
         scores.Clear();
@@ -144,7 +196,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private void ShowPlayers(GameClient client, DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
         bool isShown = Story is not { IsHidden: true };
-        bool isRivalry = Story is null or { IsRivalry: true };
+        Vector3 focus = Focus;
+        bool isCrowded = to.Players.Count > crowd && Story is null;
+        Side side = Side.Of(to.Players.GetValueOrDefault(client.PlayerId)?.Side ?? 0);
 
         foreach ((int id, PlayerState newest) in to.Players)
         {
@@ -160,8 +214,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
                 bool isJump = prediction.Previous.Position.DistanceTo(prediction.State.Position) > farthestStep;
                 Vector3 place = (isJump ? prediction.State.Position : prediction.Previous.Position.Lerp(prediction.State.Position, share)) + prediction.Error;
                 float yaw = prediction.Previous.Yaw + (Heading.Wrap(prediction.State.Yaw - prediction.Previous.Yaw) * share);
+                view.Badge = ColorOf(shown);
                 view.Show(shown, place, yaw, now, Wear(roster.Look, shown.Dress), "", delta);
-                view.Visible = isShown;
+                view.Visible = isShown && !shown.IsWatching;
                 Fill(view.Hands, shown.Carry);
                 bool isDisplaced = Self is not null && (Self.Scene != prediction.State.Scene || SelfPosition.DistanceTo(place) > farthestStep);
                 Self = prediction.State;
@@ -178,13 +233,16 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             }
 
             (PlayerState state, Vector3 position, float facing) = Blend(from.Players.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart);
+            position = isCrowded ? Glide(view, position, focus, delta) : position;
+            view.Badge = ColorOf(state);
+            view.Closeness = isCrowded ? Math.Clamp((readable - position.DistanceTo(focus)) / (readable * 0.4f), 0, 1) : 1;
             view.Show(state, position, facing, tick, Wear(roster.Look, state.Dress), roster.Name, delta);
-            view.Visible = isShown;
+            view.Visible = isShown && !state.IsWatching;
             Fill(view.Hands, state.Carry);
             centers[id] = view.Chest;
             Ride(id, state, position, facing);
 
-            if (state.IsAlive && isRivalry)
+            if (state.IsAlive && side.Opposes(Side.Of(state.Side)))
             {
                 targets.Add(new TargetInfo(id, true, view.Chest, Tuning.PlayerHeight, roster.Name, state.Health, state.MaxHealth, 1, false));
             }
@@ -295,11 +353,13 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
     private void ShowEnemies(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
+        Vector3 focus = Focus;
+
         foreach ((int id, EnemyState newest) in to.Enemies)
         {
             EnemyView view = Find(enemies, id, () => Meet(newest.Kind));
             (EnemyState state, Vector3 position, float facing) = Blend(from.Enemies.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart);
-            view.Show(state, position, facing, tick, delta);
+            view.Show(state, IsCrowded ? Glide(view, position, focus, delta) : position, facing, tick, delta);
             centers[id] = view.Center;
 
             if (state.IsTargetable)
@@ -391,6 +451,13 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         }
 
         return (state, place(before).Lerp(place(newest), weight), facing(before) + (Heading.Wrap(facing(newest) - facing(before)) * weight));
+    }
+
+    // In a full arena the host tells less often of what is far away. The further off a body is, the more it glides from one word to the next.
+    private Vector3 Glide(Node3D view, Vector3 position, Vector3 focus, float delta)
+    {
+        float far = Math.Clamp((Heading.FlatDistance(position, focus) - glideFrom) / (glideFull - glideFrom), 0, 1);
+        return far <= 0 || view.Position.DistanceTo(position) > farthestStep ? position : view.Position.Lerp(position, 1 - MathF.Exp(-Mathf.Lerp(60, 9, far) * delta));
     }
 
     private TView Find<TView>(Dictionary<int, TView> shown, int id, Func<TView> make)

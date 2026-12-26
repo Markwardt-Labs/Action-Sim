@@ -43,5 +43,11 @@ internal enum PlayerAction
     Charge,
 
     /// <summary>Listening to somebody or busy with something, and not free to move until the host lets go.</summary>
-    Talk
+    Talk,
+
+    /// <summary>Out of the battle and looking on, with no body in it.</summary>
+    Watch,
+
+    /// <summary>Standing on one's mark until the fight begins, which is when the action ends.</summary>
+    Poise
 }

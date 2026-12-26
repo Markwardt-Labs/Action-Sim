@@ -1,8 +1,7 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>
-/// One line of the page a player makes their hero on: what is chosen and the choice made, either one of a list of names or one of a
-/// row of colors. While the line has the focus, left and right change the choice, and so does a click on a color or beside the name.
+/// One line of a page of choices: what is chosen and the choice made, either one of a list of names or one of a row of colors. While the line has the focus, left and right change the choice, and so does a click on a color or beside the name.
 /// </summary>
 internal sealed partial class LookPicker : Control
 {
@@ -39,6 +38,13 @@ internal sealed partial class LookPicker : Control
     /// <summary>The number of the choice made.</summary>
     public int Chosen { get; private set; }
 
+    /// <summary>Whether the choice can only be read, not changed.</summary>
+    public bool IsLocked
+    {
+        get => FocusMode == FocusModeEnum.None;
+        set => FocusMode = value ? FocusModeEnum.None : FocusModeEnum.All;
+    }
+
     /// <summary>What the choice made is called.</summary>
     public string Named => names[Chosen];
 
@@ -61,9 +67,27 @@ internal sealed partial class LookPicker : Control
         }
     }
 
+    /// <summary>Shows a choice that was made elsewhere, without telling anybody.</summary>
+    /// <param name="choice">The number of the choice, which wraps around.</param>
+    public void Show(int choice)
+    {
+        int wrapped = Mathf.PosMod(choice, names.Count);
+
+        if (wrapped != Chosen)
+        {
+            Chosen = wrapped;
+            QueueRedraw();
+        }
+    }
+
     /// <inheritdoc />
     public override void _GuiInput(InputEvent @event)
     {
+        if (IsLocked)
+        {
+            return;
+        }
+
         if (@event.IsActionPressed("ui_left", true))
         {
             Step(-1);
@@ -104,6 +128,12 @@ internal sealed partial class LookPicker : Control
         }
 
         ui.Write(this, isFocused ? ui.Bold : ui.Text, new Vector2(4, 22), Label, 20, isFocused ? ui.Gold : ui.Paper, outline: 4);
+
+        if (IsLocked)
+        {
+            ui.Write(this, ui.Bold, new Vector2(labelWidth + 24, 22), Named, 20, ui.Paper, HorizontalAlignment.Center, room - 150, 4);
+            return;
+        }
 
         if (colors is null)
         {

@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>The rounds of a match, in order.</summary>
+/// <summary>The rounds of monsters, in order.</summary>
 internal sealed class RoundBook
 {
     /// <summary>All rounds.</summary>

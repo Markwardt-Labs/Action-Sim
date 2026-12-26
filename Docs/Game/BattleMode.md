@@ -1,53 +1,40 @@
 # Battle mode
 
-A side feature: self-contained fights that are set up, played and scored, apart from the story. It is chosen from the main menu, beside story mode.
+A side feature: self-contained fights that are set up, played and scored, apart from the story. It is chosen from the main menu, beside story mode, and up to 32 players meet in a lobby.
 
-## Monster rounds
+## The kinds of battle
 
-Players meet in a lobby, where moves can be tried out, until the leader starts. Six rounds follow: waves of monsters, drawn anew every time, and a boss last.
+Whether players can harm each other depends on the kind.
 
-## Planned
+- **Free for all.** Every player for themselves. A knockout scores, whoever falls comes back, and the best score when the time is up wins, or whoever reaches a goal first if one is set. With the best level it goes into overtime until one of them pulls ahead, for a minute at most.
+- **Teams.** Two to four teams of any size, picked in the lobby, under the same rules. Teammates cannot harm each other, and what they score counts together, even after one of them has left.
+- **Tournament.** A bracket drawn by lot, of single fighters or of pairs, down to one champion. Several bouts run at once on courts of their own, each inside a fence of light. Nobody comes back in a bout, everyone has twice the usual health in it, and one to three won fights decide it. When the time for a fight is up, whoever has more health left has won it. Everyone else watches, and the last two get the arena to themselves, with a little ceremony before and after.
+- **Monster rounds.** Everyone together, unable to harm each other, against six rounds: waves of monsters, drawn anew every time, and a boss last. Nobody can lose, and the score is for bragging.
 
-- It has several kinds of battle, among them:
-  - **Free for all:** every player for themselves.
-  - **Tournament:** players meet in turn until one is left as champion.
-  - **Teams:** teams fight each other.
-  - **Monster rounds:** players fight the rounds together.
-- Whether players can harm each other depends on the kind of battle. In monster rounds they cannot, though today they can.
-- A lobby holds up to 32 players. Today it holds four.
-- A hero brings the looks and abilities earned in the story, with health and damage evened out, so that new and old heroes can meet.
+Monsters can be let into a free for all and a battle of teams. They go for everyone, and felling one scores.
+
+## Setting up
+
+The lobby is for practice, where nothing can be lost and nobody can be harmed. There the leader picks the kind of battle, its time and goal, teams or pairs, monsters, whether everyone gets every ability, and the arena, and can change all of it between battles without anyone having to rejoin. Everyone else can read the rules, picks a team and fits out their own hero. The leader can end a battle at any time.
+
+Whoever joins during a battle watches until the next one, or until the next round against monsters.
+
+## Fairness between players
+
+A hero brings the looks, tools, clothes and learned skills found in the story. Health is the same for all, charms do not count, and every weapon does as much as the blade that everyone has, so that new and old heroes can meet. Everyone trains one skill, out of the memories they have found. An option gives everyone every weapon and skill, for those who have not played the story.
+
+Between players a blow does two fifths of what it does to a monster and staggers more briefly. Those numbers, and what the weapons are worth, belong to battle mode alone, so that tuning them leaves the story as it is.
+
+## A full lobby
+
+- There are three arenas, the **Plaza** for eight, the **Forecourt** for sixteen and the **Great Court** for 32. The smallest with enough room is taken, or a larger one if the leader wants it.
+- Waves grow with the players until the arena is full, and beyond that the monsters get tougher. There is a boss for every eight players.
+- The screen stays readable in a crowd: teams have colors, name tags fade with distance, what others do far off is only hinted at, and the scores show the leaders and oneself, with a board of everybody a button away.
+- Any player can host a full lobby, but whoever hosts sends as much as all the others receive together, about two to six megabits a second for 32. A dedicated server is the recommended way.
 
 ## Proposed
-
-### The kinds of battle
-
-- **Free for all:** most knockouts when the time is up wins. Monsters can be switched on as a hazard that also scores, which keeps the hunt of today, where rivals strike each other among the waves.
-- **Tournament:** a bracket of single or paired fights, several running at once while there are many left. Those waiting watch, and the last two get the plaza to themselves with a little ceremony.
-- **Teams:** two or more teams of any size, with teammates unable to harm each other. The support side of each class counts for much here.
-- **Monster rounds:** the score counts monsters felled and damage, for bragging only.
-
-### Further kinds
 
 - **Duel:** one against one, best of three.
 - **Endless waves:** the party holds out as long as it can.
 - **Boss rush:** the bosses of the story one after another, against the clock.
 - **Crown:** hold a crown to score, while everyone else tries to knock it loose.
-
-### A full lobby
-
-- Arenas come in sizes, and the lobby offers those that fit the number of players. The plaza of today is the smallest.
-- Waves, boss health and the number of bosses grow with the players in monster rounds.
-- The screen stays readable in a crowd: team colors, name tags that fade with distance, effects of others toned down and a scoreboard that shows the leaders and oneself.
-- Anyone who joins during a battle watches until the next one.
-
-### Setting up
-
-The host picks the kind of battle and its rules in the lobby (time or score to win, monsters on or off) and can change them between battles without anyone having to rejoin.
-
-### Fairness between players
-
-Abilities that are fun against monsters may be too strong against people, so versus battles have numbers of their own, and tuning them leaves the story alone. Everyone trains with the same echo energy, out of the memories they have found. An option gives everyone every ability, for those who have not played the story.
-
-## Open questions
-
-- **How 32 are hosted.** Every player is told of every other, so what a host sends grows roughly with the square of their number, and a home connection may not carry a full lobby. Proposed: the dedicated server is the recommended way to run large lobbies, players are told less about what is far from them, and the real limit is measured early, since it also decides how large arenas and teams can be.

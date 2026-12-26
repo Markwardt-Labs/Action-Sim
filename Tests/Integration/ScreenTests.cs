@@ -70,7 +70,8 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         int hosted = 0;
         string joined = "";
         bool quit = false;
-        menu.Hosted += port => hosted = port;
+        BattleKind battle = BattleKind.Rounds;
+        menu.Hosted += (port, kind) => (hosted, battle) = (port, kind);
         menu.Joined += address => joined = address;
         menu.Quit += () => quit = true;
         await driver.Frames(3);
@@ -125,8 +126,18 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         hosted.ShouldBe(28123);
         Settings.Saves.ShouldBe(saves + 1);
         hosted = 0;
+        battle.ShouldBe(BattleKind.Rounds);
+        OptionButton[] picks = [.. driver.Below(menu).OfType<OptionButton>()];
+        picks.Length.ShouldBe(2);
+        picks[0].ItemCount.ShouldBe(backstage.Journeys.Count);
+        picks[0].EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+        backstage.Journeys.Last.ShouldBe(2);
+        backstage.Journeys.Last = 0;
+        Enumerable.Range(0, picks[1].ItemCount).Select(picks[1].GetItemText).ShouldBe(backstage.Content.Battles.All.Select(kind => kind.Name));
+        picks[1].EmitSignal(OptionButton.SignalName.ItemSelected, (int)BattleKind.Teams);
         driver.Press(menu, "Start hosting");
         hosted.ShouldBe(28123);
+        battle.ShouldBe(BattleKind.Teams);
 
         driver.Press(menu, "Battle Mode");
         await driver.Frames(2);
@@ -209,7 +220,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuTab.Company);
         ItemList list = driver.Below(menu).OfType<ItemList>().Single();
         (await driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).StartsWith("Bob's story", StringComparison.Ordinal))).ShouldBeTrue();
-        list.GetItemText(0).ShouldContain($"0/{Tuning.PartySize} players, {new StoryWords().Beat(StoryBeat.Reeds).ToLowerInvariant()}");
+        list.GetItemText(0).ShouldContain($"0/{Tuning.PartySize}, {new StoryWords().Beat(StoryBeat.Reeds).ToLowerInvariant()}");
         OptionButton pick = driver.Below(menu).OfType<OptionButton>().Single();
         pick.Select(2);
         pick.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
@@ -232,7 +243,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuTab.Join);
         ItemList list = driver.Below(menu).OfType<ItemList>().Single();
         (await driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).StartsWith("Here", StringComparison.Ordinal))).ShouldBeTrue();
-        list.GetItemText(0).ShouldContain($"0/{Tuning.MaxPlayers} players, in the lobby");
+        list.GetItemText(0).ShouldContain($"0/{Tuning.MaxPlayers}, Monster Rounds, in the lobby");
         list.GetItemText(0).ShouldContain($"127.0.0.1:{runner.Port}");
         list.GetItemMetadata(0).AsString().ShouldBe($"127.0.0.1:{runner.Port}");
         await Strike(menu);

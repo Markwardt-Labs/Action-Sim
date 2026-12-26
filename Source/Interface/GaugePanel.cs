@@ -13,7 +13,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Hud.World.Self is not { } self)
+        if (Hud.World.Self is not { IsWatching: false } self)
         {
             return;
         }

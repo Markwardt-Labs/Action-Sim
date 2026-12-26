@@ -76,7 +76,7 @@ internal sealed class StoryWords
         [HintId.Guard] = ("Blocking", "Stand still and press {guard} just before a blow lands to block it."),
         [HintId.Step] = ("Stepping aside", "Move and press {guard} to step out of the way of a blow."),
         [HintId.Eat] = ("Eating", "Choose Items with {menu} and {attack}, or press {bread} for bread and {jam} for jam. You stand still while you eat."),
-        [HintId.Gear] = ("What you carry", "{pack} opens your pack, to change tools, charms and clothes whenever nothing is after you."),
+        [HintId.Gear] = ("What you carry", "Press {pack} to open your pack and change tools, charms and clothes whenever nothing is after you."),
         [HintId.Raise] = ("Helping up", "Stay beside a fallen friend for a moment to help them up."),
         [HintId.Roll] = ("Roll", "Move and press {guard} to roll. Nothing touches you while you do."),
         [HintId.Riposte] = ("Riposte", "Block a blow with {guard}, then press {attack} at once to answer it."),

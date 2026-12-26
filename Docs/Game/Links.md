@@ -47,5 +47,5 @@ Two Realms that overlap make a third thing, as rain and snow make hail. Calls ma
 
 ## Open questions
 
-- **Friend and foe.** Whether a Realm's effects reach enemies and friends alike. Proposed: its harm spares friends and its help spares foes, except in battle mode's free for all.
+- **Friend and foe.** Whether a Realm's effects reach enemies and friends alike. Proposed: its harm spares friends and its help spares foes, except in battles between players.
 - **More classes.** Whether there are others, such as a person or an oath.

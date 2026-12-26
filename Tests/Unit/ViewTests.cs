@@ -1287,50 +1287,17 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The plaza is as large as the floor of the simulation, and nothing that stands on it is where anybody can walk.</summary>
+    /// <summary>Every arena is as large as its floor in the simulation, and nothing that stands on it is where anybody can walk.</summary>
     [Test]
-    public void ThePlazaIsOutOfTheWay()
+    public void TheArenasAreOutOfTheWay()
     {
-        ArenaView arena = new(kit);
-        Stage.AddChild(arena);
-        Atmosphere sky = new(kit);
-        Stage.AddChild(sky);
-        MeshInstance3D floor = arena.GetChildren().OfType<MeshInstance3D>().First(part => part.Mesh is CylinderMesh);
-        CylinderMesh slab = (CylinderMesh)floor.Mesh;
-        slab.TopRadius.ShouldBeInRange(Tuning.ArenaRadius, Tuning.ArenaRadius + 2);
-        (floor.Position.Y + (slab.Height * 0.5f)).ShouldBe(0, 0.001f);
-        int standing = 0;
-
-        foreach (MeshInstance3D part in Below(arena).OfType<MeshInstance3D>())
+        foreach (ArenaDefinition definition in new ArenaBook().All)
         {
-            for (int surface = 0; surface < part.Mesh.GetSurfaceCount(); surface++)
-            {
-                foreach (Vector3 corner in part.Mesh.SurfaceGetArrays(surface)[(int)Mesh.ArrayType.Vertex].AsVector3Array())
-                {
-                    Vector3 place = part.GlobalTransform * corner;
-
-                    if (place.Y is > 0.05f and < 4)
-                    {
-                        standing++;
-
-                        if (new Vector2(place.X, place.Z).Length() < Tuning.ArenaRadius)
-                        {
-                            throw new ShouldAssertException($"A part of the plaza stands in the way at {place}.");
-                        }
-                    }
-                }
-            }
+            Survey(definition);
         }
 
-        standing.ShouldBeGreaterThan(100);
-        arena.Pulse();
-        arena._Process(0.25f);
-        ShaderMaterial stone = floor.MaterialOverride.ShouldBeOfType<ShaderMaterial>();
-        stone.GetShaderParameter("pulse").AsSingle().ShouldBe(0.6f, 0.001f);
-        arena._Process(2);
-        stone.GetShaderParameter("pulse").AsSingle().ShouldBe(0);
-        ShouldBeSound(Joints(arena), "the plaza");
-
+        Atmosphere sky = new(kit);
+        Stage.AddChild(sky);
         Godot.Environment air = Below(sky).OfType<WorldEnvironment>().Single().Environment;
         air.Sky.SkyMaterial.ShouldBeOfType<ShaderMaterial>().Shader.ShouldBeSameAs(kit.Shader("Sky"));
         Below(sky).OfType<DirectionalLight3D>().Count(sun => sun.ShadowEnabled).ShouldBe(1);
@@ -1535,8 +1502,8 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         world.CenterOf(own.PlayerId).ShouldNotBeNull();
         world.EdgeOf(own.PlayerId).ShouldNotBe(Colors.White);
         world.EdgeOf(9999).ShouldBe(Colors.White);
-        world.Targets.ShouldContain(target => target.Id == other.PlayerId && target.IsPlayer && target.Name == "Bo");
-        world.Targets.ShouldNotContain(target => target.Id == own.PlayerId);
+        world.NameOf(other.PlayerId).ShouldBe("Bo");
+        world.Targets.ShouldAllBe(target => !target.IsPlayer, "nobody fights a friend");
 
         foreach (Enemy enemy in game.Server.World.Enemies.Where(enemy => game.Server.World.Tick - enemy.State.ActionStart > 30 && enemy.State.IsTargetable))
         {
@@ -1564,6 +1531,55 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
     private EnemyState Doing(EnemyDefinition enemy, EnemyAction action, int start, int span, int attack = 0)
         => new() { Kind = enemy.Kind, Action = action, Attack = attack, ActionStart = start, ActionEnd = start + span, Health = 5, MaxHealth = 10 };
+
+    private void Survey(ArenaDefinition definition)
+    {
+        ArenaView arena = new(kit, definition);
+        Stage.AddChild(arena);
+        MeshInstance3D floor = arena.GetChildren().OfType<MeshInstance3D>().First(part => part.Mesh is CylinderMesh);
+        CylinderMesh slab = (CylinderMesh)floor.Mesh;
+        slab.TopRadius.ShouldBeInRange(definition.Radius, definition.Radius + 2);
+        (floor.Position.Y + (slab.Height * 0.5f)).ShouldBe(0, 0.001f);
+        int standing = 0;
+
+        foreach (MeshInstance3D part in Below(arena).OfType<MeshInstance3D>().Where(part => part.GetParent() is not CourtFence))
+        {
+            for (int surface = 0; surface < part.Mesh.GetSurfaceCount(); surface++)
+            {
+                foreach (Vector3 corner in part.Mesh.SurfaceGetArrays(surface)[(int)Mesh.ArrayType.Vertex].AsVector3Array())
+                {
+                    Vector3 place = part.GlobalTransform * corner;
+
+                    if (place.Y is > 0.05f and < 4)
+                    {
+                        standing++;
+
+                        if (new Vector2(place.X, place.Z).Length() < definition.Radius)
+                        {
+                            throw new ShouldAssertException($"A part of {definition.Name} stands in the way at {place}.");
+                        }
+                    }
+                }
+            }
+        }
+
+        standing.ShouldBeGreaterThan(100);
+        arena.Follow(MatchPhase.Fight, []);
+        arena._Process(0.25f);
+        ShaderMaterial stone = floor.MaterialOverride.ShouldBeOfType<ShaderMaterial>();
+        stone.GetShaderParameter("pulse").AsSingle().ShouldBe(0.6f, 0.001f);
+        arena._Process(2);
+        stone.GetShaderParameter("pulse").AsSingle().ShouldBe(0);
+        ShouldBeSound(Joints(arena), definition.Name);
+        CourtFence[] fences = [.. arena.GetChildren().OfType<CourtFence>()];
+        fences.Length.ShouldBe(definition.Courts.Count);
+        fences.ShouldAllBe(fence => !Below(fence).OfType<MeshInstance3D>().Any(part => part.Visible));
+        arena.Follow(MatchPhase.Fight, [new BoutState { Phase = BoutPhase.Fight, Court = 2 }]);
+        fences[1]._Process(1);
+        fences.Count(fence => fence.IsLit).ShouldBe(1);
+        Below(fences[1]).OfType<MeshInstance3D>().ShouldAllBe(part => part.Visible);
+        arena.QueueFree();
+    }
 
     private IEnumerable<Node> Below(Node node)
     {

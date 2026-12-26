@@ -35,6 +35,12 @@ internal sealed class BotInput(int seed) : IInputSource
         CommandCode command = Wanted;
         Wanted = CommandCode.None;
 
+        // The host tells whoever looks on most about the one they follow.
+        if (World is WorldView { Self.IsWatching: true } view)
+        {
+            return PlayerInput.From(InputButtons.None, Vector3.Zero, view.Watched);
+        }
+
         if (World?.Self is not { IsAlive: true } self || IsIdle)
         {
             return PlayerInput.From(InputButtons.None, Vector3.Zero, 0, command);

@@ -3,7 +3,7 @@ namespace Markwardt.ActionSim;
 /// <summary>The places a hero can be in, each with a ground of its own. The numbers are sent, so new ones go at the end.</summary>
 internal enum SceneId
 {
-    /// <summary>The round plaza of battle mode.</summary>
+    /// <summary>The smallest arena of battle mode.</summary>
     Plaza,
 
     /// <summary>Lullmere, whole or broken.</summary>
@@ -19,5 +19,11 @@ internal enum SceneId
     LongRise,
 
     /// <summary>Inside the train.</summary>
-    Train
+    Train,
+
+    /// <summary>The arena for sixteen.</summary>
+    Forecourt,
+
+    /// <summary>The arena for a full lobby.</summary>
+    GreatCourt
 }

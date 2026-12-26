@@ -138,7 +138,8 @@ internal sealed class GroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPlaceCanBeWalked()
     {
-        places.All.ShouldBe(Enum.GetValues<SceneId>().Where(scene => scene != SceneId.Plaza), true);
+        ArenaBook arenas = new();
+        places.All.ShouldBe(Enum.GetValues<SceneId>().Where(scene => arenas.Find(scene) is null), true);
 
         foreach (SceneId scene in places.All)
         {
@@ -165,8 +166,12 @@ internal sealed class GroundTests(Node testScene) : TestClass(testScene)
             finder.Find(arrival, arrival + new Vector3(0, 0, 0.1f)).ShouldNotBeNull();
         }
 
-        places.Plan(SceneId.Plaza).ShouldBeNull();
-        places.Ground(SceneId.Plaza).Radius.ShouldBe(Tuning.ArenaRadius);
+
+        foreach (ArenaDefinition arena in arenas.All)
+        {
+            places.Plan(arena.Scene).ShouldBeNull(arena.Name);
+            places.Ground(arena.Scene).Radius.ShouldBe(arena.Radius, arena.Name);
+        }
     }
 
     /// <summary>In the town there is a way from the heroes' own door to every quarter, over the Long Walk to the Halt included.</summary>

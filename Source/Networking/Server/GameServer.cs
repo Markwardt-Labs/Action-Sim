@@ -12,6 +12,7 @@ internal sealed class GameServer
         this.transport = transport;
         this.options = options;
         World = new World(content, options.Seed, options.Journey);
+        World.Director.Prepare(options.Battle);
     }
 
     private readonly ITransport transport;
@@ -21,8 +22,6 @@ internal sealed class GameServer
     private readonly InputCodec inputs = new();
     private readonly EventCodec events = new();
     private readonly Dictionary<IPEndPoint, ServerPeer> peers = [];
-    private readonly SortedDictionary<int, WorldFrame> history = [];
-    private readonly int historyLength = 90;
     private readonly int eventsPerSnapshot = 48;
     private readonly int discoverPadding = 48;
     private uint rosterVersion = 1;
@@ -117,7 +116,9 @@ internal sealed class GameServer
                         Players = (uint)World.Players.Count,
                         Capacity = (uint)World.Capacity,
                         Round = (uint)World.Match.Round,
-                        Beat = World.Story is null ? 0 : (uint)World.Story.State.Beat + 1
+                        Beat = World.Story is null ? 0 : (uint)World.Story.State.Beat + 1,
+                        Battle = (uint)World.Match.Kind,
+                        IsUnderway = World.Match.Phase != MatchPhase.Lobby
                     }
                 });
                 break;
@@ -156,7 +157,7 @@ internal sealed class GameServer
             return null;
         }
 
-        ServerPeer peer = new(from, gate.NewSession(), player) { HeardTick = World.Tick };
+        ServerPeer peer = new(from, gate.NewSession(), player, new PeerView(World, player)) { HeardTick = World.Tick };
         peers.Add(from, peer);
         return peer;
     }
@@ -194,9 +195,21 @@ internal sealed class GameServer
                 }
                 else if (command.BodyCase == ClientCommand.BodyOneofCase.Request)
                 {
-                    World.Story?.Obey(peer.Player, (RequestKind)command.Request.Kind, (int)Math.Min(command.Request.Value, int.MaxValue));
+                    Obey(peer.Player, (RequestKind)command.Request.Kind, (int)Math.Min(command.Request.Value, int.MaxValue));
                 }
             }
+        }
+    }
+
+    private void Obey(Player player, RequestKind kind, int value)
+    {
+        if (World.Story is { } story)
+        {
+            story.Obey(player, kind, value);
+        }
+        else
+        {
+            World.Director.Obey(player, kind, value);
         }
     }
 
@@ -217,24 +230,17 @@ internal sealed class GameServer
     private void SendSnapshots()
     {
         WorldFrame frame = World.Capture();
-        history[frame.Tick] = frame;
-
-        while (history.Count > historyLength)
-        {
-            history.Remove(history.Keys.First());
-        }
-
         UpdateRoster();
 
         foreach (ServerPeer peer in peers.Values)
         {
-            Send(peer.Address, new ServerPacket { Session = peer.Session, Snapshot = BuildSnapshot(peer, frame) }, peer.Fragments);
+            Send(peer.Address, new ServerPacket { Session = peer.Session, Snapshot = BuildSnapshot(peer, peer.View.Tell(frame)) }, peer.Fragments);
         }
     }
 
     private Snapshot BuildSnapshot(ServerPeer peer, WorldFrame frame)
     {
-        WorldFrame baseline = history.GetValueOrDefault(peer.SnapshotAck) ?? WorldFrame.Empty;
+        WorldFrame baseline = peer.View.Find(peer.SnapshotAck);
         Snapshot snapshot = new()
         {
             Tick = (uint)frame.Tick,

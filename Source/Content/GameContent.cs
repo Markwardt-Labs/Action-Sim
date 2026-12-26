@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>Everything the rules are made of: moves, spells, forms, enemies and rounds.</summary>
+/// <summary>Everything the rules are made of: moves, spells, forms, enemies, battles and places.</summary>
 internal interface IGameContent
 {
     /// <summary>The moves of players.</summary>
@@ -24,13 +24,19 @@ internal interface IGameContent
     /// <summary>The reaction commands.</summary>
     ReactionBook Reactions { get; }
 
-    /// <summary>The rounds of a match.</summary>
+    /// <summary>The rounds of monsters.</summary>
     RoundBook Rounds { get; }
+
+    /// <summary>The kinds of battle.</summary>
+    BattleBook Battles { get; }
+
+    /// <summary>The arenas battles are fought in.</summary>
+    ArenaBook Arenas { get; }
 
     /// <summary>The weapons.</summary>
     WeaponBook Weapons { get; }
 
-    /// <summary>The places of the story and the ground of each.</summary>
+    /// <summary>The places of the story and the arenas, with the ground of each.</summary>
     PlaceBook Places { get; }
 
     /// <summary>What is said in the story.</summary>
@@ -69,6 +75,12 @@ internal sealed class GameContent : IGameContent
 
     /// <inheritdoc />
     public RoundBook Rounds { get; } = new();
+
+    /// <inheritdoc />
+    public BattleBook Battles { get; } = new();
+
+    /// <inheritdoc />
+    public ArenaBook Arenas { get; } = new();
 
     /// <inheritdoc />
     public WeaponBook Weapons { get; } = new();

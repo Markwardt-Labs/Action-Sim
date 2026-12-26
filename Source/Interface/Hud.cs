@@ -16,14 +16,18 @@ internal sealed partial class Hud : Control
         Story = new StoryHud(context, sounds);
         score = new ScorePanel(context);
         banner = new BannerPanel(context);
+        Board = new BoardPanel(context);
         AddChild(new ReticlePanel(context));
         AddChild(score);
         AddChild(new TargetPanel(context));
         AddChild(new GaugePanel(context));
         AddChild(new CommandPanel(context));
+        AddChild(new DuelPanel(context));
+        AddChild(new WatchPanel(context));
         AddChild(Story);
         AddChild(Feed);
         AddChild(banner);
+        AddChild(Board);
         AddChild(Stats);
         IsStory = isStory;
     }
@@ -33,6 +37,9 @@ internal sealed partial class Hud : Control
 
     /// <summary>The lines about what happened.</summary>
     public FeedPanel Feed { get; }
+
+    /// <summary>How everybody is doing in a battle.</summary>
+    public BoardPanel Board { get; }
 
     /// <summary>The measurements of the connection.</summary>
     public StatsPanel Stats { get; }

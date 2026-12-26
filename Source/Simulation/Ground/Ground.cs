@@ -8,9 +8,11 @@ internal sealed class Ground
 {
     /// <summary>A round, level floor with nothing on it.</summary>
     /// <param name="radius">How far it reaches.</param>
-    public Ground(float radius)
+    /// <param name="courts">The parts of it that bouts are held on.</param>
+    public Ground(float radius, IReadOnlyList<Court>? courts = null)
     {
         Radius = radius;
+        Courts = courts ?? [];
         level = 0;
         solids = [];
         cells = [];
@@ -88,6 +90,9 @@ internal sealed class Ground
     /// <summary>The stretches fights are held in.</summary>
     public IReadOnlyList<Fence> Fences { get; } = [];
 
+    /// <summary>The parts of a round floor that bouts are held on.</summary>
+    public IReadOnlyList<Court> Courts { get; } = [];
+
     /// <summary>Finds what a body stands on or falls onto.</summary>
     /// <param name="place">Where its feet are.</param>
     /// <param name="climb">How far above the feet still counts as something to step onto.</param>
@@ -140,13 +145,13 @@ internal sealed class Ground
     /// <param name="height">Its height.</param>
     /// <param name="climb">How high a step it takes.</param>
     /// <param name="isCareful">Whether it stops at an edge above deep water instead of going over.</param>
-    /// <param name="fence">The number of the stretch it has to stay in, counted from one, or zero.</param>
+    /// <param name="fence">The number of the stretch or the court it has to stay in, counted from one, or zero.</param>
     /// <returns>Where it ends up.</returns>
     public Vector3 Move(Vector3 from, Vector3 to, float radius, float height, float climb, bool isCareful, int fence = 0)
     {
         if (Radius > 0)
         {
-            return Round(to, radius);
+            return fence > 0 && fence <= Courts.Count ? Courts[fence - 1].Keep(to, radius) : Round(to, radius);
         }
 
         Vector3 path = Heading.Flat(to - from);

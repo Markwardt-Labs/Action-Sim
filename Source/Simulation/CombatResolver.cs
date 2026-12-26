@@ -208,7 +208,7 @@ internal sealed class CombatResolver(World world)
         return StrikeOutcome.Landed;
     }
 
-    /// <summary>Brings a fallen player back, at a place away from everyone.</summary>
+    /// <summary>Brings a fallen player back, at a place away from everyone who is after them.</summary>
     /// <param name="player">The player.</param>
     public void Respawn(Player player)
     {
@@ -219,7 +219,7 @@ internal sealed class CombatResolver(World world)
             return;
         }
 
-        state.Position = world.FreePlace(4, Tuning.ArenaRadius - 4, 6);
+        state.Position = world.Director.Rise(player);
         state.Yaw = Heading.Of(-state.Position);
         state.Velocity = Vector3.Zero;
         state.Grounded = true;
@@ -249,12 +249,12 @@ internal sealed class CombatResolver(World world)
     }
 
     private int GuardEnd(PlayerState state)
-        => world.Content.Weapons[state.Weapon].GuardEnd + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
+        => world.Content.Weapons[state.Wielded].GuardEnd + (state.Wears(CharmId.TwineKnot) ? Tuning.KnotTicks : 0);
 
     // Small blows do not stop a blow that is being held back, nor the one it is let go as.
     private bool IsBraced(PlayerState state)
     {
-        WeaponDefinition weapon = world.Content.Weapons[state.Weapon];
+        WeaponDefinition weapon = world.Content.Weapons[state.Wielded];
         return state.Action == PlayerAction.Charge || (state.Action == PlayerAction.Move && state.Param != 0 && ((MoveId)state.Param == weapon.ChargeHalf || (MoveId)state.Param == weapon.ChargeFull));
     }
 
@@ -280,7 +280,7 @@ internal sealed class CombatResolver(World world)
 
         int time = world.Tick - state.ActionStart;
         int start = state.ActionStart;
-        float scale = world.Content.Forms[state.Form].PowerScale * (state.Wears(CharmId.BentNail) ? Tuning.NailPower : 1);
+        float scale = world.Content.Forms[state.Form].PowerScale * (state.Wears(CharmId.BentNail) ? Tuning.NailPower : 1) * (world.Story is null ? world.Content.Weapons[state.Wielded].BattleScale : 1);
 
         for (int index = 0; index < move.Hits.Count; index++)
         {
@@ -343,7 +343,7 @@ internal sealed class CombatResolver(World world)
     {
         foreach (Projectile projectile in world.Projectiles)
         {
-            if (projectile.State.Owner != player.Id && !projectile.IsSpent && projectile.Definition.IsReflectable && projectile.State.Position.DistanceTo(middle) <= radius)
+            if (world.Shots.Threatens(projectile, player) && projectile.State.Position.DistanceTo(middle) <= radius)
             {
                 world.Shots.Reflect(projectile, player);
             }
@@ -496,7 +496,8 @@ internal sealed class CombatResolver(World world)
 
         world.Emit(GameEventKind.Defeated, attacker?.Id ?? 0, enemy.Id, definition.Score, (int)definition.Kind, enemy.Center);
 
-        if (!isBoss)
+        // With the last boss everything it brought along falls as well.
+        if (!isBoss || (world.Story is null && world.Enemies.Any(other => other != enemy && other.Definition.Weight == EnemyWeight.Boss && other.State.Action != EnemyAction.Dying)))
         {
             return;
         }
@@ -553,7 +554,11 @@ internal sealed class CombatResolver(World world)
         enemy.Velocity = Heading.Flat(enemy.Velocity) * 0.4f;
     }
 
-    private void Drop(OrbKind kind, int count, Vector3 origin)
+    /// <summary>Lets orbs burst out of somebody who fell.</summary>
+    /// <param name="kind">What they give.</param>
+    /// <param name="count">How many.</param>
+    /// <param name="origin">Where they burst out of.</param>
+    public void Drop(OrbKind kind, int count, Vector3 origin)
     {
         for (int index = 0; index < count; index++)
         {
@@ -568,7 +573,7 @@ internal sealed class CombatResolver(World world)
         state.Param = 0;
         state.ActionStart = world.Tick;
         state.ActionEnd = world.Tick;
-        state.RespawnAt = world.Story is null ? world.Tick + Tuning.RespawnTicks : 0;
+        state.RespawnAt = 0;
         state.Falls++;
         state.Form = FormId.Base;
         state.FormEnd = 0;
@@ -583,14 +588,9 @@ internal sealed class CombatResolver(World world)
         if (rival is not null)
         {
             rival.State.Knockouts++;
-            rival.State.Score += Tuning.KnockoutScore;
         }
 
-        foreach (OrbKind kind in world.Story is null ? Enum.GetValues<OrbKind>() : [])
-        {
-            Drop(kind, Tuning.KnockoutOrbs, state.Center);
-        }
-
-        world.Emit(GameEventKind.Downed, source, player.Id, rival is null ? 0 : Tuning.KnockoutScore, position: state.Position);
+        int score = world.Story is null ? world.Director.Fell(player, rival) : 0;
+        world.Emit(GameEventKind.Downed, source, player.Id, score, position: state.Position);
     }
 }

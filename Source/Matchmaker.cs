@@ -9,8 +9,9 @@ internal interface IMatchmaker
     /// <param name="seed">The seed of the match, or null for a random one.</param>
     /// <param name="problem">What went wrong, when nothing was started.</param>
     /// <param name="journey">How far the story has come, or null to host a match.</param>
+    /// <param name="battle">The kind of battle a match is set up for at first.</param>
     /// <returns>The host, or null when it could not be started.</returns>
-    ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null);
+    ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds);
 
     /// <summary>Starts a host on this machine and gets a ticket to play in its match.</summary>
     /// <param name="name">The player's name.</param>
@@ -19,17 +20,20 @@ internal interface IMatchmaker
     /// <param name="seed">The seed of the match, or null for a random one.</param>
     /// <param name="problem">What went wrong, when there is no ticket.</param>
     /// <param name="journey">How far the story has come, or null to host a match.</param>
+    /// <param name="hero">What the player's hero brings to a match, or null for a new one. To the story it brings what the journey holds.</param>
+    /// <param name="battle">The kind of battle a match is set up for at first.</param>
     /// <returns>The ticket, or null when the host could not be started.</returns>
-    MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null);
+    MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null, HeroRecord? hero = null, BattleKind battle = BattleKind.Rounds);
 
     /// <summary>Gets a ticket to play in someone else's match.</summary>
     /// <param name="address">Where the host is: an address or a name, with or without a port.</param>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="problem">What went wrong, when there is no ticket.</param>
-    /// <param name="hero">What the player's hero brings to a story, or null for a new one.</param>
+    /// <param name="hero">What the player's hero brings, or null for a new one.</param>
+    /// <param name="isStory">Whether the story is expected there rather than a battle.</param>
     /// <returns>The ticket, or null when the address makes no sense.</returns>
-    MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null);
+    MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null, bool isStory = false);
 
     /// <summary>Opens the connection to the match a ticket is for.</summary>
     /// <param name="ticket">The ticket.</param>
@@ -52,12 +56,12 @@ internal interface IMatchmaker
 internal sealed class Matchmaker(IGameContent content) : IMatchmaker
 {
     /// <inheritdoc />
-    public ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null)
+    public ServerRunner? Serve(string title, int port, uint? seed, out string problem, JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds)
     {
         try
         {
             UdpTransport transport = new(port);
-            ServerOptions options = new() { Name = NetConfig.Clean(title, NetConfig.MaxTitle), Seed = seed ?? (uint)RandomNumberGenerator.GetInt32(1, int.MaxValue), Journey = journey };
+            ServerOptions options = new() { Name = NetConfig.Clean(title, NetConfig.MaxTitle), Seed = seed ?? (uint)RandomNumberGenerator.GetInt32(1, int.MaxValue), Journey = journey, Battle = battle };
             problem = "";
             return new ServerRunner(new GameServer(transport, content, options), transport);
         }
@@ -69,18 +73,18 @@ internal sealed class Matchmaker(IGameContent content) : IMatchmaker
     }
 
     /// <inheritdoc />
-    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null)
+    public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null, HeroRecord? hero = null, BattleKind battle = BattleKind.Rounds)
     {
         string clean = Clean(name);
-        return Serve($"{clean}'s {(journey is null ? "match" : "story")}", port, seed, out problem, journey) is { } runner ? new MatchTicket(new IPEndPoint(IPAddress.Loopback, runner.Port), clean, look, runner, journey?.Hero) : null;
+        return Serve($"{clean}'s {(journey is null ? "match" : "story")}", port, seed, out problem, journey, battle) is { } runner ? new MatchTicket(new IPEndPoint(IPAddress.Loopback, runner.Port), clean, look, runner, journey?.Hero ?? hero, journey is not null) : null;
     }
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null)
+    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null, bool isStory = false)
     {
         IPEndPoint? host = Resolve(address);
         problem = host is null ? $"'{address.Trim()}' is not an address a match can be found at." : "";
-        return host is null ? null : new MatchTicket(host, Clean(name), look, null, hero);
+        return host is null ? null : new MatchTicket(host, Clean(name), look, null, hero, isStory);
     }
 
     /// <inheritdoc />

@@ -50,6 +50,9 @@ internal sealed partial class Main : Node
     /// <summary>The title screen, or null while a match is played.</summary>
     public MenuScreen? Menu => screen as MenuScreen;
 
+    // The hero of the journey that was played or picked last fights the player's battles.
+    private HeroRecord Own => Journeys.Read(Journeys.Last).Hero;
+
     /// <summary>Shows the title screen.</summary>
     /// <param name="notice">Something to tell the player, or nothing.</param>
     public void ShowMenu(string notice)
@@ -57,8 +60,8 @@ internal sealed partial class Main : Node
         MenuScreen menu = Screens.Menu(notice);
         menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, Settings.Look, Settings.Port)).CallDeferred();
         menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, Settings.Look)).CallDeferred();
-        menu.Hosted += port => Callable.From(() => Host(Settings.Name, Settings.Look, port, null, null)).CallDeferred();
-        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Look, null)).CallDeferred();
+        menu.Hosted += (port, battle) => Callable.From(() => Host(Settings.Name, Settings.Look, port, null, null, Own, battle)).CallDeferred();
+        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Look, null, Own)).CallDeferred();
         menu.Quit += Leave;
         Show(menu);
     }
@@ -99,7 +102,7 @@ internal sealed partial class Main : Node
     /// <param name="look">What the player's hero looks like.</param>
     public void Accompany(string address, int slot, string name, Appearance look)
     {
-        if (Matchmaker.Join(address, name, look, out string problem, Journeys.Read(slot).Hero) is { } ticket)
+        if (Matchmaker.Join(address, name, look, out string problem, Journeys.Read(slot).Hero, true) is { } ticket)
         {
             Play(ticket, null, new JourneyKeeper(Journeys, slot, false));
         }
@@ -115,9 +118,11 @@ internal sealed partial class Main : Node
     /// <param name="port">The port to listen on.</param>
     /// <param name="seed">The seed of the match, or null for a random one.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    public void Host(string name, Appearance look, int port, uint? seed, IInputSource? pilot)
+    /// <param name="hero">What the player's hero brings, or null for a new one.</param>
+    /// <param name="battle">The kind of battle the match is set up for at first.</param>
+    public void Host(string name, Appearance look, int port, uint? seed, IInputSource? pilot, HeroRecord? hero = null, BattleKind battle = BattleKind.Rounds)
     {
-        if (Matchmaker.Host(name, look, port, seed, out string problem) is { } ticket)
+        if (Matchmaker.Host(name, look, port, seed, out string problem, null, hero, battle) is { } ticket)
         {
             Play(ticket, pilot);
         }
@@ -132,9 +137,10 @@ internal sealed partial class Main : Node
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    public void Join(string address, string name, Appearance look, IInputSource? pilot)
+    /// <param name="hero">What the player's hero brings, or null for a new one.</param>
+    public void Join(string address, string name, Appearance look, IInputSource? pilot, HeroRecord? hero = null)
     {
-        if (Matchmaker.Join(address, name, look, out string problem) is { } ticket)
+        if (Matchmaker.Join(address, name, look, out string problem, hero) is { } ticket)
         {
             Play(ticket, pilot);
         }
@@ -177,7 +183,7 @@ internal sealed partial class Main : Node
 
         if (options.IsServer)
         {
-            server = Matchmaker.Serve(options.Name ?? "Action Sim", options.Port ?? NetConfig.DefaultPort, (uint?)options.Seed, out string problem);
+            server = Matchmaker.Serve(options.Name ?? "Action Sim", options.Port ?? NetConfig.DefaultPort, (uint?)options.Seed, out string problem, null, options.Battle ?? BattleKind.Rounds);
             GD.Print(server is null ? problem : $"Hosting on UDP port {server.Port}. Close the window or press Ctrl+C to stop.");
 
             if (server is null)
@@ -210,11 +216,11 @@ internal sealed partial class Main : Node
         }
         else if (options.IsHost)
         {
-            Host(options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port, (uint?)options.Seed, null);
+            Host(options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port, (uint?)options.Seed, null, Own, options.Battle ?? BattleKind.Rounds);
         }
         else if (options.Join is { Length: > 0 } address)
         {
-            Join(address, options.Name ?? Settings.Name, options.Look ?? Settings.Look, null);
+            Join(address, options.Name ?? Settings.Name, options.Look ?? Settings.Look, null, Own);
         }
         else
         {

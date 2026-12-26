@@ -1,6 +1,6 @@
 # Assets
 
-The only files the game loads besides its own scene and shaders. Everything else that is seen and heard is made in code: heroes, monsters and weapons are sculpted and painted, the plaza is turned from outlines, and sounds and music are synthesized waves.
+The only files the game loads besides its own scene and shaders. Everything else that is seen and heard is made in code: heroes, monsters and weapons are sculpted and painted, the arenas are turned from outlines, and sounds and music are synthesized waves.
 
 ## What is where
 

@@ -202,7 +202,7 @@ internal sealed class ModelKit : IModelKit
         {
             material = new ShaderMaterial { Shader = Shader(shader) };
 
-            if (shader is "Aura" or "Beam" or "Ghost" or "Pane" or "Pool")
+            if (shader is "Aura" or "Beam" or "Fence" or "Ghost" or "Pane" or "Pool")
             {
                 material.SetShaderParameter("noise", Noise);
             }

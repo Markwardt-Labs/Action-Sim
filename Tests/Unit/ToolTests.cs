@@ -113,7 +113,7 @@ internal sealed class ToolTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>Whoever does not hold the blade eats what they use: the left hand brings the bread to the mouth and takes it away again.</summary>
+    /// <summary>Whatever is in the right hand, bread is eaten: the left hand brings the bread to the mouth and takes it away again.</summary>
     [Test]
     public void BreadIsEaten()
     {
@@ -127,7 +127,7 @@ internal sealed class ToolTests(Node testScene) : TestClass(testScene)
 
             for (int time = 0; time <= Tuning.ItemTicks; time++)
             {
-                view.Show(new PlayerState { Weapon = weapon, Action = PlayerAction.Item, ActionStart = 200 }, Vector3.Zero, 0, 200 + time, wardrobe.Starter, "", frame);
+                view.Show(new PlayerState { Weapon = weapon, Action = PlayerAction.Item, Param = (int)CommandCode.Bread, ActionStart = 200 }, Vector3.Zero, 0, 200 + time, wardrobe.Starter, "", frame);
                 last = Bone(view, BodyBone.LeftHand).GlobalPosition.DistanceTo(Bone(view, BodyBone.Head).GlobalPosition);
                 nearest = MathF.Min(nearest, last);
             }

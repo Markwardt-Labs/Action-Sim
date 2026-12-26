@@ -57,22 +57,33 @@ internal sealed partial class GameScreen : Node
 
         CanvasLayer layer = new();
         AddChild(layer);
-        hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, menu, World, Camera, Controls, Client), sounds, ticket.Hero is not null) { Theme = ui.Theme };
+        hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, menu, World, Camera, Controls, Client), sounds, ticket.IsStory) { Theme = ui.Theme };
         layer.AddChild(hud);
         pack = new PackScreen(ui, content);
         layer.AddChild(pack);
         pack.Asked += Client.Ask;
-        pack.Closed += () => Unpack();
+        pack.Closed += Unpack;
+        lobby = new LobbyScreen(ui, content);
+        layer.AddChild(lobby);
+        lobby.Asked += Client.Ask;
+        lobby.Moved += () => sounds.Play(SoundKind.MenuMove, -8);
+        lobby.Started += Client.Start;
+        lobby.Closed += Unpack;
         pause = new PauseMenu(ui, keys);
         layer.AddChild(pause);
         pause.Resumed += () => Pause(false);
+        pause.Stopped += () =>
+        {
+            Client.Ask(RequestKind.Stop, 0);
+            Pause(false);
+        };
         pause.Left += () => Leave("");
         director = new EventDirector(content, World, effects, sounds, Camera, hud, Client);
         World.Displaced += Displace;
 
-        if (ticket.Hero is null)
+        if (!ticket.IsStory)
         {
-            backdrop.ShowPlaza();
+            backdrop.ShowArena(content.Arenas.All[0]);
         }
     }
 
@@ -86,6 +97,7 @@ internal sealed partial class GameScreen : Node
     private readonly FrameClock clock = new();
     private readonly Backdrop backdrop;
     private readonly PackScreen pack;
+    private readonly LobbyScreen lobby;
     private readonly double longestWait = 25;
     private readonly Hud hud;
     private readonly PauseMenu pause;
@@ -93,6 +105,7 @@ internal sealed partial class GameScreen : Node
     private bool isOver;
     private double waited;
     private bool isBehind;
+    private (MatchPhase Phase, int Stage, int Number, BoutPhase Fight) mark;
     private bool isSeen = true;
     private (Vector3 Head, float? Facing)? partner;
     private SceneId place = SceneId.Plaza;
@@ -114,6 +127,11 @@ internal sealed partial class GameScreen : Node
 
     /// <summary>The player's controls.</summary>
     public PlayerControls Controls { get; }
+
+    private bool IsLeader => World.Match.Leader == World.SelfId;
+
+    // Whether the host is likely to let tools and charms be changed: once things have become serious, and while nothing is after anyone.
+    private bool CanChange => World.Story is { } story && story.Signs.HasFlag(Signs.Gauges) && !World.Targets.Any(target => target.IsFoe && !target.IsPlayer);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -157,17 +175,9 @@ internal sealed partial class GameScreen : Node
         if (World.Self is { } self)
         {
             hud.IsStory = Controls.IsStory = World.Story is not null;
-            int aimed = pilot is null ? Controls.Target : self.Target;
             Camera.Ground = backdrop.Ground;
             Camera.Room = backdrop.Room;
-
-            if (isBehind)
-            {
-                isBehind = false;
-                Camera.Place(World.SelfPosition, self.Yaw);
-            }
-
-            Camera.Follow(World.SelfPosition, self.Yaw, aimed != 0 ? World.CenterOf(aimed) : null, step);
+            Aim(self, step);
 
             if (World.Story is { } story)
             {
@@ -175,7 +185,7 @@ internal sealed partial class GameScreen : Node
                 return;
             }
 
-            backdrop.ShowPlaza();
+            Stage(self);
         }
 
         sounds.Ambience(AmbienceKind.None);
@@ -189,7 +199,7 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event.IsActionPressed(keys.Pause) && pack.Visible)
+        if (@event.IsActionPressed(keys.Pause) && (pack.Visible || lobby.Visible))
         {
             Unpack();
         }
@@ -197,13 +207,17 @@ internal sealed partial class GameScreen : Node
         {
             Pause(!pause.Visible);
         }
-        else if (@event.IsActionPressed(keys.Pack) && pilot is null && !pause.Visible)
+        else if (@event.IsActionPressed(keys.Pack) && !pause.Visible)
         {
-            if (pack.Visible)
+            if (pack.Visible || lobby.Visible)
             {
                 Unpack();
             }
-            else if (World is { Story.Shot: ShotId.None, Self: { Action: not PlayerAction.Talk } self })
+            else if (World is { Story: null, Self: { } hero })
+            {
+                Consult(hero);
+            }
+            else if (pilot is null && World is { Story.Shot: ShotId.None, Self: { Action: not PlayerAction.Talk } self })
             {
                 pack.Open(self, CanChange);
                 Controls.IsEnabled = false;
@@ -228,8 +242,66 @@ internal sealed partial class GameScreen : Node
         ticket.Runner?.Dispose();
     }
 
-    // Whether the host is likely to let tools and charms be changed: once things have become serious, and while nothing is after anyone.
-    private bool CanChange => World.Story is { } story && story.Signs.HasFlag(Signs.Gauges) && !World.Targets.Any(target => target.IsFoe && !target.IsPlayer);
+    // Points the camera at what the player's hero does, or at the fighter who is watched.
+    private void Aim(PlayerState self, float step)
+    {
+        if (self.IsWatching)
+        {
+            World.Watched = Controls.Target;
+            ScoreLine? watched = World.Scores.FirstOrDefault(line => line.Id == World.Watched);
+            int rival = watched?.State.Target ?? 0;
+            Camera.Follow(World.Focus, watched?.State.Yaw ?? 0, rival != 0 ? World.CenterOf(rival) : null, step);
+            return;
+        }
+
+        World.Watched = 0;
+        BoutState? bout = World.Bout;
+        (MatchPhase Phase, int Stage, int Number, BoutPhase Fight) now = (World.Match.Phase, bout?.Stage ?? 0, bout?.Number ?? 0, bout?.Phase ?? BoutPhase.Waiting);
+
+        // A battle, and every fight of a bout, begins with the camera behind the hero.
+        isBehind |= now != mark && World.Story is null && (bout is null ? now.Phase == MatchPhase.Intro && World.Match.Kind != BattleKind.Rounds : bout.Phase == BoutPhase.Ready);
+        mark = now;
+
+        if (isBehind)
+        {
+            isBehind = false;
+            Camera.Place(World.SelfPosition, self.Yaw);
+        }
+
+        int aimed = pilot is null ? Controls.Target : self.Target;
+        Camera.Follow(World.SelfPosition, self.Yaw, aimed != 0 ? World.CenterOf(aimed) : null, step);
+    }
+
+    // Shows the arena the battle is fought in, and the page of the lobby for as long as there is a lobby.
+    private void Stage(PlayerState self)
+    {
+        backdrop.ShowArena(content.Arenas.Find(self.Scene) ?? content.Arenas.All[0]).Follow(World.Match.Phase, World.Bouts);
+
+        if (lobby.Visible)
+        {
+            lobby.Follow(World.Match, self, World.Scores, IsLeader);
+
+            if (World.Match.Phase != MatchPhase.Lobby)
+            {
+                Unpack();
+            }
+        }
+    }
+
+    // In the lobby the player opens the page of the battle, and later on the board with everybody's scores.
+    private void Consult(PlayerState self)
+    {
+        if (World.Match.Phase == MatchPhase.Lobby)
+        {
+            lobby.Open(World.Match, self, World.Scores, IsLeader);
+            Controls.IsEnabled = false;
+            Look(false);
+        }
+        else
+        {
+            hud.Board.IsShown = !hud.Board.IsShown;
+        }
+    }
 
     // Brings the picture, the camera and the music up to where the story is.
     private void Tell(StoryState story, PlayerState self, float step)
@@ -324,12 +396,12 @@ internal sealed partial class GameScreen : Node
     // When the ground folds, or somebody is fished out of the water, the picture does not whirl round but clears again behind the hero.
     private void Displace()
     {
+        isBehind = true;
+
         if (World.Story is null)
         {
             return;
         }
-
-        isBehind = true;
 
         if (hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
         {
@@ -340,6 +412,7 @@ internal sealed partial class GameScreen : Node
     private void Unpack()
     {
         pack.Visible = false;
+        lobby.Visible = false;
         Controls.IsEnabled = pilot is null && !pause.Visible;
         Look(pilot is null && !pause.Visible);
     }
@@ -348,7 +421,7 @@ internal sealed partial class GameScreen : Node
     {
         if (isPaused)
         {
-            pause.Open(World.Story is not null);
+            pause.Open(World.Story is not null, World.Story is null && IsLeader && World.Match.Phase is not (MatchPhase.Lobby or MatchPhase.Results));
         }
         else
         {

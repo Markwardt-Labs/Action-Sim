@@ -15,6 +15,9 @@ internal sealed record WeaponDefinition
     /// <summary>What it is like to fight with, in a sentence.</summary>
     public string Text { get; init; } = "";
 
+    /// <summary>The factor on the damage of its blows in battle mode, which makes every weapon worth as much there.</summary>
+    public float BattleScale { get; init; } = 1;
+
     /// <summary>The moves the attack button gives, or null when they come from the form taken.</summary>
     public FormDefinition? Style { get; init; }
 

@@ -59,6 +59,18 @@ internal enum Kit
 /// <summary>Tells what a kit holds.</summary>
 internal static class KitExtensions
 {
+    /// <summary>Gets the keepsake whose memory teaches a skill.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <returns>The keepsake, or nothing for no skill.</returns>
+    public static Kit KeepsakeOf(SkillId skill)
+        => skill switch
+        {
+            SkillId.Roll => Kit.Top,
+            SkillId.Riposte => Kit.OarBlade,
+            SkillId.SpringUp => Kit.Doll,
+            _ => Kit.None
+        };
+
     extension(Kit kit)
     {
         /// <summary>Tells whether a tool is in it. The blade is not of the story, and bare hands always are.</summary>
@@ -79,6 +91,12 @@ internal static class KitExtensions
         /// <returns>Whether it is.</returns>
         public bool Holds(CharmId charm)
             => charm is > CharmId.None and <= CharmId.GlassChip && kit.HasFlag((Kit)((int)Kit.BakersButton << ((int)charm - 1)));
+
+        /// <summary>Tells whether the memory a skill is learned from is in it.</summary>
+        /// <param name="skill">The skill.</param>
+        /// <returns>Whether it is.</returns>
+        public bool Teaches(SkillId skill)
+            => KeepsakeOf(skill) is Kit keepsake && keepsake != Kit.None && kit.HasFlag(keepsake);
 
         /// <summary>Tells whether clothes are in it. What the player chose always is.</summary>
         /// <param name="dress">The clothes.</param>
