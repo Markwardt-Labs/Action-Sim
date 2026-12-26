@@ -24,6 +24,7 @@ Download the `.zip` for your platform from the latest [Release](https://github.c
 | File | Covers |
 | --- | --- |
 | [Docs/Usage.md](Docs/Usage.md) | Player guide: hosting, joining, controls, how fighting and matches work, launch options, dedicated server |
+| [Docs/Game/](Docs/Game) | Game design, including what is planned and not built yet |
 | [Docs/Architecture.md](Docs/Architecture.md) | Design decisions and their reasons |
 | [Docs/Project.md](Docs/Project.md) | Repository tooling: scripts, running from source, scripted scenarios, publishing, CI |
 | [Docs/Components/](Docs/Components) | One file per complex internal component: networking, combat, matches, presentation, characters, animation, interface, audio |
