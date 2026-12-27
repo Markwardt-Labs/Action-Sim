@@ -22,6 +22,20 @@ uniform vec3 air_low : source_color = vec3(0.92, 0.9, 0.84);
 uniform float lamps = 0.0;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.72, 0.36);
 uniform float wind = 1.0;
+// How brightly the sun shines, and whether the player wants to see clouds pass before it.
+uniform float sunshine = 0.0;
+global uniform float weather_life;
+
+// How much of the shadow of a passing cloud lies here.
+float clouded(vec3 world) {
+	if (weather_life * sunshine < 0.01) {
+		return 0.0;
+	}
+
+	vec2 at = world.xz * 0.0065 + vec2(TIME * 0.0062, TIME * 0.0027) * max(wind, 0.3);
+	float puff = texture(noise, at).r * 0.75 + texture(noise, at * 2.9).r * 0.25;
+	return smoothstep(0.55, 0.68, puff) * sunshine * weather_life;
+}
 
 vec3 linear(vec3 color) {
 	return pow(max(color, vec3(0.0)), vec3(2.2));

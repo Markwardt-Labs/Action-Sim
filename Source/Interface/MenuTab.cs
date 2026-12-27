@@ -18,9 +18,6 @@ internal enum MenuTab
     /// <summary>Join a match.</summary>
     Join,
 
-    /// <summary>What the keys and buttons do.</summary>
-    Controls,
-
-    /// <summary>Loudness, camera and window.</summary>
+    /// <summary>How the game plays, looks, sounds and is steered.</summary>
     Settings
 }

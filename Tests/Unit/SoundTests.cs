@@ -176,6 +176,37 @@ internal sealed class SoundTests(Node testScene) : TestClass(testScene)
         stage.QueueFree();
     }
 
+    /// <summary>Menus, voices and everything else each have a bus of their own, whose loudness the player sets.</summary>
+    /// <returns>A task that ends once the engine has let go of the sounds.</returns>
+    [Test]
+    public async Task EveryKindIsHeardOnItsOwnBus()
+    {
+        SceneDriver driver = new(TestScene);
+        FakeSettings settings = new() { Interface = 0.25f, Ambience = 0.5f, Voices = 0 };
+        SoundStage stage = new(bank, tunes, settings);
+        TestScene.AddChild(stage);
+
+        foreach ((SoundKind kind, string bus) in new[] { (SoundKind.MenuMove, "Interface"), (SoundKind.VoiceLow, "Voices"), (SoundKind.Hit, "Effects") })
+        {
+            stage.Play(kind);
+            stage.GetChildren().OfType<AudioStreamPlayer>().ShouldContain(player => player.Stream == bank.Get(kind) && player.Bus == bus, kind.ToString());
+        }
+
+        AudioServer.GetBusVolumeDb(AudioServer.GetBusIndex("Interface")).ShouldBe(Mathf.LinearToDb(0.25f), 0.01f);
+        AudioServer.GetBusVolumeDb(AudioServer.GetBusIndex("Ambience")).ShouldBe(Mathf.LinearToDb(0.5f), 0.01f);
+        AudioServer.GetBusVolumeDb(AudioServer.GetBusIndex("Voices")).ShouldBeLessThan(-60);
+
+        settings.IsQuietInBackground = true;
+        stage.Notification((int)Node.NotificationApplicationFocusOut);
+        AudioServer.IsBusMute(0).ShouldBeTrue();
+        stage.Notification((int)Node.NotificationApplicationFocusIn);
+        AudioServer.IsBusMute(0).ShouldBeFalse();
+
+        stage.Hush();
+        await driver.Wait(0.2);
+        stage.QueueFree();
+    }
+
     /// <summary>A stage that was hushed has let go of every sound and starts no new one, so that the engine holds none when the game ends a moment later, and it plays again once it is put back into the tree.</summary>
     /// <returns>A task that ends once the engine has let go of the sounds as well.</returns>
     [Test]

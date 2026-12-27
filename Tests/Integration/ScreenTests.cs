@@ -77,7 +77,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = [.. driver.Below(menu).OfType<Button>()];
-        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Controls", "Settings", "Quit"]);
+        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Settings", "Quit"]);
         driver.Below(menu).OfType<PlayerView>().Count().ShouldBe(1);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
@@ -89,20 +89,24 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
             await driver.Frames(3);
         }
 
-        HSlider[] sliders = [.. driver.Below(menu).OfType<HSlider>()];
-        sliders.Length.ShouldBe(4);
-        sliders[0].Value = 0.25;
+        SettingsPanel options = driver.Below(menu).OfType<SettingsPanel>().Single();
+        options.Tab.ShouldBe(SettingsTab.Gameplay);
+        driver.Press(options, "Sound");
+        HSlider master = Named<HSlider>(options, "Master");
+        master.Value = 0.25;
         Settings.Master.ShouldBe(0.25f, 0.001f);
         AudioServer.GetBusVolumeDb(0).ShouldBe(Mathf.LinearToDb(0.25f), 0.01f);
-        sliders[3].Value = 2;
-        Settings.Sensitivity.ShouldBe(2f, 0.001f);
         int saves = Settings.Saves;
-        sliders[0].EmitSignal(Slider.SignalName.DragEnded, true);
+        master.EmitSignal(Slider.SignalName.DragEnded, true);
         Settings.Saves.ShouldBe(saves + 1);
-        CheckButton invert = driver.Below(menu).OfType<CheckButton>().First();
+        driver.Press(options, "Controls");
+        Named<HSlider>(options, "Sensitivity").Value = 2;
+        Settings.Sensitivity.ShouldBe(2f, 0.001f);
+        saves = Settings.Saves;
+        CheckButton invert = Named<CheckButton>(options, "InvertsLook");
         invert.ButtonPressed = true;
         Settings.InvertsLook.ShouldBeTrue();
-        Settings.Saves.ShouldBe(saves + 2);
+        Settings.Saves.ShouldBe(saves + 1);
         invert.ButtonPressed = false;
         Settings.Sensitivity = 1;
 
@@ -152,8 +156,6 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         joined = "";
         address.EmitSignal(LineEdit.SignalName.TextSubmitted, address.Text);
         joined.ShouldBe("10.1.2.3:4567");
-        driver.Press(menu, "Controls");
-        driver.Below(menu).OfType<ControlsList>().Count().ShouldBe(1);
         quit.ShouldBeFalse();
         driver.Press(menu, "Quit");
         quit.ShouldBeTrue();
@@ -277,8 +279,9 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         pause.Visible.ShouldBeFalse();
         await driver.Tap(Key.Escape);
         pause.Visible.ShouldBeTrue();
-        driver.Press(pause, "Controls");
+        driver.Press(pause, "Settings");
         await driver.Frames(3);
+        driver.Press(pause, "Back to the menu");
         driver.Press(pause, "Back to the match");
         pause.Visible.ShouldBeFalse();
 
@@ -305,7 +308,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Screens own = backstage.Screens(matchmaker);
         SceneTree tree = TestScene.GetTree();
         bool accepts = tree.AutoAcceptQuit;
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = backstage.Journeys, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = backstage.Journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit.ShouldBeFalse();
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
@@ -387,7 +390,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         bool accepts = tree.AutoAcceptQuit;
         Settings.Port = 0;
         Settings.Look = backstage.Wardrobe.Starter;
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
         main.Tell(0, "Ada", backstage.Wardrobe.Starter, 0);
@@ -441,11 +444,11 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         bool accepts = tree.AutoAcceptQuit;
         Settings.Port = 0;
         Settings.IsDevMode = false;
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
         main.Menu.ShouldNotBeNull().Open(MenuTab.Settings);
-        driver.Below(main).OfType<CheckButton>().Last().ButtonPressed = true;
+        Named<CheckButton>(main, "IsDevMode").ButtonPressed = true;
         Settings.IsDevMode.ShouldBeTrue();
         Settings.IsDevMode = false;
         main.Tell(0, "Ada", backstage.Wardrobe.Starter, 0);
@@ -509,7 +512,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         bool accepts = tree.AutoAcceptQuit;
         Settings.Port = 0;
         Settings.Look = wardrobe.Pick(wardrobe.Starter, LookPart.Outfit, 1);
-        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
         await driver.Frames(3);
         MenuScreen title = main.Menu.ShouldNotBeNull();
@@ -594,6 +597,10 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     // The scoreboard is only filled by the first picture of the match, and the names come with the roster, either of which may arrive a moment after the connection stands.
     private bool Lists(GameScreen screen, string name)
         => screen.World.Scores.Any(line => line.Name == name);
+
+    private T Named<T>(Node screen, string name)
+        where T : Control
+        => driver.Below(screen).OfType<T>().Single(control => control.Name == name);
 
     private T Show<T>(T screen)
         where T : Node

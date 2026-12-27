@@ -23,7 +23,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
     private CharacterForge Forge => forge ??= new CharacterForge(clips, wardrobe);
 
-    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(Forge, kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
+    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), foes, new HeroLook(Forge, kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()), new Graphics(new FakeSettings()));
 
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 
@@ -172,7 +172,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
     {
         ModelKit own = new();
         HeroLook hero = new(Forge, own);
-        WorldViews all = new(content, own, clips, new MoveArtBook(), foes, hero, wardrobe, new FolkBook(wardrobe), new PropMaker(own, new UiKit()), new SetPieceMaker(own, new UiKit()));
+        WorldViews all = new(content, own, clips, new MoveArtBook(), foes, hero, wardrobe, new FolkBook(wardrobe), new PropMaker(own, new UiKit()), new SetPieceMaker(own, new UiKit()), new Graphics(new FakeSettings()));
         all.Prepare();
         hero.Prepare(look);
         PaintedModel[] models = [.. new[] { "Mote", "Wisp", "Bulwark", "Darter", "Brood", "Longjaw", "Toller", "Magpie", "Sack", "Dummy", "Lancer", "Lance", "Regent", "Crown", "Greatsword", "Sword" }.Select(name => own.Painted(name, _ => throw new InvalidOperationException($"Nobody asked for {name} ahead of time.")))];
@@ -1296,7 +1296,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
             Survey(definition);
         }
 
-        Atmosphere sky = new(kit);
+        Atmosphere sky = new(kit, new Graphics(new FakeSettings()));
         Stage.AddChild(sky);
         Godot.Environment air = Below(sky).OfType<WorldEnvironment>().Single().Environment;
         air.Sky.SkyMaterial.ShouldBeOfType<ShaderMaterial>().Shader.ShouldBeSameAs(kit.Shader("Sky"));

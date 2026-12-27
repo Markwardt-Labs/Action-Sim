@@ -32,7 +32,7 @@ Coverage counts everything but the generated code and the types that no test may
 
 `AutoPilot` plays the game by itself and writes pictures, which shows on a virtual display what a change looks like: `xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --auto=<scenario> --out=<folder>`. Without `--out` the pictures go to `user://shots`.
 
-- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty.
+- `menu` - the title screen and every page behind it, the pages of the settings included, with a second match hosted beside it so that the list of matches is not empty.
 - `pages` - the pages of the hero, early in the story and at its end.
 - `icons` - every icon in two sizes on one picture.
 - `dev` - the dev mode switch, the menu of a story with it, and the part that a skip leads to.
@@ -54,7 +54,7 @@ Coverage counts everything but the generated code and the types that no test may
 - `map` - the ground of every place from above, as the simulation knows it.
 - `join` - joins the match at `--join=<address>` with a bot and pictures what it sees, which checks a host in another process, such as a dedicated server.
 
-`--port`, `--seed`, `--name` and `--look` apply to the scenarios as they do to a match. The frame rate on a virtual display is limited by copying the picture, not by the game.
+`--port`, `--seed`, `--name` and `--look` apply to the scenarios as they do to a match. They draw at `--quality`, High unless given, whatever the settings say. The frame rate on a virtual display is limited by copying the picture, not by the game.
 
 ## Publishing
 

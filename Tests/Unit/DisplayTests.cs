@@ -808,11 +808,19 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         await Driver.Frames(3);
         screen.Camera.Yaw.ShouldBe(yaw);
 
-        ControlsList help = Driver.Below(pause).OfType<ControlsList>().Single();
-        help.Visible.ShouldBeFalse();
-        Driver.Press(pause, "Controls");
-        help.Visible.ShouldBeTrue();
-        await Driver.Frames(3);
+        SettingsPanel options = Driver.Below(pause).OfType<SettingsPanel>().Single();
+        options.IsVisibleInTree().ShouldBeFalse();
+        Driver.Press(pause, "Settings");
+        options.IsVisibleInTree().ShouldBeTrue();
+        options.Tab.ShouldBe(SettingsTab.Gameplay);
+        await Driver.Tap(Key.E);
+        options.Tab.ShouldBe(SettingsTab.Video);
+        await Driver.Tap(Key.Q);
+        await Driver.Tap(Key.Q);
+        options.Tab.ShouldBe(SettingsTab.Controls);
+        await Driver.Tap(Key.Escape);
+        options.IsVisibleInTree().ShouldBeFalse("escape goes back to the menu first");
+        pause.Visible.ShouldBeTrue();
         await Driver.Tap(Key.Escape);
         pause.Visible.ShouldBeFalse();
         screen.Controls.IsEnabled.ShouldBeTrue();

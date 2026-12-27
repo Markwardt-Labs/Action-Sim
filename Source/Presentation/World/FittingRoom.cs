@@ -10,7 +10,7 @@ internal sealed partial class FittingRoom : Node3D
     public FittingRoom(IModelKit kit, IWorldViews views, ArenaDefinition arena)
     {
         this.views = views;
-        Atmosphere air = new(kit);
+        Atmosphere air = views.Dusk();
         AddChild(air);
         AddChild(new ArenaView(kit, arena));
 

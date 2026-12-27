@@ -103,6 +103,7 @@ internal sealed class PlacePaints
             paint.SetShaderParameter("air_low", light.Low);
             paint.SetShaderParameter("lamps", light.Lamps);
             paint.SetShaderParameter("wind", light.Wind);
+            paint.SetShaderParameter("sunshine", light.Sun * Math.Clamp(light.Energy, 0, 1) * (1 - light.Void));
         }
 
         Color day = (light.Light * MathF.Min(light.Energy, 1.05f)) with { A = 1 };

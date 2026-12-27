@@ -6,7 +6,10 @@ internal sealed partial class PauseMenu : Control
     /// <summary>Builds the menu.</summary>
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="keys">The input actions.</param>
-    public PauseMenu(IUiKit ui, IInputBindings keys)
+    /// <param name="settings">What the player has set.</param>
+    /// <param name="sounds">Plays the sounds.</param>
+    /// <param name="graphics">Draws the picture.</param>
+    public PauseMenu(IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IGraphics graphics)
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ui.Theme;
@@ -19,9 +22,11 @@ internal sealed partial class PauseMenu : Control
         AddChild(middle);
         PanelContainer panel = new();
         middle.AddChild(panel);
-        VBoxContainer column = new();
+        VBoxContainer both = new();
+        panel.AddChild(both);
+        column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(column);
+        both.AddChild(column);
         Label title = new() { Text = "MENU", HorizontalAlignment = HorizontalAlignment.Center };
         title.AddThemeFontOverride("font", ui.Title);
         title.AddThemeFontSizeOverride("font_size", 44);
@@ -33,9 +38,14 @@ internal sealed partial class PauseMenu : Control
         column.AddChild(note);
         resume = Button("Back to the match", () => Resumed?.Invoke());
         column.AddChild(resume);
-        help = new ControlsList(ui, keys) { Visible = false };
-        column.AddChild(Button("Controls", () => help.Visible = !help.Visible));
-        column.AddChild(help);
+        opener = Button("Settings", () => Set(true));
+        column.AddChild(opener);
+        options = new VBoxContainer { Visible = false };
+        options.AddThemeConstantOverride("separation", 12);
+        both.AddChild(options);
+        panels = new SettingsPanel(ui, keys, settings, sounds, graphics);
+        options.AddChild(panels);
+        options.AddChild(Button("Back to the menu", () => Set(false)));
         dev = new VBoxContainer { Visible = false };
         dev.AddThemeConstantOverride("separation", 10);
         column.AddChild(dev);
@@ -61,7 +71,10 @@ internal sealed partial class PauseMenu : Control
     }
 
     private readonly Button resume;
-    private readonly ControlsList help;
+    private readonly Button opener;
+    private readonly VBoxContainer column;
+    private readonly VBoxContainer options;
+    private readonly SettingsPanel panels;
     private readonly Label note;
     private readonly Button leave;
     private readonly Button stop;
@@ -99,8 +112,37 @@ internal sealed partial class PauseMenu : Control
         resume.Text = isStory ? "Back to the story" : "Back to the match";
         leave.Text = isStory ? "Leave the story" : "Leave the match";
         Visible = true;
-        help.Visible = false;
+        column.Visible = true;
+        options.Visible = false;
         resume.GrabFocus();
+    }
+
+    /// <summary>Goes back from the settings to the menu.</summary>
+    /// <returns>Whether the settings were open.</returns>
+    public bool Back()
+    {
+        if (!options.Visible)
+        {
+            return false;
+        }
+
+        Set(false);
+        return true;
+    }
+
+    private void Set(bool isOpen)
+    {
+        column.Visible = !isOpen;
+        options.Visible = isOpen;
+
+        if (isOpen)
+        {
+            panels.Open(SettingsTab.Gameplay);
+        }
+        else
+        {
+            opener.GrabFocus();
+        }
     }
 
     private Button Button(string text, Action pressed)

@@ -5,7 +5,7 @@ namespace Markwardt.ActionSim;
 internal sealed partial class StatsPanel(HudContext hud) : HudPanel(hud)
 {
     /// <summary>Whether the measurements are shown.</summary>
-    public bool IsShown { get; set; }
+    public bool IsShown => Hud.Settings.IsStatsShown;
 
     /// <inheritdoc />
     public override void _Draw()

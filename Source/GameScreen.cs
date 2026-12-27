@@ -17,7 +17,8 @@ internal sealed partial class GameScreen : Node
     /// <param name="folk">The people of the story.</param>
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Connects to the host.</param>
-    public GameScreen(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, IFolkBook folk, SoundStage sounds, IMatchmaker matchmaker)
+    /// <param name="graphics">Draws the picture.</param>
+    public GameScreen(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper, IGameContent content, IModelKit kit, IWorldViews views, IInputBindings keys, ISettingsStore settings, IUiKit ui, IWardrobe wardrobe, IFolkBook folk, SoundStage sounds, IMatchmaker matchmaker, IGraphics graphics)
     {
         this.ticket = ticket;
         this.pilot = pilot;
@@ -60,7 +61,7 @@ internal sealed partial class GameScreen : Node
 
         CanvasLayer layer = new();
         AddChild(layer);
-        hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, menu, World, Camera, Controls, Client), sounds, ticket.IsStory) { Theme = ui.Theme };
+        hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, settings, menu, World, Camera, Controls, Client), sounds, ticket.IsStory) { Theme = ui.Theme };
         layer.AddChild(hud);
         pack = new HeroMenu(ui, keys, content, kit, views, wardrobe);
         layer.AddChild(pack);
@@ -83,7 +84,7 @@ internal sealed partial class GameScreen : Node
         fitting.Turned += by => room?.Turn(by);
         fitting.Moved += () => sounds.Play(SoundKind.MenuMove, -10);
         fitting.Confirmed += () => sounds.Play(SoundKind.MenuConfirm, -6);
-        pause = new PauseMenu(ui, keys);
+        pause = new PauseMenu(ui, keys, settings, sounds, graphics);
         layer.AddChild(pause);
         pause.Resumed += () => Pause(false);
         pause.Stopped += () =>
@@ -233,7 +234,7 @@ internal sealed partial class GameScreen : Node
         {
             Unpack();
         }
-        else if (@event.IsActionPressed(keys.Pause))
+        else if (@event.IsActionPressed(keys.Pause) && !(pause.Visible && pause.Back()))
         {
             Pause(!pause.Visible);
         }
@@ -257,7 +258,7 @@ internal sealed partial class GameScreen : Node
         }
         else if (@event.IsActionPressed(keys.Stats))
         {
-            hud.Stats.IsShown = !hud.Stats.IsShown;
+            settings.IsStatsShown = !settings.IsStatsShown;
         }
     }
 

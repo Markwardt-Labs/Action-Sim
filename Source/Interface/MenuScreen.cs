@@ -1,11 +1,10 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>The title screen: play the story or a match, read the controls, change the settings.</summary>
+/// <summary>The title screen: play the story or a match, change the settings.</summary>
 internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
     /// <param name="notice">Something to tell the player, such as why the last match ended, or nothing.</param>
-    /// <param name="kit">The shapes and materials.</param>
     /// <param name="views">Makes the bodies.</param>
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="keys">The input actions.</param>
@@ -13,18 +12,20 @@ internal sealed partial class MenuScreen : Node
     /// <param name="sounds">Plays the sounds.</param>
     /// <param name="matchmaker">Finds the matches of others.</param>
     /// <param name="journeys">The player's journeys through the story.</param>
-    public MenuScreen(string notice, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys)
+    /// <param name="graphics">Draws the picture.</param>
+    public MenuScreen(string notice, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys, IGraphics graphics)
     {
         this.ui = ui;
         this.keys = keys;
+        this.graphics = graphics;
         this.settings = settings;
         this.sounds = sounds;
         this.matchmaker = matchmaker;
         this.journeys = journeys;
         Node3D stage = new();
         AddChild(stage);
-        stage.AddChild(new Atmosphere(kit));
-        stage.AddChild(new ArenaView(kit, new ArenaBook().All[0]));
+        stage.AddChild(views.Dusk());
+        stage.AddChild(views.Arena(new ArenaBook().All[0]));
         hero = views.Player();
         stage.AddChild(hero);
         lens = new Camera3D { Fov = 40, Current = true };
@@ -41,7 +42,6 @@ internal sealed partial class MenuScreen : Node
         root.AddChild(buttons);
         first = Choice(buttons, "Story Mode", () => Open(MenuTab.Story));
         Choice(buttons, "Battle Mode", () => Open(MenuTab.Battle));
-        Choice(buttons, "Controls", () => Open(MenuTab.Controls));
         Choice(buttons, "Settings", () => Open(MenuTab.Settings));
         Choice(buttons, "Quit", () => Quit?.Invoke());
 
@@ -61,6 +61,7 @@ internal sealed partial class MenuScreen : Node
 
     private readonly IUiKit ui;
     private readonly IInputBindings keys;
+    private readonly IGraphics graphics;
     private readonly ISettingsStore settings;
     private readonly SoundStage sounds;
     private readonly IMatchmaker matchmaker;
@@ -172,27 +173,15 @@ internal sealed partial class MenuScreen : Node
                 Find(page, "Matches on your network", () => Joined?.Invoke(settings.Address));
                 break;
 
-            case MenuTab.Controls:
-                Head(page, "CONTROLS", "Attack again and again for a combo that ends in a finisher. Guard just before a blow lands to turn it away, then strike back.");
-                page.AddChild(new ControlsList(ui, keys));
-                break;
-
             case MenuTab.Settings:
-                Head(page, "SETTINGS", "");
-                Slider(page, "Everything", 0, 1, settings.Master, value => settings.Master = value);
-                Slider(page, "Music", 0, 1, settings.Music, value => settings.Music = value);
-                Slider(page, "Sounds", 0, 1, settings.Effects, value => settings.Effects = value);
-                Slider(page, "Camera speed", 0.2f, 3, settings.Sensitivity, value => settings.Sensitivity = value);
-                Toggle(page, "Invert camera tilt", settings.InvertsLook, value => settings.InvertsLook = value);
-                Toggle(page, "Fullscreen", settings.IsFullscreen, value =>
-                {
-                    settings.IsFullscreen = value;
-                    DisplayServer.WindowSetMode(value ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
-                });
-                Toggle(page, "Dev mode", settings.IsDevMode, value => settings.IsDevMode = value);
-                page.AddChild(Small("For testing: the menu of a story you host skips to any part of it.", ui.Dim));
+                SettingsPanel options = new(ui, keys, settings, sounds, graphics);
+                page.AddChild(options);
+                options.Open(SettingsTab.Gameplay);
                 break;
         }
+
+        // The settings are the tallest page, which has to begin higher to fit.
+        panel.Position = new Vector2(500, tab == MenuTab.Settings ? 214 : 250);
 
         // The panel shrinks to a page that is whole: one that was shrunk before it had its lines is only made larger again when the page before was of another height.
         panel.Size = Vector2.Zero;
@@ -378,34 +367,6 @@ internal sealed partial class MenuScreen : Node
         field.TextChanged += value => changed(value);
         Row(page, label).AddChild(field);
         return field;
-    }
-
-    private void Slider(Container page, string label, float low, float high, float value, Action<float> changed)
-    {
-        HSlider slider = new() { MinValue = low, MaxValue = high, Step = 0.01, Value = value, CustomMinimumSize = new Vector2(420, 36) };
-        slider.ValueChanged += now =>
-        {
-            changed((float)now);
-            sounds.Apply();
-        };
-        slider.DragEnded += _ =>
-        {
-            settings.Save();
-            sounds.Play(SoundKind.MenuMove, -6);
-        };
-        Row(page, label).AddChild(slider);
-    }
-
-    private void Toggle(Container page, string label, bool value, Action<bool> changed)
-    {
-        CheckButton toggle = new() { ButtonPressed = value };
-        toggle.Toggled += now =>
-        {
-            changed(now);
-            settings.Save();
-            sounds.Play(SoundKind.MenuMove, -6);
-        };
-        Row(page, label).AddChild(toggle);
     }
 
     private HBoxContainer Row(Container page, string label)

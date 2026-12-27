@@ -10,6 +10,7 @@ internal sealed partial class HintPanel(HudContext hud) : HudPanel(hud)
     private readonly float patience = 14;
     private HintId hint;
     private bool isPad;
+    private string bound = "";
     private string head = "";
     private KeyedText? text;
     private float shown;
@@ -41,14 +42,15 @@ internal sealed partial class HintPanel(HudContext hud) : HudPanel(hud)
     protected override void Advance(float delta)
     {
         StoryState? story = Hud.World.Story;
-        HintId now = story is { Shot: ShotId.None } && Hud.World.Self is { Action: not PlayerAction.Talk } ? story.Hint : HintId.None;
+        HintId now = Hud.Settings.HasHints && story is { Shot: ShotId.None } && Hud.World.Self is { Action: not PlayerAction.Talk } ? story.Hint : HintId.None;
 
-        if (now != HintId.None && (now != hint || isPad != Hud.Keys.IsPad))
+        if (now != HintId.None && (now != hint || isPad != Hud.Keys.IsPad || bound != Hud.Keys.Overrides))
         {
             shown = now != hint ? 0 : shown;
             age = now != hint ? 0 : age;
             hint = now;
             isPad = Hud.Keys.IsPad;
+            bound = Hud.Keys.Overrides;
             (head, string words) = book.Hint(now);
             text = new KeyedText(Hud.Ui, Hud.Keys, words, size, width - 62);
         }

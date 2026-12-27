@@ -14,6 +14,9 @@ internal sealed partial class SoundStage : Node
         this.settings = settings;
         Bus(musicBus);
         Bus(effectsBus);
+        Bus(ambienceBus);
+        Bus(interfaceBus);
+        Bus(voiceBus);
 
         for (int index = 0; index < 26; index++)
         {
@@ -30,7 +33,7 @@ internal sealed partial class SoundStage : Node
         }
 
         music = new Decks<MusicTrack>(this, tunes, musicBus, 1.2f);
-        ambience = new Decks<AmbienceKind>(this, bank.Ambiences, effectsBus, 3);
+        ambience = new Decks<AmbienceKind>(this, bank.Ambiences, ambienceBus, 3);
         Apply();
     }
 
@@ -43,6 +46,9 @@ internal sealed partial class SoundStage : Node
     private readonly Decks<AmbienceKind> ambience;
     private readonly StringName musicBus = "Music";
     private readonly StringName effectsBus = "Effects";
+    private readonly StringName ambienceBus = "Ambience";
+    private readonly StringName interfaceBus = "Interface";
+    private readonly StringName voiceBus = "Voices";
     private int nextPlaced;
     private int nextFlat;
     private bool isHushed;
@@ -61,6 +67,7 @@ internal sealed partial class SoundStage : Node
 
         AudioStreamPlayer3D player = placed[nextPlaced];
         nextPlaced = (nextPlaced + 1) % placed.Count;
+        player.Bus = BusOf(kind);
         player.Stream = bank.Get(kind);
         player.Position = place;
         player.VolumeDb = volume;
@@ -81,6 +88,7 @@ internal sealed partial class SoundStage : Node
 
         AudioStreamPlayer player = flat[nextFlat];
         nextFlat = (nextFlat + 1) % flat.Count;
+        player.Bus = BusOf(kind);
         player.Stream = bank.Get(kind);
         player.VolumeDb = volume;
         player.PitchScale = pitch;
@@ -123,6 +131,23 @@ internal sealed partial class SoundStage : Node
         AudioServer.SetBusVolumeDb(0, Level(settings.Master));
         AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(musicBus), Level(settings.Music * 0.7f));
         AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(effectsBus), Level(settings.Effects));
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(ambienceBus), Level(settings.Ambience));
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(interfaceBus), Level(settings.Interface));
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(voiceBus), Level(settings.Voices));
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // The whole game falls silent, not only one kind of sound, so it is the bus everything goes through that is muted.
+        if (what == NotificationApplicationFocusOut)
+        {
+            AudioServer.SetBusMute(0, settings.IsQuietInBackground);
+        }
+        else if (what == NotificationApplicationFocusIn)
+        {
+            AudioServer.SetBusMute(0, false);
+        }
     }
 
     /// <inheritdoc />
@@ -166,7 +191,10 @@ internal sealed partial class SoundStage : Node
 
     /// <inheritdoc />
     public override void _ExitTree()
-        => Hush();
+    {
+        AudioServer.SetBusMute(0, false);
+        Hush();
+    }
 
     private void Bus(StringName name)
     {
@@ -177,6 +205,14 @@ internal sealed partial class SoundStage : Node
             AudioServer.SetBusSend(AudioServer.BusCount - 1, "Master");
         }
     }
+
+    private StringName BusOf(SoundKind kind)
+        => kind switch
+        {
+            SoundKind.MenuMove or SoundKind.MenuConfirm or SoundKind.MenuDeny or SoundKind.TalkNext => interfaceBus,
+            SoundKind.VoiceLow or SoundKind.VoiceMiddle or SoundKind.VoiceHigh or SoundKind.VoiceMask => voiceBus,
+            _ => effectsBus
+        };
 
     private float Level(float share)
         => share <= 0.001f ? -80 : Mathf.LinearToDb(share);

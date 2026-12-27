@@ -132,6 +132,15 @@ void fragment() {
 	float stroke = texture(noise, run * vec2(0.055, 0.21) + vec2(time * 0.008, time * 0.003)).r;
 	float streak = smoothstep(0.62, 0.7, stroke + slope.y * 1.6) * smoothstep(120.0, 12.0, length(path));
 	color = mix(color, mix(air, sky_low, 0.6) * 1.08, streak * 0.24 * smoothstep(5.0, 34.0, length(path)) * smoothstep(0.62, 0.2, -look.y));
+	// Toward the sun the water glitters in small points that come and go.
+	if (weather_life * sunshine > 0.01) {
+		float one = texture(noise, run * vec2(0.34, 0.52) + vec2(TIME * 0.021, TIME * 0.013)).r;
+		float two = texture(noise, run * vec2(0.47, 0.61) - vec2(TIME * 0.017, TIME * 0.025)).r;
+		float toward = pow(max(dot(normalize(mirror.xz), normalize(mist_sun.xz + vec2(0.0001))), 0.0), 6.0);
+		float glint = smoothstep(0.45, 0.55, one * two) * toward * smoothstep(3.0, 9.0, length(path)) * smoothstep(150.0, 40.0, length(path));
+		color += mix(mist_glow, vec3(1.0), 0.5) * daylight * glint * smoothstep(0.1, 0.5, sunk) * sunshine * weather_life * 1.1;
+	}
+
 	color += air * max(ring, 0.0) * 0.34;
 	color *= 1.0 - 0.24 * max(-ring, 0.0);
 

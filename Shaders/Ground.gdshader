@@ -97,7 +97,7 @@ void fragment() {
 		light += drowned * (pow(1.0 - clamp((one + two) * 3.0, 0.0, 1.0), 2.0) * 0.95 - 0.14);
 	}
 
-	light -= covered.a * 0.85;
+	light -= covered.a * 0.85 + clouded(world) * 0.36;
 	ALBEDO = drained(painted(linear(color * 2.0), light));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

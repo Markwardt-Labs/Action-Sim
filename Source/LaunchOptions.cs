@@ -41,6 +41,9 @@ internal sealed class LaunchOptions
     /// <summary>The seed of the match, or null for a random one.</summary>
     public int? Seed => Number("seed");
 
+    /// <summary>The level the picture is drawn at, whatever the settings say, or null for what they say.</summary>
+    public Detail? Quality => Enum.TryParse(values.GetValueOrDefault("quality"), true, out Detail detail) && Enum.IsDefined(detail) ? detail : null;
+
     /// <summary>The player's name, or null.</summary>
     public string? Name => values.GetValueOrDefault("name");
 

@@ -16,6 +16,7 @@ uniform vec4 glow : source_color = vec4(0.3, 0.95, 0.9, 1.0);
 uniform float depth = 0.62;
 uniform float pulse = 0.0;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+global uniform float weather_life;
 
 varying vec3 place;
 
@@ -95,6 +96,10 @@ void fragment() {
 	color = mix(color, inlay.rgb * 0.92, trim);
 	light = mix(light, 0.2 * blotch + 0.2 * stain + 0.3 * bell((reach - radius + 0.75) / 0.12) - 0.5 * bell((fract(turn / TAU * floor(radius * 2.4)) - 0.5) * reach * 0.13 / (0.05 + blur)), trim);
 	light -= 0.9 * bell((reach - radius + 1.05) / (0.05 + blur * 0.6)) + 0.55 * smoothstep(radius - 0.55, radius, reach);
+
+	// Now and then a cloud passes before the low sun.
+	float puff = texture(noise, ground * 0.011 + vec2(TIME * 0.009, TIME * 0.004)).r;
+	light -= smoothstep(0.5, 0.66, puff) * 0.24 * weather_life;
 
 	float far = min(abs(reach - width * floor(rings * 0.375)), abs(reach - width * floor(rings * 0.75)));
 	float channel = smoothstep(0.09 + blur, 0.05, far);

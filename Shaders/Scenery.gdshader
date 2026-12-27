@@ -44,7 +44,7 @@ void fragment() {
 	vec4 painting = texture(pictures, vec3(UV, layer));
 	float broad = texture(noise, world.xz * 0.11 + world.y * vec2(0.07, 0.13)).r * 2.0 - 1.0;
 	float light = (COLOR.a - 0.5) * 2.0 + (painting.a - 0.5) * 2.0 + 0.3 * broad + 0.14 * max(upward, 0.0) - 0.38 * max(-upward, 0.0);
-	light -= 0.22 * pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.5);
+	light -= 0.22 * pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.5) + clouded(world) * 0.36;
 	// The pale stripes of a cloth stay pale, whatever color the others have.
 	float pale = layer > 19.5 && layer < 20.5 ? smoothstep(0.62, 0.86, painting.r) : 0.0;
 	vec3 color = drained(painted(linear(mix(COLOR.rgb * painting.rgb * 2.0, vec3(0.86, 0.8, 0.69), pale)), light));

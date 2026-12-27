@@ -56,7 +56,13 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.3;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(sprays, 0));
 	float broad = texture(noise, world.xz * 0.07 + world.y * 0.05).r * 2.0 - 1.0;
-	float light = (COLOR.a - 0.5) * 2.0 + (leaf.r - 0.5) * 1.7 + 0.2 * broad;
+	float light = (COLOR.a - 0.5) * 2.0 + (leaf.r - 0.5) * 1.7 + 0.2 * broad - clouded(world) * 0.36;
+
+	// Gusts run over the grass, which shows its paler side where it bends.
+	if (rooted > 0.0 && weather_life > 0.0) {
+		float gust = texture(noise, world.xz * vec2(0.024, 0.038) - vec2(TIME * 0.045, TIME * 0.02)).r;
+		light += smoothstep(0.52, 0.72, gust) * 0.3 * min(wind, 1.5);
+	}
 	ALBEDO = drained(painted(linear(leafy(leaf, tint)), light));
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	ROUGHNESS = 1.0;

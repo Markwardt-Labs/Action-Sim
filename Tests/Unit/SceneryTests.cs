@@ -196,7 +196,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
 
     private async Task<SceneView> Built(SceneId scene, params IPieceMaker[] makers)
     {
-        SceneView view = new(places.Plan(scene)!, backstage.Kit, [new StreetMaker(backstage.Kit), .. makers]);
+        SceneView view = new(places.Plan(scene)!, backstage.Kit, [new StreetMaker(backstage.Kit), .. makers], backstage.Graphics);
         TestScene.AddChild(view);
         built.Add(view);
         (await driver.Until(() => view.IsReady, 90)).ShouldBeTrue(scene.ToString());

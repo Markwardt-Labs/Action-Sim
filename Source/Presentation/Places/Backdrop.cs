@@ -35,7 +35,7 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
         {
             Clear();
             Part(Vector3.Zero, Vector4.Zero);
-            dusk = new Atmosphere(kit);
+            dusk = views.Dusk();
             AddChild(dusk);
         }
 

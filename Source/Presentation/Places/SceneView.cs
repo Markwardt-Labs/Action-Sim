@@ -14,6 +14,9 @@ internal sealed partial class SceneView : Node3D
     private readonly IReadOnlyList<Fixture> globes;
     private readonly Horizon horizon;
     private readonly List<(OmniLight3D Light, float Strength, bool IsInside)> lights = [];
+    private readonly IGraphics graphics;
+    private readonly List<(GeometryInstance3D Shown, float Reach, Vector3 Span, bool IsNear, float Room)> ranged = [];
+    private int seen;
     private PlacePaints? paints;
     private bool hasMaps;
     private bool isFolded;
@@ -24,8 +27,11 @@ internal sealed partial class SceneView : Node3D
     /// <param name="plan">The place.</param>
     /// <param name="kit">The shapes and materials.</param>
     /// <param name="makers">Who makes the set pieces, asked one after the other.</param>
-    public SceneView(ScenePlan plan, IModelKit kit, IReadOnlyList<IPieceMaker> makers)
+    /// <param name="graphics">How fine the picture is drawn.</param>
+    public SceneView(ScenePlan plan, IModelKit kit, IReadOnlyList<IPieceMaker> makers, IGraphics graphics)
     {
+        this.graphics = graphics;
+        seen = graphics.Revision;
         this.plan = plan;
         this.kit = kit;
         kit.Places.Prepare();
@@ -63,7 +69,19 @@ internal sealed partial class SceneView : Node3D
 
     /// <inheritdoc />
     public override void _Process(double delta)
-        => TakeOver();
+    {
+        if (seen != graphics.Revision)
+        {
+            seen = graphics.Revision;
+
+            foreach ((GeometryInstance3D shown, float reach, Vector3 span, bool isNear, float room) in ranged)
+            {
+                Range(shown, reach, span, isNear, room);
+            }
+        }
+
+        TakeOver();
+    }
 
     /// <summary>Brings everything up to a moment of the story. To be called each frame.</summary>
     /// <param name="state">How far the story is.</param>
@@ -257,7 +275,6 @@ internal sealed partial class SceneView : Node3D
 
     private void Take(ScenePart part)
     {
-        if ((System.Environment.GetEnvironmentVariable("SKIP") ?? "").Split(',').Contains($"{part.Paint}{(part.Crowd is null ? "" : "Crowd")}")) { return; }
         // Many crowds are made of the same shape.
         if (!shapes.TryGetValue((part.Faces, part.Paint), out ArrayMesh? mesh))
         {
@@ -274,15 +291,18 @@ internal sealed partial class SceneView : Node3D
             ? new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = crowd.Count, Buffer = crowd.Numbers() } }
             : new MeshInstance3D { Mesh = mesh };
         shown.CastShadow = part.HasShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
-        shown.VisibilityRangeEnd = part.Reach;
+        float room = (part.Crowd?.Extent ?? 0) + 3;
 
         if (part.Span.Z > 0)
         {
-            // Each one of a crowd comes and goes by its own distance. The crowd as a whole is only left out where all of them are.
-            float room = (part.Crowd?.Extent ?? 0) + 3;
             shown.SetInstanceShaderParameter("span", part.Span);
-            shown.VisibilityRangeBegin = part.IsNear ? 0 : MathF.Max(part.Span.X - part.Span.Z - room, 0);
-            shown.VisibilityRangeEnd = part.Span.Y > 0 ? part.Span.Y + room : 0;
+        }
+
+        if (part.Span.Z > 0 || part.Reach > 0)
+        {
+            // Only what is left out by distance has to be told again when the player wants to see further.
+            ranged.Add((shown, part.Reach, part.Span, part.IsNear, room));
+            Range(shown, part.Reach, part.Span, part.IsNear, room);
         }
 
         if (part.Paint == PaintKind.Crowns)
@@ -296,6 +316,19 @@ internal sealed partial class SceneView : Node3D
         }
 
         GroupOf(part.Group).AddChild(shown);
+    }
+
+    // Each one of a crowd comes and goes by its own distance. The crowd as a whole is only left out where all of them are.
+    private void Range(GeometryInstance3D shown, float reach, Vector3 span, bool isNear, float room)
+    {
+        float further = graphics.SceneryReach;
+        shown.VisibilityRangeEnd = reach * further;
+
+        if (span.Z > 0)
+        {
+            shown.VisibilityRangeBegin = isNear ? 0 : MathF.Max(((span.X - span.Z) * further) - room, 0);
+            shown.VisibilityRangeEnd = span.Y > 0 ? (span.Y * further) + room : 0;
+        }
     }
 
     private Node3D GroupOf(string? name)

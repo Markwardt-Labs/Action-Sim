@@ -19,7 +19,7 @@ internal sealed class PieceShots(Main main, LaunchOptions options, Func<double, 
     public async Task Run()
     {
         main.AddChild(stage);
-        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(main.Views.Dusk());
         stage.AddChild(camera);
         ground.Mesh = main.Kit.Disc;
         ground.MaterialOverride = main.Kit.Coat(new Color(0.63f, 0.62f, 0.5f), 0, 0, 0.3f);

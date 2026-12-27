@@ -18,7 +18,7 @@ Friends on your network find your story under **Story Mode**, **Join a friend's 
 
 ### Dev mode
 
-For testing. With **Dev mode** switched on under **Settings**, the menu (Esc) of a story you host also offers **Skip to next part** and a list of all parts with **Go to that part**, backwards too; going to the part you are in starts it again. Every hero gets the tool and gear one would have by then. From the first skip until you leave, nobody's journey is saved, yours or a friend's, so choosing the journey again goes on where it was before.
+For testing. With **Dev mode** switched on under **Settings**, **Gameplay**, the menu (Esc) of a story you host also offers **Skip to next part** and a list of all parts with **Go to that part**, backwards too; going to the part you are in starts it again. Every hero gets the tool and gear one would have by then. From the first skip until you leave, nobody's journey is saved, yours or a friend's, so choosing the journey again goes on where it was before.
 
 ### In town
 
@@ -127,7 +127,36 @@ Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1
 | Menu | Esc | Back |
 | Connection figures | F3 | |
 
-The **Controls** page of the title screen and of the menu in a match shows the same list. **Settings** on the title screen holds the three volumes, the speed of the camera, whether its tilt is inverted, fullscreen and the dev mode of the story, and keeps them between sessions. Esc opens a menu over a match or the story, which is everyone's and goes on meanwhile.
+These are the keys and buttons as the game comes; each can be changed under **Settings**, **Controls**. Esc opens a menu over a match or the story, which is everyone's and goes on meanwhile.
+
+## Settings
+
+**Settings** is on the title screen and in the menu over a match or the story. Q and E (the bumpers) turn its pages, a change takes effect at once and is kept between sessions, and **Restore this page** puts one page back the way it came.
+
+| Page | What it holds |
+| --- | --- |
+| Gameplay | How much the camera shakes, whether it follows a locked target, how fast talk is written, hints in the story, dev mode |
+| Video | Window or fullscreen, window size, vertical sync, a frame rate limit; the quality of the picture; field of view, brightness, frame rate and connection figures |
+| Sound | Loudness of everything, music, sounds, surroundings, menus and voices, and silence while another window is in front |
+| Controls | Speed of mouse and stick for the camera, inverting either way, the dead zone of the sticks, and the keys and buttons |
+
+To change a key or button, choose it and press the new one; Escape, or Back on a gamepad, leaves it as it was. Whatever else was on it loses it, and takes over the old one if nothing is left to it. Sticks, the menu, the start of a battle and the figures stay where they are.
+
+### Picture quality
+
+**Overall** picks one of four levels at once, and every row below it can then be changed by itself. **High** is what the game comes with.
+
+| | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| Render scale | 75 % | 100 % | 100 % | 150 % |
+| Edge smoothing | SMAA | MSAA 2x | MSAA 4x | MSAA 4x |
+| Texture filtering | 4x | 8x | 16x | 16x |
+| Shadows | Low | Medium | High | Ultra |
+| Contact shading | Off | Standard | Standard | Fine |
+| Scenery detail and distance | Low | Medium | High | Ultra |
+| Cloud shadows, wind and glitter | Off | On | On | On |
+| Glow | On | On | On | On |
+| Soft background in talks | Off | Off | On | On |
 
 ## Fighting in battle mode
 
@@ -161,6 +190,7 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 | `--name=<text>` | The name of the player, or of the match of a dedicated server |
 | `--look=<code>` | What the player's hero looks like, as the settings file keeps it, instead of the one it has. A new journey begins with it as far as a new hero may wear it |
 | `--seed=<number>` | What the random draws of the match start from, instead of a number picked by chance |
+| `--quality=<level>` | Draws the picture at `low`, `medium`, `high` or `ultra` whatever the settings say |
 
 ## Dedicated server
 

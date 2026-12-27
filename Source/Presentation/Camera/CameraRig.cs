@@ -13,14 +13,13 @@ internal sealed partial class CameraRig : Node3D
     {
         this.keys = keys;
         this.settings = settings;
-        Lens = new Camera3D { Fov = restFov, Near = 0.1f, Far = 700, Current = true };
+        Lens = new Camera3D { Fov = settings.FieldOfView, Near = 0.1f, Far = 700, Current = true };
         AddChild(Lens);
     }
 
     private readonly IInputBindings keys;
     private readonly ISettingsStore settings;
     private readonly Random random = new(11);
-    private readonly float restFov = 54;
     private readonly float distance = 6.3f;
     private readonly float closeDistance = 4.6f;
     private readonly float closeHead = 1.28f;
@@ -114,7 +113,7 @@ internal sealed partial class CameraRig : Node3D
         float near = 1 - MathF.Exp(-16 * delta);
         float slow = 1 - MathF.Exp(-7 * delta);
         pivot = new Vector3(Mathf.Lerp(pivot.X, goal.X, near), Mathf.Lerp(pivot.Y, goal.Y, slow), Mathf.Lerp(pivot.Z, goal.Z, near));
-        float turn = Input.GetActionStrength(keys.LookRight) - Input.GetActionStrength(keys.LookLeft);
+        float turn = (Input.GetActionStrength(keys.LookRight) - Input.GetActionStrength(keys.LookLeft)) * (settings.InvertsTurn ? -1 : 1);
         float tilt = Input.GetActionStrength(keys.LookDown) - Input.GetActionStrength(keys.LookUp);
         heading = Heading.Wrap(heading - (turn * 2.9f * settings.Sensitivity * delta));
         elevation += tilt * 1.9f * settings.Sensitivity * delta * (settings.InvertsLook ? -1 : 1);
@@ -126,13 +125,13 @@ internal sealed partial class CameraRig : Node3D
             Vector3 away = Heading.Flat(locked - pivot);
             float gap = away.Length();
 
-            if (gap > 0.6f && MathF.Abs(turn) < 0.2f)
+            if (settings.IsTargetFollowed && gap > 0.6f && MathF.Abs(turn) < 0.2f)
             {
                 heading = Heading.Wrap(heading + (Heading.Wrap(Heading.Of(away) - heading) * (1 - MathF.Exp(-4.5f * delta))));
             }
 
             float level = Math.Clamp(0.3f - ((locked.Y - pivot.Y) * 0.07f), 0.08f, 0.6f);
-            elevation += (level - elevation) * (1 - MathF.Exp(-2.5f * delta)) * (MathF.Abs(tilt) < 0.2f ? 1 : 0);
+            elevation += (level - elevation) * (1 - MathF.Exp(-2.5f * delta)) * (settings.IsTargetFollowed && MathF.Abs(tilt) < 0.2f ? 1 : 0);
             wanted += Room is null ? Math.Clamp(gap * 0.14f, 0, 3.2f) : 0;
             focus += (locked - pivot) * 0.18f;
         }
@@ -140,7 +139,7 @@ internal sealed partial class CameraRig : Node3D
         elevation = Math.Clamp(elevation, lowest, highest);
         reach += (wanted - reach) * (1 - MathF.Exp(-4 * delta));
         trauma = MathF.Max(0, trauma - (delta * 1.7f));
-        float shake = trauma * trauma * 0.42f;
+        float shake = trauma * trauma * 0.42f * settings.CameraShake;
         Vector3 jolt = new Vector3(Noise(), Noise(), Noise()) * shake;
         Vector3 off = (-Heading.Forward(heading) * MathF.Cos(elevation)) + new Vector3(0, MathF.Sin(elevation), 0);
         Vector3 beside = Beside(Room is null ? shoulder * (1 - back) : 0, delta);
@@ -171,7 +170,8 @@ internal sealed partial class CameraRig : Node3D
         float share = talk * talk * (3 - (2 * talk));
         Vector3 eye = place.Lerp(talkEye, share) + jolt;
         Lens.LookAtFromPosition(eye, focus.Lerp(talkLook, share) + (jolt * 0.5f), Vector3.Up);
-        Lens.Fov = Mathf.Lerp(restFov + (shake * 9) + (rush * sprintFov), talkFov, share);
+        Lens.Fov = Mathf.Lerp(settings.FieldOfView + (shake * 9) + (rush * sprintFov), talkFov, share);
+        Soften(settings.Graphics.HasSoftFocus ? share : 0, eye.DistanceTo(talkLook));
         Vector3 seen = pivot.Lerp(talkLook, share);
         Focus = new Vector4(seen.X, seen.Y, seen.Z, Mathf.Lerp(0.8f, 1.2f, share));
     }
@@ -222,6 +222,7 @@ internal sealed partial class CameraRig : Node3D
         talk = 0;
         Lens.LookAtFromPosition(key.Eye, key.Look, Vector3.Up);
         Lens.Fov = key.Angle;
+        Soften(0, 0);
         Focus = Vector4.Zero;
     }
 
@@ -232,9 +233,24 @@ internal sealed partial class CameraRig : Node3D
         {
             // The movement on the screen is taken rather than the one in the picture, which the stretching of a larger or smaller window would speed up or slow down.
             Vector2 moved = motion.ScreenRelative;
-            heading = Heading.Wrap(heading - (moved.X * 0.0027f * settings.Sensitivity));
-            elevation = Math.Clamp(elevation + (moved.Y * 0.0022f * settings.Sensitivity * (settings.InvertsLook ? -1 : 1)), lowest, highest);
+            heading = Heading.Wrap(heading - (moved.X * 0.0027f * settings.MouseSensitivity * (settings.InvertsTurn ? -1 : 1)));
+            elevation = Math.Clamp(elevation + (moved.Y * 0.0022f * settings.MouseSensitivity * (settings.InvertsLook ? -1 : 1)), lowest, highest);
         }
+    }
+
+    // What lies behind the two who talk goes soft, as much as the camera has come to them.
+    private void Soften(float share, float gap)
+    {
+        if (share < 0.01f)
+        {
+            Lens.Attributes = null;
+            return;
+        }
+
+        CameraAttributesPractical soft = Lens.Attributes as CameraAttributesPractical ?? new CameraAttributesPractical { DofBlurFarEnabled = true, DofBlurFarTransition = 7 };
+        soft.DofBlurFarDistance = gap + 3.5f;
+        soft.DofBlurAmount = 0.07f * share;
+        Lens.Attributes = soft;
     }
 
     // How far aside of the player it looks past them. It gives way before it meets a wall on that side, and comes back without haste.

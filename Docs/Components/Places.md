@@ -42,6 +42,10 @@ A `Nursery` raises about twenty plants once a run, in neutral colors, and every 
 
 `Sower` sows in three layers: a dense lawn around the eye, drifts of taller growth further out, and broad tufts that stand in for both in the distance, one try in each cell of a grid so that no bare patches are left. What grows depends on the place: ferns by the woods and under trees, broad blades and bellflowers where it is damp, heather high up, nothing where it is paved, trodden, wet, steep or built on. Ground and grass take their color from the same function (`Meadow.gdshaderinc`), so the one goes over into the other.
 
+## Weather
+
+While the sun shines, shadows of clouds pass over ground, buildings and leaves (`clouded` in `Place.gdshaderinc`), gusts run over the grass as a paler shade, and water toward the sun glitters. All three are cosmetic, off at the lowest picture quality, and gone at night and in the void, since `PlacePaints` gives the shaders how brightly the sun shines.
+
 ## One rule for where things are
 
 The land folds, the border mist rises and the world ends in `Place.gdshaderinc`, which every shader of a place includes, so that all of them agree on where a thing is. Set pieces have shaders of their own, and `SceneView` carries them along instead. The mist takes the color of the sky behind it, which hides where the land stops.

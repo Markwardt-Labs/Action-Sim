@@ -516,7 +516,7 @@ internal sealed class FolkTests(Node testScene) : TestClass(testScene)
     }
 
     private WorldViews Make()
-        => new(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
+        => new(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()), new Graphics(new FakeSettings()));
 
     private bool IsChild(Townsfolk who)
         => who is Townsfolk.Linnet or Townsfolk.Pim;

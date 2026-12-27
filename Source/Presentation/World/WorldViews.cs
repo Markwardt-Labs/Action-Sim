@@ -56,13 +56,22 @@ internal interface IWorldViews
     /// <returns>What is seen of it.</returns>
     SceneView Scene(ScenePlan plan);
 
+    /// <summary>Makes an arena.</summary>
+    /// <param name="definition">Which one.</param>
+    /// <returns>What is seen of it.</returns>
+    ArenaView Arena(ArenaDefinition definition);
+
+    /// <summary>Makes the sky over the arenas.</summary>
+    /// <returns>The sky, with its light.</returns>
+    Atmosphere Dusk();
+
     /// <summary>Makes the sky over the places of the story.</summary>
     /// <returns>The sky, with its light.</returns>
     StorySky Sky();
 }
 
 /// <inheritdoc cref="IWorldViews" />
-internal sealed class WorldViews(IGameContent content, IModelKit kit, IClipLibrary clips, IMoveArtBook moves, IFoeArtBook foes, IHeroLook look, IWardrobe wardrobe, IFolkBook folk, IPropMaker props, ISetPieceMaker pieces) : IWorldViews
+internal sealed class WorldViews(IGameContent content, IModelKit kit, IClipLibrary clips, IMoveArtBook moves, IFoeArtBook foes, IHeroLook look, IWardrobe wardrobe, IFolkBook folk, IPropMaker props, ISetPieceMaker pieces, IGraphics graphics) : IWorldViews
 {
     private readonly Toymaker toys = new();
     private readonly LancerLook lancer = new();
@@ -164,11 +173,19 @@ internal sealed class WorldViews(IGameContent content, IModelKit kit, IClipLibra
 
     /// <inheritdoc />
     public SceneView Scene(ScenePlan plan)
-        => new(plan, kit, makers);
+        => new(plan, kit, makers, graphics);
+
+    /// <inheritdoc />
+    public ArenaView Arena(ArenaDefinition definition)
+        => new(kit, definition);
+
+    /// <inheritdoc />
+    public Atmosphere Dusk()
+        => new(kit, graphics);
 
     /// <inheritdoc />
     public StorySky Sky()
-        => new(kit);
+        => new(kit, graphics);
 
     private PersonLook Fighter(EnemyKind kind)
         => new(look, folk[fighters[kind]], kind);

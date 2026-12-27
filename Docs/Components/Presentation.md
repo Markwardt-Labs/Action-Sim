@@ -20,7 +20,13 @@ A model is built once and shared, on worker threads when it is asked for ahead o
 
 Two per-instance values let a whole body flash and fade. The flash, in a color of its own for a blow taken, a warning and a form, bleaches the picture toward that color instead of laying light over it, which would hide what is painted all through a busy fight. The fade is a dither pattern, which needs no sorted transparency: monsters come and go with it, a fallen hero fades, and one who has just returned flickers for as long as nothing can touch it.
 
-The stage is set by `ArenaView`, which builds the arena the match names (`ArenaPalette` gives each its stone and inlay, with lamps and islands around it), and `Atmosphere` (a dusk sky from a shader, one sun with shadows from over the camera's shoulder, fog and glow). The simulation only knows the round floor, so none of it can be in anybody's way. A `CourtFence` of light rises around each court while a bout is fought on it.
+The stage is set by `ArenaView`, which builds the arena the match names (`ArenaPalette` gives each its stone and inlay, with lamps and islands around it), and `Atmosphere` (a dusk sky from a shader, one sun with shadows from over the camera's shoulder, fog, glow, and motes and blossoms drifting by). The simulation only knows the round floor, so none of it can be in anybody's way. A `CourtFence` of light rises around each court while a bout is fought on it.
+
+## Picture quality
+
+`Graphics` turns the `GraphicsLevels` of the settings into engine and shader values. What belongs to the viewport or the engine it sets itself; a sky or a sun is dressed by whoever owns it (`Atmosphere`, `StorySky`), and distances of scenery are set by `SceneView` and by the global shader value `scenery_reach`. `Revision` goes up with each change, and each owner compares it every frame, so a new level shows in a running match without rebuilding anything. Scripted pictures hold one level, or they would differ with the settings of whoever takes them.
+
+The finer levels keep to the two rules of the painted world. There is no ambient light for contact shading to take away, so it is taken from the light itself. Cloud shadows and gusts change the painted light value, so what they darken deepens in color instead of graying.
 
 ## Effects from pools
 

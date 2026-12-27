@@ -75,6 +75,18 @@ internal interface IInputBindings
     /// <summary>The actions that give a command at once, and the commands they give.</summary>
     IReadOnlyList<(StringName Action, CommandCode Code)> Shortcuts { get; }
 
+    /// <summary>What the player can put on other keys and buttons, in the order it is listed.</summary>
+    IReadOnlyList<Rebindable> Rebindables { get; }
+
+    /// <summary>
+    /// What the player has put on other keys and buttons, as text that can be kept. Empty when everything is as it came. What cannot
+    /// be read of it is left out.
+    /// </summary>
+    string Overrides { get; set; }
+
+    /// <summary>How far a stick has to be pushed before it counts, from zero to one.</summary>
+    float DeadZone { get; set; }
+
     /// <summary>A line for each thing a player can do, with the keys and buttons for it, for the controls page.</summary>
     IReadOnlyList<(string What, string Keys, string Pad)> Help { get; }
 
@@ -92,6 +104,25 @@ internal interface IInputBindings
 
     /// <summary>Makes the actions known to the engine. Doing so twice changes nothing.</summary>
     void Install();
+
+    /// <summary>Names what an action is on.</summary>
+    /// <param name="action">The action.</param>
+    /// <param name="isPad">Whether the gamepad's buttons are asked for rather than keys and mouse buttons.</param>
+    /// <returns>The keys or buttons, or "none".</returns>
+    string Label(StringName action, bool isPad);
+
+    /// <summary>Whether an input can be given to an action. Those that the menus and the game itself need cannot.</summary>
+    /// <param name="input">The key or button.</param>
+    /// <returns>Whether it can.</returns>
+    bool CanBind(InputEvent input);
+
+    /// <summary>
+    /// Puts an action on a key or button, in place of all it was on of the same kind. Whatever else was on it loses it, and takes
+    /// over what the action had when nothing is left to it.
+    /// </summary>
+    /// <param name="action">One of <see cref="Rebindables"/>.</param>
+    /// <param name="input">A key or mouse button, or a gamepad button or trigger.</param>
+    void Rebind(StringName action, InputEvent input);
 
     /// <summary>Takes note of what the player uses.</summary>
     /// <param name="input">Something the player did.</param>
@@ -111,33 +142,45 @@ internal interface IInputBindings
 /// <inheritdoc cref="IInputBindings" />
 internal sealed class InputBindings : IInputBindings
 {
-    private readonly float deadzone = 0.25f;
-    private readonly Dictionary<string, (string Key, string Pad)> names = new()
-    {
-        ["move"] = ("W A S D", "the left stick"),
-        ["look"] = ("the mouse", "the right stick"),
-        ["attack"] = ("the left mouse button", "A"),
-        ["jump"] = ("Space", "B"),
-        ["guard"] = ("Shift", "X"),
-        ["sprint"] = ("Shift", "X"),
-        ["reaction"] = ("E", "Y"),
-        ["lock"] = ("Q", "the right bumper"),
-        ["menu"] = ("the arrow keys", "the D-pad"),
-        ["pack"] = ("Tab", "the left bumper"),
-        ["start"] = ("Enter", "Start"),
-        ["bread"] = ("Z", "Items"),
-        ["jam"] = ("X", "Items")
-    };
-
+    private readonly Dictionary<(string Action, bool IsPad), List<InputEvent>> changed = [];
     private readonly Dictionary<string, (string Key, string Pad)> caps = new()
     {
         ["before"] = ("Q", "LB"),
         ["next"] = ("E", "RB"),
         ["choose"] = ("Enter", "A"),
         ["back"] = ("Esc", "B"),
-        ["close"] = ("Tab", "B"),
         ["turn"] = ("Drag", "R")
     };
+    private readonly Dictionary<MouseButton, (string Short, string Long)> clicks = new()
+    {
+        [MouseButton.Left] = ("Left mouse", "the left mouse button"),
+        [MouseButton.Right] = ("Right mouse", "the right mouse button"),
+        [MouseButton.Middle] = ("Middle mouse", "the middle mouse button"),
+        [MouseButton.WheelUp] = ("Wheel up", "the mouse wheel, up"),
+        [MouseButton.WheelDown] = ("Wheel down", "the mouse wheel, down"),
+        [MouseButton.WheelLeft] = ("Wheel left", "the mouse wheel, left"),
+        [MouseButton.WheelRight] = ("Wheel right", "the mouse wheel, right"),
+        [MouseButton.Xbutton1] = ("Mouse 4", "mouse button 4"),
+        [MouseButton.Xbutton2] = ("Mouse 5", "mouse button 5")
+    };
+    private readonly Dictionary<JoyButton, (string Short, string Long)> buttons = new()
+    {
+        [JoyButton.A] = ("A", "A"),
+        [JoyButton.B] = ("B", "B"),
+        [JoyButton.X] = ("X", "X"),
+        [JoyButton.Y] = ("Y", "Y"),
+        [JoyButton.Back] = ("Back", "Back"),
+        [JoyButton.Start] = ("Start", "Start"),
+        [JoyButton.LeftStick] = ("Left stick press", "the left stick press"),
+        [JoyButton.RightStick] = ("Right stick press", "the right stick press"),
+        [JoyButton.LeftShoulder] = ("Left bumper", "the left bumper"),
+        [JoyButton.RightShoulder] = ("Right bumper", "the right bumper"),
+        [JoyButton.DpadUp] = ("D-pad up", "D-pad up"),
+        [JoyButton.DpadDown] = ("D-pad down", "D-pad down"),
+        [JoyButton.DpadLeft] = ("D-pad left", "D-pad left"),
+        [JoyButton.DpadRight] = ("D-pad right", "D-pad right")
+    };
+    private float deadZone = 0.25f;
 
     /// <inheritdoc />
     public StringName MoveLeft { get; } = "move_left";
@@ -237,25 +280,93 @@ internal sealed class InputBindings : IInputBindings
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<(string What, string Keys, string Pad)> Help { get; } =
+    public IReadOnlyList<Rebindable> Rebindables => field ??=
     [
-        ("Run", "W A S D", "Left stick"),
+        new(MoveForward, "Run forward", false),
+        new(MoveBack, "Run back", false),
+        new(MoveLeft, "Run left", false),
+        new(MoveRight, "Run right", false),
+        new(Attack, "Attack / confirm command"),
+        new(Jump, "Jump and glide"),
+        new(Dash, "Guard, dodge and sprint"),
+        new(Guard, "Guard and dodge only"),
+        new(Sprint, "Sprint only"),
+        new(Reaction, "Reaction command"),
+        new(Lock, "Lock on / let go"),
+        new(Switch, "Next target"),
+        new(Pack, "Hero, rules and scores"),
+        new(MenuUp, "Command menu up"),
+        new(MenuDown, "Command menu down"),
+        new(MenuConfirm, "Command menu confirm"),
+        new(MenuBack, "Command menu back"),
+        .. Shortcuts.Zip(["Flare", "Frost", "Volt", "Mend", "Pull", "Mirror", "Tonic / bread", "Ether / jam", "Ember form", "Tide form", "Revert form"], (shortcut, what) => new Rebindable(shortcut.Action, what))
+    ];
+
+    /// <inheritdoc />
+    public string Overrides
+    {
+        get => string.Join(';', changed.OrderBy(entry => entry.Key.Action, StringComparer.Ordinal).ThenBy(entry => entry.Key.IsPad).Select(entry => $"{entry.Key.Action}/{(entry.Key.IsPad ? 'p' : 'b')}={string.Join('+', entry.Value.Select(Code))}"));
+        set
+        {
+            changed.Clear();
+
+            foreach (string entry in value.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] parts = entry.Split('=');
+                string[] place = parts[0].Split('/');
+
+                if (parts.Length == 2 && place is [string action, "b" or "p"] && Rebindables.Any(rebindable => rebindable.Action == action && (rebindable.HasPad || place[1] == "b")))
+                {
+                    bool isPad = place[1] == "p";
+                    changed[(action, isPad)] = [.. parts[1].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(Read).OfType<InputEvent>().Where(input => IsPadInput(input) == isPad && CanBind(input))];
+                }
+            }
+
+            foreach (Rebindable rebindable in Rebindables)
+            {
+                Put(rebindable.Action);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public float DeadZone
+    {
+        get => deadZone;
+        set
+        {
+            deadZone = value;
+
+            foreach (StringName action in new[] { MoveLeft, MoveRight, MoveForward, MoveBack, LookLeft, LookRight, LookUp, LookDown })
+            {
+                if (InputMap.HasAction(action))
+                {
+                    InputMap.ActionSetDeadzone(action, value);
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<(string What, string Keys, string Pad)> Help =>
+    [
+        ("Run", Running(), "Left stick"),
         ("Camera", "Mouse", "Right stick"),
-        ("Attack / confirm command", "Left mouse, J", "A"),
-        ("Jump, again in the air, hold to glide", "Space", "B"),
-        ("Guard (hold, still) / dodge (running) / air slide", "Shift, right mouse", "X"),
-        ("Sprint (hold, running, out of a fight)", "Shift", "X, left stick press"),
-        ("Reaction command", "E", "Y"),
-        ("Lock on / let go", "Q, middle mouse", "Right bumper"),
-        ("Next target", "R", "Right stick press"),
-        ("Command menu up / down", "Arrows, mouse wheel", "D-pad"),
-        ("Command menu confirm / back", "Right arrow / C, left arrow", "D-pad right / left"),
-        ("Spells: Flare, Frost, Volt, Mend, Pull, Mirror", "1 2 3 4 5 6", "Command menu"),
-        ("Tonic / Ether", "Z / X", "Command menu"),
-        ("Ember / Tide / revert", "F / G / V", "Command menu"),
-        ("Bread / jam, in the story", "Z / X", "Command menu"),
-        ("Your hero in the story, rules in the lobby, scores", "Tab, I", "Left bumper"),
-        ("Next / previous fighter, while you look on", "Attack / guard", "A / X"),
+        ("Attack / confirm command", Label(Attack, false), Label(Attack, true)),
+        ("Jump, again in the air, hold to glide", Label(Jump, false), Label(Jump, true)),
+        ("Guard (hold, still) / dodge (running) / air slide", Listed(false, Dash, Guard), Listed(true, Dash, Guard)),
+        ("Sprint (hold, running, out of a fight)", Listed(false, Dash, Sprint), Listed(true, Dash, Sprint)),
+        ("Reaction command", Label(Reaction, false), Label(Reaction, true)),
+        ("Lock on / let go", Label(Lock, false), Label(Lock, true)),
+        ("Next target", Label(Switch, false), Label(Switch, true)),
+        ("Command menu up / down", Moved(false) ? $"{Label(MenuUp, false)} / {Label(MenuDown, false)}" : "Arrows, mouse wheel", Moved(true) ? $"{Label(MenuUp, true)} / {Label(MenuDown, true)}" : "D-pad"),
+        ("Command menu confirm / back", $"{Label(MenuConfirm, false)} / {Label(MenuBack, false)}", $"{Label(MenuConfirm, true)} / {Label(MenuBack, true)}"),
+        ("Spells: Flare, Frost, Volt, Mend, Pull, Mirror", string.Join(' ', Shortcuts.Take(6).Select(shortcut => Label(shortcut.Action, false))), "Command menu"),
+        ("Tonic / Ether", $"{Label(Shortcuts[6].Action, false)} / {Label(Shortcuts[7].Action, false)}", "Command menu"),
+        ("Ember / Tide / revert", string.Join(" / ", Shortcuts.Skip(8).Select(shortcut => Label(shortcut.Action, false))), "Command menu"),
+        ("Bread / jam, in the story", $"{Label(Shortcuts[6].Action, false)} / {Label(Shortcuts[7].Action, false)}", "Command menu"),
+        ("Your hero in the story, rules in the lobby, scores", Label(Pack, false), Label(Pack, true)),
+        ("Next / previous fighter, while you look on", "Attack / guard", $"{Label(Attack, true)} / {Label(Dash, true)}"),
         ("Start the battle (leader)", "Enter", "Start"),
         ("Pause", "Escape", "Back"),
         ("Connection figures", "F3", "")
@@ -264,42 +375,66 @@ internal sealed class InputBindings : IInputBindings
     /// <inheritdoc />
     public void Install()
     {
-        Bind(MoveLeft, Key(Godot.Key.A), Axis(JoyAxis.LeftX, -1));
-        Bind(MoveRight, Key(Godot.Key.D), Axis(JoyAxis.LeftX, 1));
-        Bind(MoveForward, Key(Godot.Key.W), Axis(JoyAxis.LeftY, -1));
-        Bind(MoveBack, Key(Godot.Key.S), Axis(JoyAxis.LeftY, 1));
-        Bind(LookLeft, Axis(JoyAxis.RightX, -1));
-        Bind(LookRight, Axis(JoyAxis.RightX, 1));
-        Bind(LookUp, Axis(JoyAxis.RightY, -1));
-        Bind(LookDown, Axis(JoyAxis.RightY, 1));
-        Bind(Attack, Mouse(MouseButton.Left), Key(Godot.Key.J), Pad(JoyButton.A));
-        Bind(Jump, Key(Godot.Key.Space), Pad(JoyButton.B));
-        Bind(Guard, Mouse(MouseButton.Right));
-        Bind(Dash, Key(Godot.Key.Shift), Pad(JoyButton.X));
-        Bind(Sprint, Pad(JoyButton.LeftStick));
-        Bind(Reaction, Key(Godot.Key.E), Pad(JoyButton.Y));
-        Bind(Lock, Key(Godot.Key.Q), Mouse(MouseButton.Middle), Pad(JoyButton.RightShoulder));
-        Bind(Switch, Key(Godot.Key.R), Pad(JoyButton.RightStick));
-        Bind(MenuUp, Key(Godot.Key.Up), Mouse(MouseButton.WheelUp), Pad(JoyButton.DpadUp));
-        Bind(MenuDown, Key(Godot.Key.Down), Mouse(MouseButton.WheelDown), Pad(JoyButton.DpadDown));
-        Bind(MenuConfirm, Key(Godot.Key.Right), Pad(JoyButton.DpadRight));
-        Bind(MenuBack, Key(Godot.Key.C), Key(Godot.Key.Left), Pad(JoyButton.DpadLeft));
-        Bind(Start, Key(Godot.Key.Enter), Key(Godot.Key.KpEnter), Pad(JoyButton.Start));
-        Bind(Pause, Key(Godot.Key.Escape), Pad(JoyButton.Back));
-        Bind(Pack, Key(Godot.Key.Tab), Key(Godot.Key.I), Pad(JoyButton.LeftShoulder));
-        Bind(PageBack, Key(Godot.Key.Q), Pad(JoyButton.LeftShoulder));
-        Bind(PageOn, Key(Godot.Key.E), Pad(JoyButton.RightShoulder));
-        Bind(Stats, Key(Godot.Key.F3));
+        foreach ((StringName action, InputEvent[] events) in Usual())
+        {
+            if (!InputMap.HasAction(action))
+            {
+                InputMap.AddAction(action, deadZone);
+                Array.ForEach(events, input => InputMap.ActionAddEvent(action, input));
+            }
+        }
+
+        foreach (Rebindable rebindable in Rebindables)
+        {
+            Put(rebindable.Action);
+        }
+
+        DeadZone = deadZone;
 
         // The engine moves the cursor of its menus with a gamepad, but binds no button to choose or to go back.
         Lend("ui_accept", Pad(JoyButton.A));
         Lend("ui_cancel", Pad(JoyButton.B));
-        Key[] keys = [Godot.Key.Key1, Godot.Key.Key2, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.Key5, Godot.Key.Key6, Godot.Key.Z, Godot.Key.X, Godot.Key.F, Godot.Key.G, Godot.Key.V];
+    }
 
-        for (int index = 0; index < Shortcuts.Count; index++)
+    /// <inheritdoc />
+    public string Label(StringName action, bool isPad)
+        => Listed(isPad, action);
+
+    /// <inheritdoc />
+    public bool CanBind(InputEvent input)
+        => input switch
         {
-            Bind(Shortcuts[index].Action, Key(keys[index]));
+            InputEventKey key => key.PhysicalKeycode is not (Godot.Key.None or Godot.Key.Escape or Godot.Key.Enter or Godot.Key.KpEnter or Godot.Key.F3),
+            InputEventMouseButton click => click.ButtonIndex != MouseButton.None,
+            InputEventJoypadButton button => button.ButtonIndex is not (JoyButton.Back or JoyButton.Start or JoyButton.Guide or JoyButton.Invalid),
+            InputEventJoypadMotion motion => motion.Axis is JoyAxis.TriggerLeft or JoyAxis.TriggerRight,
+            _ => false
+        };
+
+    /// <inheritdoc />
+    public void Rebind(StringName action, InputEvent input)
+    {
+        if (!CanBind(input) || Read(Code(input)) is not { } given)
+        {
+            return;
         }
+
+        bool isPad = IsPadInput(given);
+        List<InputEvent> had = Held(action, isPad);
+
+        foreach (Rebindable other in Rebindables.Where(rebindable => rebindable.Action != action && (rebindable.HasPad || !isPad)))
+        {
+            List<InputEvent> theirs = Held(other.Action, isPad);
+
+            if (theirs.RemoveAll(held => Code(held) == Code(given)) > 0)
+            {
+                changed[(other.Action.ToString(), isPad)] = theirs.Count > 0 ? theirs : [.. had.Where(held => Code(held) != Code(given))];
+                Put(other.Action);
+            }
+        }
+
+        changed[(action.ToString(), isPad)] = [given];
+        Put(action);
     }
 
     /// <inheritdoc />
@@ -314,26 +449,159 @@ internal sealed class InputBindings : IInputBindings
 
     /// <inheritdoc />
     public string Name(string token)
-        => names.TryGetValue(token, out (string Key, string Pad) name) ? IsPad ? name.Pad : name.Key : token;
+        => token switch
+        {
+            "move" => IsPad ? "the left stick" : Running(),
+            "look" => IsPad ? "the right stick" : "the mouse",
+            "attack" => First(Attack),
+            "jump" => First(Jump),
+            "guard" or "sprint" => First(Dash),
+            "reaction" => First(Reaction),
+            "lock" => First(Lock),
+            "menu" => !Moved(IsPad) ? IsPad ? "the D-pad" : "the arrow keys" : $"{First(MenuUp)} and {First(MenuDown)}",
+            "pack" => First(Pack),
+            "start" => IsPad ? "Start" : "Enter",
+            "bread" => IsPad ? "Items" : First(Shortcuts[6].Action),
+            "jam" => IsPad ? "Items" : First(Shortcuts[7].Action),
+            _ => token
+        };
 
     /// <inheritdoc />
     public string Cap(string token)
-        => caps.TryGetValue(token, out (string Key, string Pad) cap) ? IsPad ? cap.Pad : cap.Key : token;
+        => token == "close" ? IsPad ? "B" : Held(Pack, false) is [InputEvent first, ..] ? Short(first) : "Esc"
+            : caps.TryGetValue(token, out (string Key, string Pad) cap) ? IsPad ? cap.Pad : cap.Key : token;
 
-    private void Bind(StringName action, params InputEvent[] events)
+    // The keys and buttons every action starts out on.
+    private IEnumerable<(StringName Action, InputEvent[] Events)> Usual()
     {
-        if (InputMap.HasAction(action))
+        yield return (MoveLeft, [Key(Godot.Key.A), Axis(JoyAxis.LeftX, -1)]);
+        yield return (MoveRight, [Key(Godot.Key.D), Axis(JoyAxis.LeftX, 1)]);
+        yield return (MoveForward, [Key(Godot.Key.W), Axis(JoyAxis.LeftY, -1)]);
+        yield return (MoveBack, [Key(Godot.Key.S), Axis(JoyAxis.LeftY, 1)]);
+        yield return (LookLeft, [Axis(JoyAxis.RightX, -1)]);
+        yield return (LookRight, [Axis(JoyAxis.RightX, 1)]);
+        yield return (LookUp, [Axis(JoyAxis.RightY, -1)]);
+        yield return (LookDown, [Axis(JoyAxis.RightY, 1)]);
+        yield return (Attack, [Mouse(MouseButton.Left), Key(Godot.Key.J), Pad(JoyButton.A)]);
+        yield return (Jump, [Key(Godot.Key.Space), Pad(JoyButton.B)]);
+        yield return (Guard, [Mouse(MouseButton.Right)]);
+        yield return (Dash, [Key(Godot.Key.Shift), Pad(JoyButton.X)]);
+        yield return (Sprint, [Pad(JoyButton.LeftStick)]);
+        yield return (Reaction, [Key(Godot.Key.E), Pad(JoyButton.Y)]);
+        yield return (Lock, [Key(Godot.Key.Q), Mouse(MouseButton.Middle), Pad(JoyButton.RightShoulder)]);
+        yield return (Switch, [Key(Godot.Key.R), Pad(JoyButton.RightStick)]);
+        yield return (MenuUp, [Key(Godot.Key.Up), Mouse(MouseButton.WheelUp), Pad(JoyButton.DpadUp)]);
+        yield return (MenuDown, [Key(Godot.Key.Down), Mouse(MouseButton.WheelDown), Pad(JoyButton.DpadDown)]);
+        yield return (MenuConfirm, [Key(Godot.Key.Right), Pad(JoyButton.DpadRight)]);
+        yield return (MenuBack, [Key(Godot.Key.C), Key(Godot.Key.Left), Pad(JoyButton.DpadLeft)]);
+        yield return (Start, [Key(Godot.Key.Enter), Key(Godot.Key.KpEnter), Pad(JoyButton.Start)]);
+        yield return (Pause, [Key(Godot.Key.Escape), Pad(JoyButton.Back)]);
+        yield return (Pack, [Key(Godot.Key.Tab), Key(Godot.Key.I), Pad(JoyButton.LeftShoulder)]);
+        yield return (PageBack, [Key(Godot.Key.Q), Pad(JoyButton.LeftShoulder)]);
+        yield return (PageOn, [Key(Godot.Key.E), Pad(JoyButton.RightShoulder)]);
+        yield return (Stats, [Key(Godot.Key.F3)]);
+        Key[] keys = [Godot.Key.Key1, Godot.Key.Key2, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.Key5, Godot.Key.Key6, Godot.Key.Z, Godot.Key.X, Godot.Key.F, Godot.Key.G, Godot.Key.V];
+
+        for (int index = 0; index < Shortcuts.Count; index++)
+        {
+            yield return (Shortcuts[index].Action, [Key(keys[index])]);
+        }
+    }
+
+    // What an action is on, of one of the two kinds: what the player put there, or else what it started out on. Sticks are left out.
+    private List<InputEvent> Held(StringName action, bool isPad)
+        => changed.TryGetValue((action.ToString(), isPad), out List<InputEvent>? mine)
+            ? [.. mine]
+            : [.. Usual().Where(usual => usual.Action == action).SelectMany(usual => usual.Events).Where(input => IsPadInput(input) == isPad && CanBindOrFixed(input))];
+
+    private bool CanBindOrFixed(InputEvent input)
+        => input is not InputEventJoypadMotion motion || motion.Axis is JoyAxis.TriggerLeft or JoyAxis.TriggerRight;
+
+    // Tells the engine what a rebindable action is on now. The sticks stay on what they steer.
+    private void Put(StringName action)
+    {
+        if (!InputMap.HasAction(action))
         {
             return;
         }
 
-        InputMap.AddAction(action, deadzone);
+        InputMap.ActionEraseEvents(action);
+        IEnumerable<InputEvent> sticks = Usual().Where(usual => usual.Action == action).SelectMany(usual => usual.Events).Where(input => !CanBindOrFixed(input));
 
-        foreach (InputEvent input in events)
+        foreach (InputEvent input in Held(action, false).Concat(Held(action, true)).Concat(sticks))
         {
             InputMap.ActionAddEvent(action, input);
         }
     }
+
+    private bool Moved(bool isPad)
+        => changed.ContainsKey((MenuUp.ToString(), isPad)) || changed.ContainsKey((MenuDown.ToString(), isPad));
+
+    private string Running()
+        => string.Join(' ', new[] { MoveForward, MoveLeft, MoveBack, MoveRight }.Select(action => Held(action, false) is [InputEvent first, ..] ? Short(first) : "none"));
+
+    private string Listed(bool isPad, params StringName[] actions)
+    {
+        string[] names = [.. actions.SelectMany(action => Held(action, isPad)).Select(Short).Distinct()];
+        return names.Length > 0 ? string.Join(", ", names) : "none";
+    }
+
+    // What a hint calls an action: by the first of what it is on, in whatever is in use.
+    private string First(StringName action)
+        => Held(action, IsPad) is [InputEvent first, ..] ? Long(first) : IsPad ? "no button" : "no key";
+
+    private string Short(InputEvent input)
+        => input switch
+        {
+            InputEventKey key => KeyName(key.PhysicalKeycode),
+            InputEventMouseButton click => clicks.TryGetValue(click.ButtonIndex, out (string Short, string Long) name) ? name.Short : $"Mouse {(int)click.ButtonIndex}",
+            InputEventJoypadButton button => buttons.TryGetValue(button.ButtonIndex, out (string Short, string Long) name) ? name.Short : $"Button {(int)button.ButtonIndex}",
+            InputEventJoypadMotion motion => motion.Axis == JoyAxis.TriggerLeft ? "Left trigger" : "Right trigger",
+            _ => "none"
+        };
+
+    private string Long(InputEvent input)
+        => input switch
+        {
+            InputEventMouseButton click => clicks.TryGetValue(click.ButtonIndex, out (string Short, string Long) name) ? name.Long : $"mouse button {(int)click.ButtonIndex}",
+            InputEventJoypadButton button => buttons.TryGetValue(button.ButtonIndex, out (string Short, string Long) name) ? name.Long : $"button {(int)button.ButtonIndex}",
+            InputEventJoypadMotion motion => motion.Axis == JoyAxis.TriggerLeft ? "the left trigger" : "the right trigger",
+            _ => Short(input)
+        };
+
+    // Keys are bound by where they are and named by what is printed on them in the player's layout.
+    private string KeyName(Key physical)
+    {
+        Key printed = DisplayServer.GetName() == "headless" ? physical : DisplayServer.KeyboardGetKeycodeFromPhysical(physical);
+        string name = OS.GetKeycodeString(printed);
+        return printed is Godot.Key.Up or Godot.Key.Down or Godot.Key.Left or Godot.Key.Right ? $"{name} arrow" : name;
+    }
+
+    private bool IsPadInput(InputEvent input)
+        => input is InputEventJoypadButton or InputEventJoypadMotion;
+
+    // The text a key or button is kept as.
+    private string Code(InputEvent input)
+        => input switch
+        {
+            InputEventKey key => $"k{(long)key.PhysicalKeycode}",
+            InputEventMouseButton click => $"m{(long)click.ButtonIndex}",
+            InputEventJoypadButton button => $"p{(long)button.ButtonIndex}",
+            InputEventJoypadMotion motion => $"a{(long)motion.Axis}",
+            _ => ""
+        };
+
+    private InputEvent? Read(string code)
+        => code.Length > 1 && long.TryParse(code.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out long number)
+            ? code[0] switch
+            {
+                'k' => Key((Key)number),
+                'm' => Mouse((MouseButton)number),
+                'p' => Pad((JoyButton)number),
+                'a' => Axis((JoyAxis)number, 1),
+                _ => null
+            }
+            : null;
 
     private void Lend(StringName action, InputEvent input)
     {

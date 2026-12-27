@@ -11,8 +11,9 @@ internal sealed class Backstage
     {
         Keys.Install();
         Folk = new FolkBook(Wardrobe);
+        Graphics = new Graphics(Settings);
         ClipLibrary clips = new();
-        Views = new WorldViews(Content, Kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, Wardrobe), Kit), Wardrobe, Folk, new PropMaker(Kit, new UiKit()), new SetPieceMaker(Kit, new UiKit()));
+        Views = new WorldViews(Content, Kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, Wardrobe), Kit), Wardrobe, Folk, new PropMaker(Kit, new UiKit()), new SetPieceMaker(Kit, new UiKit()), Graphics);
     }
 
     /// <summary>The game content.</summary>
@@ -36,6 +37,9 @@ internal sealed class Backstage
     /// <summary>What the player has set.</summary>
     public FakeSettings Settings { get; } = new();
 
+    /// <summary>Draws the picture as the settings have it.</summary>
+    public Graphics Graphics { get; }
+
     /// <summary>The player's journeys through the story.</summary>
     public FakeJourneys Journeys { get; } = new();
 
@@ -52,5 +56,5 @@ internal sealed class Backstage
     /// <param name="matchmaker">What the screens host, join and look for matches with.</param>
     /// <returns>The maker of screens.</returns>
     public Screens Screens(IMatchmaker matchmaker)
-        => new(Content, Kit, Views, Keys, Settings, Ui, Wardrobe, Folk, Bank, Tunes, matchmaker, Journeys);
+        => new(Content, Kit, Views, Keys, Settings, Ui, Wardrobe, Folk, Bank, Tunes, matchmaker, Journeys, Graphics);
 }

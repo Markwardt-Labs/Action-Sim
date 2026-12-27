@@ -8,7 +8,7 @@ internal sealed partial class DialogPanel(HudContext hud, SoundStage sounds) : H
     private readonly TextFlow flow = new(hud.Ui.Text, 29, 860);
     private readonly float width = 980;
     private readonly float height = 172;
-    private readonly float pace = 46;
+    private readonly Dictionary<TextPace, float> paces = new() { [TextPace.Slow] = 26, [TextPace.Normal] = 46, [TextPace.Fast] = 92 };
     private readonly int lettersPerSyllable = 4;
     private TalkId talk;
     private int line = -1;
@@ -149,9 +149,15 @@ internal sealed partial class DialogPanel(HudContext hud, SoundStage sounds) : H
             return;
         }
 
+        if (Hud.Settings.TextPace == TextPace.Instant)
+        {
+            shown = said.Length;
+            return;
+        }
+
         // It takes a breath at the end of a sentence.
         char last = shown >= 1 ? said[Math.Min((int)shown, said.Length) - 1] : ' ';
-        shown = MathF.Min(said.Length, shown + (delta * pace * (last is '.' or '!' or '?' ? 0.16f : last is ',' ? 0.35f : 1)));
+        shown = MathF.Min(said.Length, shown + (delta * paces[Hud.Settings.TextPace] * (last is '.' or '!' or '?' ? 0.16f : last is ',' ? 0.35f : 1)));
         int syllable = (int)shown / lettersPerSyllable;
 
         if (who is { } speaker && syllable != spoken && (int)shown < said.Length && char.IsLetter(said[(int)shown]))

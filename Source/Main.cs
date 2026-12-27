@@ -4,6 +4,7 @@ namespace Markwardt.ActionSim;
 internal sealed partial class Main : Node
 {
     private readonly double hushSeconds = 0.2;
+    private readonly PictureBook pictures = new();
     private Node? screen;
     private ServerRunner? server;
     private double? leaveIn;
@@ -31,6 +32,10 @@ internal sealed partial class Main : Node
     /// <summary>What the player has set.</summary>
     [Inject]
     public required ISettingsStore Settings { get; init; }
+
+    /// <summary>Draws the picture as fine as the player wants it.</summary>
+    [Inject]
+    public required IGraphics Graphics { get; init; }
 
     /// <summary>Starts hosts and finds those of others.</summary>
     [Inject]
@@ -203,6 +208,12 @@ internal sealed partial class Main : Node
         // Closing the window goes through Leave as well, so that the sounds are let go of before the engine shuts down.
         GetTree().AutoAcceptQuit = false;
         AddChild(Screens.Sounds);
+
+        // Scripted pictures are taken to be compared, so they are drawn the same whatever the player of this machine has set.
+        Graphics.Hold(options.Quality is { } quality ? pictures.All[quality] : options.Auto is not null ? pictures.All[Detail.High] : null);
+        Graphics.Apply(GetViewport());
+        Keys.Overrides = Settings.Bindings;
+        Keys.DeadZone = Settings.DeadZone;
         Views.Prepare();
 
         if (options.Auto is not null)
@@ -211,10 +222,7 @@ internal sealed partial class Main : Node
             return;
         }
 
-        if (Settings.IsFullscreen)
-        {
-            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
-        }
+        Graphics.ApplyWindow();
 
         if (options.Story is { } slot)
         {

@@ -34,6 +34,14 @@ eye_goal={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+scenery_reach={
+"type": "float",
+"value": 1.0
+}
+weather_life={
+"type": "float",
+"value": 1.0
+}
 
 [rendering]
 

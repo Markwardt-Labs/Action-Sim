@@ -12,11 +12,16 @@ internal sealed partial class StorySky : Node3D
     private readonly float width = 38;
     private readonly Vector3 home = new(-30, 6, -10);
     private readonly float glow = 36;
+    private readonly IGraphics graphics;
+    private readonly DriftView drift;
+    private int dressed;
 
     /// <summary>Builds the sky and its light.</summary>
     /// <param name="kit">The shapes and materials.</param>
-    public StorySky(IModelKit kit)
+    /// <param name="graphics">How fine the picture is drawn.</param>
+    public StorySky(IModelKit kit, IGraphics graphics)
     {
+        this.graphics = graphics;
         sky = new ShaderMaterial { Shader = kit.Shader("Welkin") };
         sky.SetShaderParameter("noise", kit.Noise);
         environment = new Godot.Environment
@@ -48,7 +53,9 @@ internal sealed partial class StorySky : Node3D
         };
         AddChild(sun);
         down = new ShaderMaterial { Shader = kit.Shader("Down") };
-        AddChild(Drift());
+        drift = new DriftView(down);
+        AddChild(drift);
+        Dress();
     }
 
     /// <summary>The light as it is.</summary>
@@ -60,6 +67,11 @@ internal sealed partial class StorySky : Node3D
     /// <param name="eye">Where the camera is.</param>
     public void Show(StoryState state, float step, Vector3 eye)
     {
+        if (dressed != graphics.Revision)
+        {
+            Dress();
+        }
+
         DayLight light = track.Follow(state, step);
         Paint(light, eye);
         environment.FogLightColor = light.Mist;
@@ -78,6 +90,14 @@ internal sealed partial class StorySky : Node3D
         down.SetShaderParameter("leaf_color", new Color(0.86f, 0.52f, 0.2f).Lerp(light.Mist, light.Drain) * light.Light);
         down.SetShaderParameter("leaves", 1 - light.Void);
         down.SetShaderParameter("glow", light.Stars * 0.7f);
+    }
+
+    private void Dress()
+    {
+        dressed = graphics.Revision;
+        graphics.Dress(environment);
+        graphics.Dress(sun, 72, DirectionalLight3D.ShadowMode.Parallel2Splits);
+        drift.Fill(graphics.Drift);
     }
 
     private void Paint(DayLight light, Vector3 eye)
@@ -103,24 +123,5 @@ internal sealed partial class StorySky : Node3D
         sky.SetShaderParameter("drowned", light.Drowned);
         sky.SetShaderParameter("hole_way", toHole.Normalized());
         sky.SetShaderParameter("hole_size", Math.Clamp(width / MathF.Max(toHole.Length(), 1), 0.18f, 0.5f));
-    }
-
-    private MultiMeshInstance3D Drift()
-    {
-        Random random = new(3);
-        Crowd crowd = new();
-
-        for (int index = 0; index < 190; index++)
-        {
-            crowd.Add(new Transform3D(Basis.Identity, new Vector3(random.NextSingle(), random.NextSingle(), random.NextSingle()) - (Vector3.One * 0.5f)), Colors.White, new Vector4(random.NextSingle(), random.NextSingle(), random.NextSingle(), random.NextSingle()));
-        }
-
-        QuadMesh card = new() { Size = new Vector2(2, 2), Material = down };
-        return new MultiMeshInstance3D
-        {
-            Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = card, InstanceCount = crowd.Count, Buffer = crowd.Numbers() },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = new Aabb(new Vector3(-5000, -5000, -5000), new Vector3(10000, 10000, 10000))
-        };
     }
 }

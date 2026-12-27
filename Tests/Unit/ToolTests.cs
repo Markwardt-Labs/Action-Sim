@@ -14,7 +14,7 @@ internal sealed class ToolTests(Node testScene) : TestClass(testScene)
     private WorldViews? views;
     private Node3D? stage;
 
-    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()));
+    private WorldViews Views => views ??= new WorldViews(content, kit, clips, new MoveArtBook(), new FoeArtBook(), new HeroLook(new CharacterForge(clips, wardrobe), kit), wardrobe, new FolkBook(wardrobe), new PropMaker(kit, new UiKit()), new SetPieceMaker(kit, new UiKit()), new Graphics(new FakeSettings()));
 
     private Node3D Stage => stage ?? throw new InvalidOperationException("The test has no stage.");
 

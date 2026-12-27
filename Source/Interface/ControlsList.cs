@@ -8,7 +8,35 @@ internal sealed partial class ControlsList : VBoxContainer
     /// <param name="keys">The input actions.</param>
     public ControlsList(IUiKit ui, IInputBindings keys)
     {
+        this.ui = ui;
+        this.keys = keys;
         AddThemeConstantOverride("separation", 3);
+        Fill();
+    }
+
+    private readonly IUiKit ui;
+    private readonly IInputBindings keys;
+    private string filled = "";
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        // The player may have changed their keys since the table was last looked at.
+        if (what == NotificationVisibilityChanged && IsVisibleInTree() && filled != keys.Overrides)
+        {
+            foreach (Node old in GetChildren())
+            {
+                RemoveChild(old);
+                old.QueueFree();
+            }
+
+            Fill();
+        }
+    }
+
+    private void Fill()
+    {
+        filled = keys.Overrides;
         Row(ui, "", "Keyboard and mouse", "Gamepad", ui.Gold, 19);
 
         foreach ((string what, string board, string pad) in keys.Help)

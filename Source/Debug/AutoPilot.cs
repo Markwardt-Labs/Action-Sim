@@ -183,7 +183,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         Node3D stage = new();
         main.AddChild(stage);
-        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(main.Views.Dusk());
         stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 42, Current = true };
         stage.AddChild(camera);
@@ -905,7 +905,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         Node3D stage = new();
         main.AddChild(stage);
-        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(main.Views.Dusk());
         Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 6.2f, Current = true };
         stage.AddChild(camera);
         camera.LookAtFromPosition(new Vector3(0, 2.75f, 20), new Vector3(0, 2.75f, 0), Vector3.Up);
@@ -978,7 +978,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         Node3D stage = new();
         main.AddChild(stage);
-        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(main.Views.Dusk());
         stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 40, Current = true };
         stage.AddChild(camera);
@@ -1031,7 +1031,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         Node3D stage = new();
         main.AddChild(stage);
-        stage.AddChild(new Atmosphere(main.Kit));
+        stage.AddChild(main.Views.Dusk());
         stage.AddChild(new ArenaView(main.Kit, main.Content.Arenas.All[0]));
         Camera3D camera = new() { Fov = 42, Current = true };
         stage.AddChild(camera);
@@ -1203,6 +1203,24 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             await Wait(tab is MenuTab.Join or MenuTab.Company ? 1.6 : 0.4);
             await Shoot($"menu_{tab.ToString().ToLowerInvariant()}");
         }
+
+        // Every page of the settings, and again scrolled to its end where it is longer than the panel.
+        foreach (SettingsPanel panel in Nodes(main).OfType<SettingsPanel>().ToArray())
+        {
+            foreach (SettingsTab tab in Enum.GetValues<SettingsTab>())
+            {
+                panel.Open(tab);
+                await Wait(0.4);
+                await Shoot($"settings_{tab.ToString().ToLowerInvariant()}");
+
+                foreach (ScrollContainer scroll in Nodes(panel).OfType<ScrollContainer>().Where(scroll => scroll.GetVScrollBar().Visible))
+                {
+                    scroll.ScrollVertical = (int)scroll.GetVScrollBar().MaxValue;
+                    await Wait(0.3);
+                    await Shoot($"settings_{tab.ToString().ToLowerInvariant()}_end");
+                }
+            }
+        }
     }
 
     // The pages of the hero in the middle of the story, at the part that is asked for or at one early and one late.
@@ -1290,6 +1308,14 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Press(main.Keys.Pause);
         await Wait(0.5);
         await Shoot("dev_menu_skipped");
+
+        foreach (Button opener in Nodes(main).OfType<PauseMenu>().SelectMany(menu => Nodes(menu).OfType<Button>()).Where(button => button.Text == "Settings").ToArray())
+        {
+            opener.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        await Wait(0.5);
+        await Shoot("dev_menu_settings");
         main.Settings.IsDevMode = was;
 
         // Until the place is there to be seen, which takes long where the picture is painted slowly.

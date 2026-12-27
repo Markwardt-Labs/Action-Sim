@@ -7,6 +7,7 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
 {
     private readonly IGameContent content = TestWorld.Content;
     private readonly float frame = 1 / 60f;
+    private readonly FakeSettings settings = new();
     private CameraRig? rig;
 
     private CameraRig Rig => rig ?? throw new InvalidOperationException("The camera was not built.");
@@ -17,7 +18,9 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
     {
         InputBindings keys = new();
         keys.Install();
-        rig = new CameraRig(keys, new FakeSettings());
+        new FactorySettings().Restore(settings, SettingsTab.Gameplay);
+        new FactorySettings().Restore(settings, SettingsTab.Video);
+        rig = new CameraRig(keys, settings);
         TestScene.AddChild(rig);
     }
 
@@ -27,6 +30,52 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
     {
         Rig.Free();
         rig = null;
+    }
+
+    /// <summary>The camera sees as wide as the player wants, shakes as much, swings to a locked target only if wanted, and softens what lies behind a talk.</summary>
+    [Test]
+    public void ItDoesAsThePlayerHasSet()
+    {
+        settings.FieldOfView = 70;
+        settings.CameraShake = 0;
+        settings.IsTargetFollowed = false;
+        Vector3 feet = new(0, 0, 0);
+        Rig.Place(feet, 0);
+
+        for (int time = 0; time < 120; time++)
+        {
+            Rig.Follow(feet, 0, null, false, 0, frame);
+        }
+
+        Rig.Lens.Fov.ShouldBe(70, 0.01f);
+        float yaw = Rig.Yaw;
+        Vector3 still = Rig.Lens.GlobalPosition;
+        Rig.Shake(1);
+        Rig.Follow(feet, 0, null, false, 0, frame);
+        Rig.Lens.GlobalPosition.DistanceTo(still).ShouldBeLessThan(0.001f);
+
+        for (int time = 0; time < 30; time++)
+        {
+            Rig.Follow(feet, 0, new Vector3(6, 1, 0), false, 0, frame);
+        }
+
+        Rig.Yaw.ShouldBe(yaw, 0.001f);
+        settings.IsTargetFollowed = true;
+        Rig.Follow(feet, 0, new Vector3(6, 1, 0), false, 0, frame);
+        Rig.Yaw.ShouldNotBe(yaw);
+
+        Rig.Lens.Attributes.ShouldBeNull();
+
+        for (int time = 0; time < 30; time++)
+        {
+            Rig.Attend(feet, new Vector3(0, 1.4f, -2), null, frame);
+            Rig.Follow(feet, 0, null, false, 0, frame);
+        }
+
+        Rig.Lens.Attributes.ShouldBeOfType<CameraAttributesPractical>().DofBlurFarEnabled.ShouldBeTrue();
+        settings.Graphics = settings.Graphics with { HasSoftFocus = false };
+        Rig.Follow(feet, 0, null, false, 0, frame);
+        Rig.Lens.Attributes.ShouldBeNull();
     }
 
     /// <summary>In the railway car the camera stays between the walls, wherever the hero goes and looks, and keeps far enough away to show them.</summary>
