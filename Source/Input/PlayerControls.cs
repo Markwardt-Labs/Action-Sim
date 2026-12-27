@@ -39,7 +39,16 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     public event Action? Hurried;
 
     /// <summary>Whether the player's hands are on the game rather than on a menu over it.</summary>
-    public bool IsEnabled { get; set; } = true;
+    public bool IsEnabled
+    {
+        get;
+        set
+        {
+            // What closed the menu may still be held, and is not meant for the hero.
+            isPressKept |= value && !field;
+            field = value;
+        }
+    } = true;
 
     /// <summary>Whether somebody waits for the player's answer, so that the buttons choose one.</summary>
     public bool IsAsked { get; set; }
@@ -61,15 +70,26 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     /// <summary>The entity locked on to, or the one who is followed by somebody who only looks on, or zero.</summary>
     public int Target { get; private set; }
 
+    /// <summary>Gives a command from a menu that lies over the game.</summary>
+    /// <param name="code">The command.</param>
+    public void Order(CommandCode code)
+    {
+        if (menu.IsAllowed(code))
+        {
+            queued = code;
+        }
+    }
+
     /// <inheritdoc />
     public PlayerInput Sample()
     {
         if (!IsEnabled || IsWatching)
         {
+            CommandCode ordered = IsWatching ? CommandCode.None : queued;
             latched = InputButtons.None;
             queued = CommandCode.None;
             isSprinting = false;
-            return PlayerInput.From(InputButtons.None, Vector3.Zero, Target);
+            return PlayerInput.From(InputButtons.None, Vector3.Zero, Target, ordered);
         }
 
         InputButtons buttons = latched;

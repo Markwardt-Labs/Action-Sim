@@ -25,8 +25,21 @@ Friends on your network find your story under **Story Mode**, **Join a friend's 
 - **Sprinting.** Hold Shift while you walk, whenever nobody is out to fight you.
 - **Blocking and stepping aside.** Hold guard while standing to block from the front, and press it while moving in a fight to step aside. Stepping aside is more modest than the roll of battle mode, until the hero has learned better, and there is a short rest between two of them.
 - **Food.** Bread and jam heal, from the command menu or with a key of their own. You stand still while you eat.
-- **The pack** holds tools, charms, clothes and what your hero has learned. Two charms count at a time. Tools and charms can be changed whenever nothing is after you, and clothes at any time.
+- **Changing gear.** Two charms count at a time. Tools and charms can be changed whenever nothing is after you, once things have become serious, and clothes at any time.
 - **Falling.** A friend who stays beside you helps you up. When everyone has fallen, the fight begins again.
+
+### Your hero's pages
+
+Tab (left bumper) opens the pages of your hero, and Q and E (the bumpers) turn them. The arrow keys, W A S D, the d-pad or the mouse move the cursor, Enter or A chooses, and Esc or B steps back. The story goes on meanwhile: your health stays in view, and the foot of the page warns when something is after you.
+
+| Page | What it holds |
+| --- | --- |
+| Hero | Tool, two charms and clothes, each with everything there is to change it for, and what the choice would do to your measures. Drag or push the right stick to turn the hero |
+| Bag | Everything you have found: food, which can be eaten from here, tools, charms, clothes and keepsakes. New things carry a mark |
+| Skills | Your echo energy and the skill it has gone into, and what can be done with the tool in hand |
+| Journey | The parts of the chapter as lanterns, with a word on each that is behind you, and the task at hand |
+| Party | Who is along, what they carry and how they are |
+| Guide | Every lesson so far, and all controls |
 
 ## Battle mode
 
@@ -44,7 +57,7 @@ Choose **Join a match**, then pick a match from the list of those found on your 
 
 ### The lobby
 
-Everyone arrives in the lobby, where training posts stand, whatever is spent comes back and nobody can be harmed, so that moves can be tried out. The pack button opens a page with the rules of the battle on one side and your hero on the other. The leader, who is the first player to have entered (the host, when the match is hosted from the title screen), sets the rules and starts the battle, from the page or with Enter or Start.
+Everyone arrives in the lobby, where training posts stand, whatever is spent comes back and nobody can be harmed, so that moves can be tried out. Tab opens a page with the rules of the battle on one side and your hero on the other. The leader, who is the first player to have entered (the host, when the match is hosted from the title screen), sets the rules and starts the battle, from the page or with Enter or Start.
 
 | Rule | Choices |
 | --- | --- |
@@ -69,7 +82,7 @@ Blows and spells do two fifths of the damage to a player that they do to a monst
 
 ### Tournament
 
-Everyone is drawn into a bracket, and whoever has no opponent goes on without a fight. Bouts are fought at the same time on courts inside a fence of light, which nobody can leave. Fighters have twice the usual health, one without a partner against two has twice that again, and a fall is final. When the time for a fight is up, whoever has more health left wins it. Those waiting or out watch, and the pack button shows the bracket. The final is fought in the middle, once all other bouts are over.
+Everyone is drawn into a bracket, and whoever has no opponent goes on without a fight. Bouts are fought at the same time on courts inside a fence of light, which nobody can leave. Fighters have twice the usual health, one without a partner against two has twice that again, and a fall is final. When the time for a fight is up, whoever has more health left wins it. Those waiting or out watch, and Tab shows the bracket. The final is fought in the middle, once all other bouts are over.
 
 ### Monster rounds
 
@@ -96,15 +109,15 @@ Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1
 | Guard (hold, standing), dodge (running), air slide | Shift, right click | X |
 | Sprint (hold, running outside of a fight) | Shift | X, or press left stick |
 | Reaction command | E | Y |
-| Lock on, let go | Tab, middle click | Right bumper |
+| Lock on, let go | Q, middle click | Right bumper |
 | Next target | R | Press right stick |
 | Command menu up, down | Arrow keys, mouse wheel | D-pad |
-| Command menu confirm, back | Right arrow; Q, left arrow | D-pad right, left |
+| Command menu confirm, back | Right arrow; C, left arrow | D-pad right, left |
 | Flare, Frost, Volt, Mend, Pull, Mirror | 1 to 6 | Command menu |
 | Tonic, Ether | Z, X | Command menu |
 | Ember, Tide, revert | F, G, V | Command menu |
 | Bread, jam (story) | Z, X | Command menu |
-| Pack (story), rules (lobby), scores (battle) | I | Left bumper |
+| Hero (story), rules (lobby), scores (battle) | Tab, I | Left bumper |
 | Next, previous fighter (watching) | Attack, guard | A, X |
 | Start the battle (leader) | Enter | Start |
 | Menu | Esc | Back |

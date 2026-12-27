@@ -75,6 +75,13 @@ internal sealed partial class PlayerView : Node3D
     /// <summary>Whether the hero is dressed on the spot, for pictures that must show it whole. Otherwise a look is built beside the game, and until it is ready the hero wears the last one, or is not seen at all when it is the first.</summary>
     public bool IsPrompt { get; init; }
 
+    /// <summary>Whether the hero stands at ease from the start, as on a page of a menu, instead of being on guard for a moment first.</summary>
+    public bool IsAtEase
+    {
+        get => animator.IsAtEase;
+        set => animator.IsAtEase = value;
+    }
+
     /// <summary>The color the hero's blade leaves in the air.</summary>
     public Color Edge => gear?.Edge ?? Colors.White;
 

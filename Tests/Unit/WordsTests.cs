@@ -17,6 +17,7 @@ internal sealed class WordsTests(Node testScene) : TestClass(testScene)
         foreach (StoryBeat beat in Enum.GetValues<StoryBeat>())
         {
             Check(words.Beat(beat), 60, beat.ToString());
+            Check(words.Recap(beat), longestLine, beat.ToString());
         }
 
         foreach (ObjectiveId id in Enum.GetValues<ObjectiveId>().Where(id => id != ObjectiveId.None))
@@ -36,6 +37,24 @@ internal sealed class WordsTests(Node testScene) : TestClass(testScene)
             Check(text, 220, id.ToString());
             text.Count(letter => letter == '{').ShouldBe(text.Count(letter => letter == '}'), id.ToString());
         }
+
+        foreach (SceneId scene in new[] { SceneId.Town, SceneId.FoldedPlanks, SceneId.DryMere, SceneId.LongRise, SceneId.Train })
+        {
+            Check(words.Place(scene), 30, scene.ToString());
+        }
+
+        for (int hour = 0; hour < 24; hour++)
+        {
+            Check(words.Hour(hour), 12, hour.ToString(CultureInfo.InvariantCulture));
+        }
+
+        words.Days.Select(day => day.From).ShouldBeInOrder();
+        words.Days[0].From.ShouldBe(default);
+        words.Lessons.Select(entry => entry.Lesson).ShouldBeUnique();
+
+        words.Train(0).ShouldBeEmpty();
+        words.Train(1).ShouldNotBeEmpty();
+        words.Train(99).ShouldBeEmpty();
 
         foreach (BarkId id in Enum.GetValues<BarkId>().Where(id => id != BarkId.None))
         {
@@ -86,6 +105,14 @@ internal sealed class WordsTests(Node testScene) : TestClass(testScene)
         {
             Check(gear.Find(find), 40, find.ToString());
         }
+
+        foreach (Kit keepsake in new[] { Kit.Top, Kit.OarBlade, Kit.Doll })
+        {
+            Check(gear.Keepsake(keepsake), longestLine, keepsake.ToString());
+        }
+
+        Check(gear.Bread.Text, longestLine, gear.Bread.Name);
+        Check(gear.Jam.Text, longestLine, gear.Jam.Name);
 
         foreach (WeaponDefinition weapon in content.Weapons.All.Where(weapon => weapon.Id > WeaponId.Bare))
         {

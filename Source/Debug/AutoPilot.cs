@@ -64,6 +64,14 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowMenu();
                     break;
 
+                case "pages":
+                    await ShowPages();
+                    break;
+
+                case "icons":
+                    ShowIcons();
+                    break;
+
                 case "fitting":
                     await ShowFitting();
                     break;
@@ -123,6 +131,30 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
         // The scenario ends the way a player ends the game, by closing the window.
         GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+    }
+
+    // Every icon of the menus, large and as small as they are shown.
+    private void ShowIcons()
+    {
+        IconBook book = new();
+        IconId[] icons = [.. Enum.GetValues<IconId>().Where(id => id != IconId.None)];
+        int columns = 9;
+        Image sheet = Image.CreateEmpty(columns * 176, ((icons.Length + columns - 1) / columns) * 176, false, Image.Format.Rgba8);
+        sheet.Fill(new Color(0.13f, 0.11f, 0.27f));
+
+        for (int index = 0; index < icons.Length; index++)
+        {
+            Image icon = book.Paint(icons[index]).Texture.GetImage();
+            icon.ClearMipmaps();
+            Image small = (Image)icon.Duplicate();
+            icon.Resize(128, 128, Image.Interpolation.Trilinear);
+            small.Resize(36, 36, Image.Interpolation.Trilinear);
+            Vector2I corner = new(index % columns * 176, index / columns * 176);
+            sheet.BlendRect(icon, new Rect2I(0, 0, 128, 128), corner + new Vector2I(4, 8));
+            sheet.BlendRect(small, new Rect2I(0, 0, 36, 36), corner + new Vector2I(136, 100));
+        }
+
+        sheet.SavePng($"{options.Out}/icons.png");
     }
 
     // Every place from straight above, as whoever walks there meets it.
@@ -1114,16 +1146,57 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             await Wait(tab is MenuTab.Join or MenuTab.Company ? 1.6 : 0.4);
             await Shoot($"menu_{tab.ToString().ToLowerInvariant()}");
         }
+    }
 
-        // The pack belongs to the story, but needs nothing of it to be looked at.
-        HeroRecord hero = new Shortcut().To(StoryBeat.End, WeaponId.Pole).Hero;
-        PackScreen pack = new(new UiKit(), main.Content);
-        CanvasLayer above = new() { Layer = 5 };
-        above.AddChild(pack);
-        main.AddChild(above);
-        pack.Open(new PlayerState { Kit = hero.Kit, Weapon = hero.Weapon, Charms = (int)hero.FirstCharm | ((int)hero.SecondCharm << 8), Dress = ActionSim.Dress.TravelingCoat, Skill = SkillId.Riposte, Energy = hero.Energy, Bread = hero.Bread, Jam = hero.Jam }, true);
-        await Wait(0.4);
-        await Shoot("menu_pack");
+    // The pages of the hero in the middle of the story, at the part that is asked for or at one early and one late.
+    private async Task ShowPages()
+    {
+        foreach (StoryBeat beat in options.Beat is { } only ? [only] : new[] { StoryBeat.Reeds, StoryBeat.End })
+        {
+            int port = (options.Port ?? 27987) + (int)beat;
+            JourneyRecord journey = new Shortcut().To(beat, options.Tool ?? WeaponId.Pole);
+            main.Tell(journey with { TrainColor = 2, TrainName = 3, Hero = journey.Hero with { Skill = SkillId.Riposte } }, null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, null);
+            await Wait(1);
+            StoryInput input = new(main.Content, WeaponId.Knife, SkillId.Roll);
+            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), "Ben", main.Wardrobe.Shuffle(new Random(31)), null, new Shortcut().To(beat, WeaponId.Mallet).Hero with { Dress = beat == StoryBeat.End ? ActionSim.Dress.Oilskin : ActionSim.Dress.Own }), input);
+            input.Client = guest;
+            guests.Add(guest);
+            guest.Ask(RequestKind.See, 1);
+
+            // Somebody may still walk up to the hero after the picture has cleared, so it has to be quiet for a while.
+            double quiet = 0;
+
+            for (double waited = 0; waited < 60 && quiet < 4; waited += 0.25)
+            {
+                await Wait(0.25);
+                bool isQuiet = main.Game?.World is { Story: { Shot: ShotId.None }, Self.Action: PlayerAction.Idle } && Nodes(main).OfType<VeilPanel>().Any(veil => veil.Darkness < 0.01f);
+                quiet = isQuiet ? quiet + 0.25 : 0;
+            }
+
+            await Press(main.Keys.Pack);
+
+            foreach (HeroTab tab in Enum.GetValues<HeroTab>())
+            {
+                await Wait(tab == HeroTab.Hero ? 2.5 : 1);
+                await Shoot($"pages_{beat}_{(int)tab}_{tab}");
+
+                foreach (string key in tab switch { HeroTab.Hero => new[] { "ui_accept", "ui_down" }, HeroTab.Bag => ["ui_down", "ui_right"], HeroTab.Skills => ["ui_right", "ui_right"], HeroTab.Journey => ["ui_left"], HeroTab.Guide => ["ui_up"], _ => [] })
+                {
+                    await Press(key);
+                    await Wait(0.3);
+                }
+
+                if (tab != HeroTab.Party)
+                {
+                    await Shoot($"pages_{beat}_{(int)tab}_{tab}_more");
+                }
+
+                await Press(main.Keys.PageOn);
+            }
+
+            guests.ForEach(friend => friend.Dispose());
+            guests.Clear();
+        }
     }
 
     // A party that makes its heroes: every basic outfit on its body, two friends who come meanwhile, and the story that begins with all three. Then somebody comes along later, without a hero.

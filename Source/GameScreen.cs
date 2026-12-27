@@ -61,10 +61,14 @@ internal sealed partial class GameScreen : Node
         AddChild(layer);
         hud = new Hud(new HudContext(ui, content, wardrobe, folk, keys, menu, World, Camera, Controls, Client), sounds, ticket.IsStory) { Theme = ui.Theme };
         layer.AddChild(hud);
-        pack = new PackScreen(ui, content);
+        pack = new HeroMenu(ui, keys, content, kit, views, wardrobe);
         layer.AddChild(pack);
         pack.Asked += Client.Ask;
+        pack.Eaten += code => Controls.Order(code);
         pack.Closed += Unpack;
+        pack.Moved += () => sounds.Play(SoundKind.MenuMove, -10);
+        pack.Confirmed += () => sounds.Play(SoundKind.MenuConfirm, -7);
+        pack.Denied += () => sounds.Play(SoundKind.MenuDeny, -7);
         lobby = new LobbyScreen(ui, content);
         layer.AddChild(lobby);
         lobby.Asked += Client.Ask;
@@ -108,7 +112,7 @@ internal sealed partial class GameScreen : Node
     private readonly Node3D stage;
     private readonly FrameClock clock = new();
     private readonly Backdrop backdrop;
-    private readonly PackScreen pack;
+    private readonly HeroMenu pack;
     private readonly LobbyScreen lobby;
     private readonly FittingScreen fitting;
     private readonly double longestWait = 25;
@@ -146,9 +150,6 @@ internal sealed partial class GameScreen : Node
     private bool IsPlaying => pilot is null && !pause.Visible && !fitting.Visible;
 
     private bool IsLeader => World.Match.Leader == World.SelfId;
-
-    // Whether the host is likely to let tools and charms be changed: once things have become serious, and while nothing is after anyone.
-    private bool CanChange => World.Story is { } story && story.Signs.HasFlag(Signs.Gauges) && !World.Targets.Any(target => target.IsFoe && !target.IsPlayer);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -211,12 +212,21 @@ internal sealed partial class GameScreen : Node
 
     /// <inheritdoc />
     public override void _Input(InputEvent @event)
-        => keys.Notice(@event);
+    {
+        keys.Notice(@event);
+
+        // The page of the lobby has a cursor, which the engine would move on with this key.
+        if (lobby.Visible && @event.IsActionPressed(keys.Pack))
+        {
+            Unpack();
+            GetViewport().SetInputAsHandled();
+        }
+    }
 
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event.IsActionPressed(keys.Pause) && (pack.Visible || lobby.Visible))
+        if (@event.IsActionPressed(keys.Pause) && lobby.Visible)
         {
             Unpack();
         }
@@ -226,18 +236,15 @@ internal sealed partial class GameScreen : Node
         }
         else if (@event.IsActionPressed(keys.Pack) && !pause.Visible)
         {
-            if (pack.Visible || lobby.Visible)
-            {
-                Unpack();
-            }
-            else if (World is { Story: null, Self: { } hero })
+            if (World is { Story: null, Self: { } hero })
             {
                 Consult(hero);
             }
             else if (pilot is null && World is { Story.Shot: ShotId.None, Self: { Action: not PlayerAction.Talk } self })
             {
-                pack.Open(self, CanChange);
+                pack.Open(Standing(self));
                 Controls.IsEnabled = false;
+                hud.Visible = false;
                 Look(false);
             }
         }
@@ -383,9 +390,11 @@ internal sealed partial class GameScreen : Node
 
         Rehearse(story.Beat);
 
+        pack.Notice(self.Kit);
+
         if (pack.Visible)
         {
-            pack.Follow(self, CanChange);
+            pack.Follow(Standing(self), step);
 
             if (story.Shot != ShotId.None || self.Action == PlayerAction.Talk)
             {
@@ -484,9 +493,26 @@ internal sealed partial class GameScreen : Node
         }
     }
 
+    private HeroStanding Standing(PlayerState self)
+        => new()
+        {
+            Self = self,
+            Story = World.Story ?? new StoryState(),
+            Party = World.Scores,
+            Own = World.SelfId,
+            Tick = World.Tick,
+            IsHunted = World.Targets.Any(target => target.IsFoe && !target.IsPlayer),
+            Port = Host?.Port
+        };
+
     private void Unpack()
     {
-        pack.Visible = false;
+        if (pack.Visible)
+        {
+            pack.Close();
+            hud.Visible = true;
+        }
+
         lobby.Visible = false;
         Controls.IsEnabled = IsPlaying;
         Look(IsPlaying);

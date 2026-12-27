@@ -38,6 +38,25 @@ internal sealed class GearWords
         [Kit.Doll] = "Tumbling doll"
     };
 
+    private readonly Dictionary<Kit, string> keepsakes = new()
+    {
+        [Kit.Top] = "Off the shelf in the hulk. It spins for longer than it ought to, and never wanders.",
+        [Kit.OarBlade] = "Off the shelf in the hulk. Split down the middle, and too good to burn.",
+        [Kit.Doll] = "Off the shelf in the hulk. Push it over. It gets up."
+    };
+
+    /// <summary>What there is to say about bread.</summary>
+    public (string Name, string Text) Bread { get; } = ("Bread", "Dot's. It was warm when you got it.");
+
+    /// <summary>What there is to say about jam.</summary>
+    public (string Name, string Text) Jam { get; } = ("Jam", "Cherry. The jar goes back when it is empty.");
+
+    /// <summary>Gets a word about something that is only kept.</summary>
+    /// <param name="find">The keepsake.</param>
+    /// <returns>The words, or nothing for what is none.</returns>
+    public string Keepsake(Kit find)
+        => keepsakes.GetValueOrDefault(find, "");
+
     /// <summary>Gets the name and the use of a charm.</summary>
     /// <param name="id">The charm.</param>
     /// <returns>Both.</returns>

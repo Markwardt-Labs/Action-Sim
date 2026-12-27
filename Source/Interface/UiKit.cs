@@ -42,6 +42,17 @@ internal interface IUiKit
     /// <param name="lean">How far the top is pushed to the right, as a share of the height.</param>
     void Edge(CanvasItem on, Rect2 box, Color color, float width = 2, float lean = 0.28f);
 
+    /// <summary>Has the icons painted before anybody looks at one.</summary>
+    void Prepare();
+
+    /// <summary>Draws an icon, or nothing yet while it is still being painted.</summary>
+    /// <param name="on">What to draw on.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="middle">Where its middle is.</param>
+    /// <param name="size">How wide and tall it is.</param>
+    /// <param name="tint">What its colors are multiplied by, or null to leave them as they are.</param>
+    void Icon(CanvasItem on, IconId icon, Vector2 middle, float size, Color? tint = null);
+
     /// <summary>Writes outlined text.</summary>
     /// <param name="on">What to draw on.</param>
     /// <param name="font">The font.</param>
@@ -66,6 +77,8 @@ internal sealed class UiKit : IUiKit
         Bold = ResourceLoader.Load<Font>("res://Assets/Interface/Fonts/AlegreyaSans-Bold.ttf");
         Theme = Build();
     }
+
+    private readonly IconBook icons = new();
 
     /// <inheritdoc />
     public Font Title { get; }
@@ -106,6 +119,19 @@ internal sealed class UiKit : IUiKit
     {
         Vector2[] corners = Corners(box, lean);
         on.DrawPolyline([.. corners, corners[0]], color, width, true);
+    }
+
+    /// <inheritdoc />
+    public void Prepare()
+        => icons.Prepare();
+
+    /// <inheritdoc />
+    public void Icon(CanvasItem on, IconId icon, Vector2 middle, float size, Color? tint = null)
+    {
+        if (icons.Find(icon) is { } picture)
+        {
+            on.DrawTextureRect(picture, new Rect2(middle - (Vector2.One * size * 0.5f), Vector2.One * size), false, tint);
+        }
     }
 
     /// <inheritdoc />

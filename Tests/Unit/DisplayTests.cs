@@ -290,7 +290,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         hero.State.Position = new Vector3(0, 0, -18);
         post.State.Position = new Vector3(0, 0, 18);
         (await Driver.Until(() => screen.World.Targets.All(target => target.Center.DistanceTo(screen.World.SelfPosition) > 33))).ShouldBeTrue();
-        await Driver.Tap(Key.Tab);
+        await Driver.Tap(Key.Q);
         screen.Controls.Target.ShouldBe(0);
         hero.State.Position = new Vector3(0, 0, -4);
         post.State.Position = Vector3.Zero;
@@ -302,7 +302,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         Ui.Written.ShouldNotContain("locked on");
         (await Driver.Until(() => hero.State.Action == PlayerAction.Idle)).ShouldBeTrue();
 
-        await Driver.Tap(Key.Tab);
+        await Driver.Tap(Key.Q);
         screen.Controls.Target.ShouldBe(post.Id);
         (await Reads("locked on")).ShouldBeTrue();
         Ui.Written.ShouldContain("Training Post");
@@ -403,7 +403,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         await Driver.Tap(Key.Left);
         (await Reads("ACTIONS")).ShouldBeTrue();
         (await Driver.Until(() => !Input.IsActionPressed(house.Backstage.Keys.MenuBack), 1)).ShouldBeTrue();
-        await Driver.Tap(Key.Q);
+        await Driver.Tap(Key.C);
         (await Reads("ACTIONS")).ShouldBeTrue();
 
         await Driver.Click(MouseButton.WheelUp);

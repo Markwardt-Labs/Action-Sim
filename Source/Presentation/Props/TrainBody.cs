@@ -69,7 +69,7 @@ internal sealed partial class TrainBody : Node3D
     private readonly List<GeometryInstance3D> lights = [];
     private readonly List<(OmniLight3D Light, float Energy)> lamps = [];
     private readonly Color glow = new(1, 0.78f, 0.42f);
-    private readonly string[] names = ["", "The Tomorrow", "The Long Way Round", "The Lamplighter", "The Gray Heron", "The Thirteenth Turn", "The Warm Loaf"];
+    private readonly StoryWords words = new();
     private (int Color, int Name)? dress;
 
     /// <summary>Whether the lid lies over the core under the floor of the cab.</summary>
@@ -91,7 +91,6 @@ internal sealed partial class TrainBody : Node3D
     public void Dress(int color, int name)
     {
         color = Math.Clamp(color, 0, builder.Colors.Count - 1);
-        name = Math.Clamp(name, 0, names.Length - 1);
 
         if (dress == (color, name))
         {
@@ -238,7 +237,7 @@ internal sealed partial class TrainBody : Node3D
         }
 
         float room = 1.44f;
-        TextMesh letters = new() { Text = names[name], Font = ui.Title, FontSize = 32, PixelSize = 0.0062f, Depth = 0.02f, CurveStep = 4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        TextMesh letters = new() { Text = words.Train(name), Font = ui.Title, FontSize = 32, PixelSize = 0.0062f, Depth = 0.02f, CurveStep = 4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         float wide = letters.GetAabb().Size.X;
         board.AddChild(new MeshInstance3D { Mesh = letters, MaterialOverride = fitter.Kit.Coat(new Color(0.98f, 0.82f, 0.46f), 0.5f, 0.12f, 0.1f), Position = new Vector3(0.16f, 0, 0.026f), Scale = Vector3.One * MathF.Min(room / wide, 1) });
     }

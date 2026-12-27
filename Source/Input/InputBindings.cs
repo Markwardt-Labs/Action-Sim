@@ -81,8 +81,14 @@ internal interface IInputBindings
     /// <summary>Whether the player last used a gamepad, so that hints name its buttons.</summary>
     bool IsPad { get; }
 
-    /// <summary>Opens and closes the pack in the story.</summary>
+    /// <summary>Opens and closes the pages of the hero in the story, the rules in the lobby and the scores in a battle.</summary>
     StringName Pack { get; }
+
+    /// <summary>Turn to the page before, in a menu that has several.</summary>
+    StringName PageBack { get; }
+
+    /// <summary>Turn to the next page.</summary>
+    StringName PageOn { get; }
 
     /// <summary>Makes the actions known to the engine. Doing so twice changes nothing.</summary>
     void Install();
@@ -95,6 +101,11 @@ internal interface IInputBindings
     /// <param name="token">What it does, as the hints write it.</param>
     /// <returns>The button.</returns>
     string Name(string token);
+
+    /// <summary>Gets what is written on a button itself, for a picture of it.</summary>
+    /// <param name="token">What it does in a menu.</param>
+    /// <returns>A word or a letter.</returns>
+    string Cap(string token);
 }
 
 /// <inheritdoc cref="IInputBindings" />
@@ -110,12 +121,22 @@ internal sealed class InputBindings : IInputBindings
         ["guard"] = ("Shift", "X"),
         ["sprint"] = ("Shift", "X"),
         ["reaction"] = ("E", "Y"),
-        ["lock"] = ("Tab", "the right bumper"),
+        ["lock"] = ("Q", "the right bumper"),
         ["menu"] = ("the arrow keys", "the D-pad"),
-        ["pack"] = ("I", "the left bumper"),
+        ["pack"] = ("Tab", "the left bumper"),
         ["start"] = ("Enter", "Start"),
         ["bread"] = ("Z", "Items"),
         ["jam"] = ("X", "Items")
+    };
+
+    private readonly Dictionary<string, (string Key, string Pad)> caps = new()
+    {
+        ["before"] = ("Q", "LB"),
+        ["next"] = ("E", "RB"),
+        ["choose"] = ("Enter", "A"),
+        ["back"] = ("Esc", "B"),
+        ["close"] = ("Tab", "B"),
+        ["turn"] = ("Drag", "R")
     };
 
     /// <inheritdoc />
@@ -185,6 +206,12 @@ internal sealed class InputBindings : IInputBindings
     public StringName Pack { get; } = "open_pack";
 
     /// <inheritdoc />
+    public StringName PageBack { get; } = "page_back";
+
+    /// <inheritdoc />
+    public StringName PageOn { get; } = "page_on";
+
+    /// <inheritdoc />
     public bool IsPad { get; private set; }
 
     /// <inheritdoc />
@@ -219,15 +246,15 @@ internal sealed class InputBindings : IInputBindings
         ("Guard (hold, still) / dodge (running) / air slide", "Shift, right mouse", "X"),
         ("Sprint (hold, running, out of a fight)", "Shift", "X, left stick press"),
         ("Reaction command", "E", "Y"),
-        ("Lock on / let go", "Tab, middle mouse", "Right bumper"),
+        ("Lock on / let go", "Q, middle mouse", "Right bumper"),
         ("Next target", "R", "Right stick press"),
         ("Command menu up / down", "Arrows, mouse wheel", "D-pad"),
-        ("Command menu confirm / back", "Right arrow / Q, left arrow", "D-pad right / left"),
+        ("Command menu confirm / back", "Right arrow / C, left arrow", "D-pad right / left"),
         ("Spells: Flare, Frost, Volt, Mend, Pull, Mirror", "1 2 3 4 5 6", "Command menu"),
         ("Tonic / Ether", "Z / X", "Command menu"),
         ("Ember / Tide / revert", "F / G / V", "Command menu"),
         ("Bread / jam, in the story", "Z / X", "Command menu"),
-        ("Pack in the story, rules in the lobby, scores in a battle", "I", "Left bumper"),
+        ("Your hero in the story, rules in the lobby, scores", "Tab, I", "Left bumper"),
         ("Next / previous fighter, while you look on", "Attack / guard", "A / X"),
         ("Start the battle (leader)", "Enter", "Start"),
         ("Pause", "Escape", "Back"),
@@ -251,16 +278,22 @@ internal sealed class InputBindings : IInputBindings
         Bind(Dash, Key(Godot.Key.Shift), Pad(JoyButton.X));
         Bind(Sprint, Pad(JoyButton.LeftStick));
         Bind(Reaction, Key(Godot.Key.E), Pad(JoyButton.Y));
-        Bind(Lock, Key(Godot.Key.Tab), Mouse(MouseButton.Middle), Pad(JoyButton.RightShoulder));
+        Bind(Lock, Key(Godot.Key.Q), Mouse(MouseButton.Middle), Pad(JoyButton.RightShoulder));
         Bind(Switch, Key(Godot.Key.R), Pad(JoyButton.RightStick));
         Bind(MenuUp, Key(Godot.Key.Up), Mouse(MouseButton.WheelUp), Pad(JoyButton.DpadUp));
         Bind(MenuDown, Key(Godot.Key.Down), Mouse(MouseButton.WheelDown), Pad(JoyButton.DpadDown));
         Bind(MenuConfirm, Key(Godot.Key.Right), Pad(JoyButton.DpadRight));
-        Bind(MenuBack, Key(Godot.Key.Q), Key(Godot.Key.Left), Pad(JoyButton.DpadLeft));
+        Bind(MenuBack, Key(Godot.Key.C), Key(Godot.Key.Left), Pad(JoyButton.DpadLeft));
         Bind(Start, Key(Godot.Key.Enter), Key(Godot.Key.KpEnter), Pad(JoyButton.Start));
         Bind(Pause, Key(Godot.Key.Escape), Pad(JoyButton.Back));
-        Bind(Pack, Key(Godot.Key.I), Pad(JoyButton.LeftShoulder));
+        Bind(Pack, Key(Godot.Key.Tab), Key(Godot.Key.I), Pad(JoyButton.LeftShoulder));
+        Bind(PageBack, Key(Godot.Key.Q), Pad(JoyButton.LeftShoulder));
+        Bind(PageOn, Key(Godot.Key.E), Pad(JoyButton.RightShoulder));
         Bind(Stats, Key(Godot.Key.F3));
+
+        // The engine moves the cursor of its menus with a gamepad, but binds no button to choose or to go back.
+        Lend("ui_accept", Pad(JoyButton.A));
+        Lend("ui_cancel", Pad(JoyButton.B));
         Key[] keys = [Godot.Key.Key1, Godot.Key.Key2, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.Key5, Godot.Key.Key6, Godot.Key.Z, Godot.Key.X, Godot.Key.F, Godot.Key.G, Godot.Key.V];
 
         for (int index = 0; index < Shortcuts.Count; index++)
@@ -283,6 +316,10 @@ internal sealed class InputBindings : IInputBindings
     public string Name(string token)
         => names.TryGetValue(token, out (string Key, string Pad) name) ? IsPad ? name.Pad : name.Key : token;
 
+    /// <inheritdoc />
+    public string Cap(string token)
+        => caps.TryGetValue(token, out (string Key, string Pad) cap) ? IsPad ? cap.Pad : cap.Key : token;
+
     private void Bind(StringName action, params InputEvent[] events)
     {
         if (InputMap.HasAction(action))
@@ -293,6 +330,14 @@ internal sealed class InputBindings : IInputBindings
         InputMap.AddAction(action, deadzone);
 
         foreach (InputEvent input in events)
+        {
+            InputMap.ActionAddEvent(action, input);
+        }
+    }
+
+    private void Lend(StringName action, InputEvent input)
+    {
+        if (!InputMap.ActionHasEvent(action, input))
         {
             InputMap.ActionAddEvent(action, input);
         }

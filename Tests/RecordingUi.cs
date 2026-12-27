@@ -46,6 +46,14 @@ internal sealed class RecordingUi(IUiKit real) : IUiKit
         => real.Edge(on, box, color, width, lean);
 
     /// <inheritdoc />
+    public void Prepare()
+        => real.Prepare();
+
+    /// <inheritdoc />
+    public void Icon(CanvasItem on, IconId icon, Vector2 middle, float size, Color? tint = null)
+        => real.Icon(on, icon, middle, size, tint);
+
+    /// <inheritdoc />
     public void Write(CanvasItem on, Font font, Vector2 at, string text, int size, Color color, HorizontalAlignment align = HorizontalAlignment.Left, float width = -1, int outline = 6)
     {
         Written.Add(text);

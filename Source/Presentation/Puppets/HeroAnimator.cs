@@ -113,6 +113,9 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     /// <summary>How far a hero who sprints leans into its turn, in radians, to the left when greater than zero.</summary>
     public float Bank { get; set; }
 
+    /// <summary>Whether the hero stands at ease from the start, where nothing can happen to them.</summary>
+    public bool IsAtEase { get; set; }
+
     /// <summary>Tells what a hero has in its hands, which is not its weapon while they are busy with something else.</summary>
     /// <param name="state">What the hero does.</param>
     /// <returns>The weapon.</returns>
@@ -142,7 +145,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         float time = MathF.Max(0, (float)(tick - state.ActionStart));
         (PlayerAction Action, int Param, int Start) now = (state.Action, state.Param, state.ActionStart);
         clock += delta;
-        calm = state.Action == PlayerAction.Idle ? calm + delta : 0;
+        calm = IsAtEase ? 10 : state.Action == PlayerAction.Idle ? calm + delta : 0;
         aloft = Mathf.MoveToward(aloft, state.Grounded ? 0 : 1, isStarted ? delta * 8 : 1);
         yaw = pitch = roll = lift = 0;
         lean = Quaternion.Identity;

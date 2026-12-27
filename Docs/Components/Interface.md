@@ -1,6 +1,6 @@
 # Interface
 
-`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match, `LobbyScreen` is the page of its rules, `StoryHud` those over the story, and `PackScreen` is the hero's bag; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
+`PlayerControls`, `CommandMenu` and `InputBindings` turn hands into `PlayerInput`; `Hud` and its panels draw the display over a match, `LobbyScreen` is the page of its rules, `StoryHud` those over the story, and `HeroMenu` holds the pages of the hero; `MenuScreen`, `LookPicker`, `PauseMenu`, `ControlsList` and `SettingsStore` are the menus; `UiKit` holds the fonts, colors and drawing habits they share.
 
 ## From buttons to input
 
@@ -8,7 +8,7 @@ The simulation asks for one `PlayerInput` per tick, while buttons arrive with fr
 
 Shift and X are one action for two things (`Dash`) and are sent as guard and sprint together, from which the motor picks; the right mouse button is guard alone and outranks them. A press on the left stick is sprint alone and lasts until the stick is let go, since a stick is hard to keep pressed while it is pushed.
 
-Actions are registered in code by `InputBindings.Install`, not in the project file, and the same class gives the lines of the controls page, so the bindings and the table shown to the player come from one place.
+Actions are registered in code by `InputBindings.Install`, not in the project file, and the same class gives the lines of the controls page, so the bindings and the table shown to the player come from one place. The engine moves the cursor of its menus with a gamepad but binds no button to choose or go back, so `Install` adds A and B to its own actions.
 
 ## The command menu and the attack button
 
@@ -32,9 +32,9 @@ What is drawn over the world is projected through the camera each frame and left
 
 ## Battles
 
-`BattleWords` holds what a kind of battle, its rules and its moments are called. With teams or a bout on, `WorldView.ColorOf` gives everyone the color of their side (`TeamPalette`), the same on the ring under their feet, their name and every score. `ScorePanel` lists no more than fit: the first few and the player's own line, or the teams. `DuelPanel` shows both sides of the bout one is in or looks at, `WatchPanel` says whom one watches and what is being waited for, and `BoardPanel`, behind the pack button, lists everybody, or the bracket of a tournament.
+`BattleWords` holds what a kind of battle, its rules and its moments are called. With teams or a bout on, `WorldView.ColorOf` gives everyone the color of their side (`TeamPalette`), the same on the ring under their feet, their name and every score. `ScorePanel` lists no more than fit: the first few and the player's own line, or the teams. `DuelPanel` shows both sides of the bout one is in or looks at, `WatchPanel` says whom one watches and what is being waited for, and `BoardPanel`, behind the same button as the hero's pages, lists everybody, or the bracket of a tournament.
 
-`LobbyScreen` lies over the lobby with the rules on one side and the hero's own weapon, skill and team on the other. Like the pack of the story it changes nothing by itself: it asks the host and shows what the next snapshot says. Its lines are `LookPicker`s, locked for everyone but the leader where they set a rule.
+`LobbyScreen` lies over the lobby with the rules on one side and the hero's own weapon, skill and team on the other. Like the pages of the story it changes nothing by itself: it asks the host and shows what the next snapshot says. Its lines are `LookPicker`s, locked for everyone but the leader where they set a rule.
 
 ## Over the story
 
@@ -42,7 +42,17 @@ The panels of `StoryHud` read the same context and `StoryState`. They show one t
 
 A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike.
 
-`PackScreen` changes nothing by itself: it asks the host with a `RequestKind` and shows what the next snapshot says.
+## The pages of the hero
+
+`HeroMenu` is the frame: the tabs, how the hero is, the hints at the foot, and the world behind it, blurred and sunk into dusk by a shader. Each tab is a `HeroPage`, handed a `HeroStanding` (hero, story, party, whether anything is after them) every frame, since the story does not stop for a menu. The display over the world is hidden meanwhile, and a talk or a shot closes the pages. A new page is a class and a line in `HeroMenu`.
+
+The pages change nothing by themselves: they ask the host with a `RequestKind`, or order food as the command menu does, and show what the next snapshot says. What the host would refuse is dimmed, and says why. The host keeps charms in the order they were put on, so `GearPage` remembers which of the two places each was put in.
+
+They tell no more than the hero knows. Before the breach there are no numbers and no tools to swap, echo energy has no name before the first of it is won, a stretch of the story is only told of once it is over, and an empty compartment in the bag does not say what belongs there.
+
+`Tile`s are buttons drawn by hand, so focus, mouse and gamepad are the engine's. `Flourish` has the ornaments they and the pages share. `HeroStage` shows heroes as `PlayerView`s in a small world of its own, always at ease and as they are dressed at the moment. `HeroMeasures` works out what tool and charms come to from the same content the fight reads, so a change there shows here.
+
+The icons are painted in code by `IconBook`, one method each, out of a few shapes with light and shade on them (`IconPainter`), on the worker threads while the screen is built; until one is ready its place stays empty. A new icon is a value of `IconId` and its method. `KeyedText` is any text that names buttons in braces, here and in the lessons.
 
 ## Menus
 

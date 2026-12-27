@@ -76,7 +76,7 @@ internal sealed class StoryWords
         [HintId.Guard] = ("Blocking", "Stand still and hold {guard} to block. It takes blows until it breaks, and one raised just before a blow lands throws it back."),
         [HintId.Step] = ("Stepping aside", "Move and press {guard} in a fight to step out of the way of a blow."),
         [HintId.Eat] = ("Eating", "Choose Items with {menu} and {attack}, or press {bread} for bread and {jam} for jam. You stand still while you eat."),
-        [HintId.Gear] = ("What you carry", "Press {pack} to open your pack and change tools, charms and clothes whenever nothing is after you."),
+        [HintId.Gear] = ("What you carry", "Press {pack} for your bag, your gear and all you have learned. Tools and charms can be changed whenever nothing is after you."),
         [HintId.Raise] = ("Helping up", "Stay beside a fallen friend for a moment to help them up."),
         [HintId.Roll] = ("Roll", "Move and press {guard} in a fight to roll. Nothing touches you while you do."),
         [HintId.Riposte] = ("Riposte", "Hold {guard} to block a blow, then press {attack} at once to answer it."),
@@ -148,6 +148,104 @@ internal sealed class StoryWords
         [StoryBeat.Memories] = "In the cars",
         [StoryBeat.End] = "The end of chapter one"
     };
+
+    private readonly Dictionary<StoryBeat, string> recaps = new()
+    {
+        [StoryBeat.BreadRound] = "Dot's bread went round while it was warm. It always does. A drop of water hung under an oar and did not fall.",
+        [StoryBeat.Parcels] = "Maud lent the punt. The parcels went along the Planks to the chandler, and the floats came down on the way.",
+        [StoryBeat.Reeds] = "The reeds were off the boards and the pegs back in by evening. They will want doing again.",
+        [StoryBeat.FirstDusk] = "Somebody has to wind the box in the waiting room at dusk. This time it was you.",
+        [StoryBeat.Shelf] = "Three odd things stand on the shelf in the hulk. Nobody can say why you brought any of them home.",
+        [StoryBeat.Lantern] = "Hale lost a lantern, and you went after it over the roofs. One of the houses had no door.",
+        [StoryBeat.Tipping] = "Posy went into the water three times, off the raft at the slip. So did you, nearly.",
+        [StoryBeat.Sharing] = "Food went round for the fair. Something knocked, a long way up. Thunder, they said, and there was no cloud.",
+        [StoryBeat.Fair] = "Lanterns from the Crook to the Landing. You crossed over to wind the box, and it could be heard all the way back.",
+        [StoryBeat.Breach] = "The sky broke like a window. What came through could be hit, so you hit it with what was at hand.",
+        [StoryBeat.Crossing] = "Down Long Lane and over the Long Walk. Somebody in a mask stood and listened to the box. Then the lid was shut.",
+        [StoryBeat.Defeat] = "They were hardly even rough about it. The box went up into the sky, and the lanes began to fold.",
+        [StoryBeat.Halt] = "You woke on the platform. The train is the only way out, and its engine is cracked and missing its key.",
+        [StoryBeat.FoldedPlanks] = "The Planks led back into themselves. The chandler was still unwrapping the same parcel. The tools are with Posy now.",
+        [StoryBeat.DryMere] = "The water hung overhead. Maud was tarring a boat on the dry bed. There was lamp glass in the winter boathouse.",
+        [StoryBeat.LongRise] = "The lane went on for longer than there is hill, with Dot still carrying bread up it. The key was in the mill.",
+        [StoryBeat.Magpie] = "Something large came for the light of the engine. It left with less than it had, and you have the rest.",
+        [StoryBeat.Departure] = "Orrin blew the whistle, for the first time ever. The rails stopped. The train did not.",
+        [StoryBeat.Memories] = "The things off the shelf remember what was done with them. You tried it on a heavy sack.",
+        [StoryBeat.End] = "There is no water out here, and no sky. Only the wake of an airship, and a train that goes after it."
+    };
+
+    private readonly Dictionary<SceneId, string> places = new()
+    {
+        [SceneId.Town] = "Lullmere",
+        [SceneId.FoldedPlanks] = "The folded Planks",
+        [SceneId.DryMere] = "The bed of the mere",
+        [SceneId.LongRise] = "The long Rise",
+        [SceneId.Train] = "In the cars"
+    };
+
+    private readonly string[] trains = ["", "The Tomorrow", "The Long Way Round", "The Lamplighter", "The Gray Heron", "The Thirteenth Turn", "The Warm Loaf"];
+
+    /// <summary>The days of the chapter, each with the stretch of the story it begins with.</summary>
+    public IReadOnlyList<(StoryBeat From, string Name)> Days { get; } =
+    [
+        (StoryBeat.BreadRound, "The first day"),
+        (StoryBeat.Lantern, "The second day"),
+        (StoryBeat.Fair, "The third day"),
+        (StoryBeat.Halt, "The morning after"),
+        (StoryBeat.Departure, "Away")
+    ];
+
+    /// <summary>What a hero is taught, each with the stretch of the story from which on it is known.</summary>
+    public IReadOnlyList<(HintId Lesson, StoryBeat From)> Lessons { get; } =
+    [
+        (HintId.Move, StoryBeat.BreadRound),
+        (HintId.Talk, StoryBeat.BreadRound),
+        (HintId.Sprint, StoryBeat.BreadRound),
+        (HintId.Gear, StoryBeat.BreadRound),
+        (HintId.Punt, StoryBeat.Parcels),
+        (HintId.Strike, StoryBeat.Parcels),
+        (HintId.Pole, StoryBeat.Parcels),
+        (HintId.Knife, StoryBeat.Reeds),
+        (HintId.Mallet, StoryBeat.Reeds),
+        (HintId.Hold, StoryBeat.Reeds),
+        (HintId.Jump, StoryBeat.Lantern),
+        (HintId.Lock, StoryBeat.Tipping),
+        (HintId.Guard, StoryBeat.Tipping),
+        (HintId.Step, StoryBeat.Tipping),
+        (HintId.Eat, StoryBeat.Sharing),
+        (HintId.Raise, StoryBeat.Breach)
+    ];
+
+    /// <summary>Gets what happened in a stretch of the story, for whoever wants to look back.</summary>
+    /// <param name="beat">Which.</param>
+    /// <returns>A few sentences, or nothing.</returns>
+    public string Recap(StoryBeat beat)
+        => recaps.GetValueOrDefault(beat, "");
+
+    /// <summary>Gets what a place is called.</summary>
+    /// <param name="scene">The place.</param>
+    /// <returns>Its name, or nothing for one that is not of the story.</returns>
+    public string Place(SceneId scene)
+        => places.GetValueOrDefault(scene, "");
+
+    /// <summary>Gets the name painted on the train.</summary>
+    /// <param name="name">The name, as a place in the list of them.</param>
+    /// <returns>The name, or nothing for a train that has none yet.</returns>
+    public string Train(int name)
+        => name > 0 && name < trains.Length ? trains[name] : "";
+
+    /// <summary>Gets the time of day in a word.</summary>
+    /// <param name="hour">The hour.</param>
+    /// <returns>The word.</returns>
+    public string Hour(float hour)
+        => Mathf.PosMod(hour, 24) switch
+        {
+            < 5 => "Night",
+            < 11 => "Morning",
+            < 14 => "Midday",
+            < 17.5f => "Afternoon",
+            < 21 => "Dusk",
+            _ => "Night"
+        };
 
     /// <summary>Gets what a stretch of the story is called in the list of journeys.</summary>
     /// <param name="beat">Which.</param>
