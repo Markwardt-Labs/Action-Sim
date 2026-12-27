@@ -571,6 +571,23 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
 
         test.Run();
         test.Events.Clear();
+        Sort(test.World);
+    }
+
+    // At no moment does anything lie twice in one place, and there is one music box: on its shelf until somebody has it in their arms.
+    private void Sort(World world)
+    {
+        StoryDirector story = world.Story!;
+        PropState[] things = [.. story.Props.Select(prop => prop.State).Where(thing => thing.Kind != PropKind.None)];
+
+        for (int index = 0; index < things.Length; index++)
+        {
+            things.Skip(index + 1).Any(other => other.Kind == things[index].Kind && other.Position.DistanceTo(things[index].Position) < 0.1f).ShouldBeFalse($"{things[index].Kind} lies twice at {things[index].Position} in {story.State.Beat}");
+        }
+
+        int boxes = things.Count(thing => thing.Kind == PropKind.MusicBox) + story.Folk.Count(folk => folk.State.Holds == PropKind.MusicBox);
+        bool isAtHome = world.Scene == SceneId.Town && story.State.Beat < StoryBeat.Crossing;
+        boxes.ShouldBeInRange(isAtHome ? 1 : 0, 1, $"There are {boxes} music boxes in {story.State.Beat}.");
     }
 
     private void Fell(TestWorld test, Player player)

@@ -7,6 +7,7 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
 {
     private readonly float haltYaw = -0.224f;
     private readonly float seatEdge = 0.23f;
+    private readonly float shelfTop = 0.002f;
 
     /// <summary>In front of the lodging where the heroes live, on the Crook.</summary>
     public Vector3 Home => House(HouseUse.Lodging).Doorstep(1.6f);
@@ -63,7 +64,10 @@ internal sealed class TownGuide(ScenePlan plan, Ground ground)
     public Fixture Hulk => Of(FixtureKind.Hulk);
 
     /// <summary>The place of the box on its shelf.</summary>
-    public Vector3 Box => House(HouseUse.WaitingRoom).At(-4.4f, 1.38f, 2.66f);
+    public Vector3 Box => plan.Fixtures.First(fixture => fixture is { Kind: FixtureKind.Shelf, Variant: 4 }).At(0, shelfTop, 0.09f);
+
+    /// <summary>The middle of the shelf in the hulk.</summary>
+    public Vector3 Keepsakes => plan.Fixtures.First(fixture => fixture is { Kind: FixtureKind.Shelf, Variant: 5 }).At(0, shelfTop, 0.1f);
 
     /// <summary>Before the shelf with the box.</summary>
     public Vector3 BoxFront => House(HouseUse.WaitingRoom).At(-4.4f, 0, 1.5f);

@@ -10,6 +10,8 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
 
     private TownGuide Town => field ??= new TownGuide(Stage.World.Content.Places.Plan(SceneId.Town)!, Stage.World.Content.Places.Ground(SceneId.Town));
 
+    private Heirlooms Heirlooms => field ??= new Heirlooms(Stage, Town);
+
     /// <inheritdoc />
     public override IEnumerable<Cue>? Play(StoryBeat beat, int mark)
         => beat switch
@@ -72,7 +74,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         yield return Stage.Until(() => Stage.IsNear(door, 5.5f));
         yield return Stage.Talk(TalkId.OrrinForgets);
         bool isWound = false;
-        Prop box = Stage.Put(PropKind.MusicBox, Town.Box, Town.WaitingRoom.Yaw + MathF.PI, Verb.Wind, _ => isWound = true);
+        Prop box = Heirlooms.Box(Verb.Wind, _ => isWound = true);
         yield return Stage.Until(() => isWound);
         box.State.Verb = Verb.None;
         box.Turn(1, Stage.Tick);
@@ -311,6 +313,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         }
 
         Stage.Ask(ObjectiveId.CrossWalk, door);
+        Heirlooms.Lift();
         Stage.Cast(Townsfolk.Cas, Town.BoxFront, Town.WaitingRoom.Yaw, FolkGesture.Hold).State.Holds = PropKind.MusicBox;
         yield return Stage.Until(() => Stage.IsNear(Town.Along(6, 0), 8) || Stage.IsNear(door, 6));
         Stage.State.Track = MusicTrack.Box;
@@ -339,6 +342,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             Stage.Set(() =>
             {
                 Ship(1);
+                Heirlooms.Shelf();
                 float back = Town.Look(Town.Along(20, 0), Town.Along(8, 0));
                 Stage.Cast(Townsfolk.Vell, vell, back);
                 Stage.Cast(Townsfolk.Cas, cas, back, FolkGesture.Hold).State.Holds = PropKind.MusicBox;
@@ -403,6 +407,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         Stage.Set(() =>
         {
             Ship(1);
+            Heirlooms.Lay();
             Stage.Cast(Townsfolk.Posy, place + (Heading.Right(yaw) * 1.8f), yaw);
         });
         Stage.Lighten();
@@ -445,6 +450,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
 
     private void Crowd()
     {
+        Heirlooms.Lay();
         Stage.Cast(Townsfolk.Dot, Town.On(-28.4f, -31.4f), -0.6f + MathF.PI, FolkGesture.Work, TalkId.DotFair);
         Stage.Cast(Townsfolk.Ida, Town.SeatOn(Town.FairBench, -0.45f), Town.FairBench.Yaw, FolkGesture.Sit, TalkId.IdaFair);
         Stage.Cast(Townsfolk.Wystan, Town.SeatOn(Town.FairBench, 0.45f), Town.FairBench.Yaw, FolkGesture.Sit, TalkId.IdaFair);

@@ -57,6 +57,18 @@ internal sealed record Trinket(TrinketKind Kind, int Side, float X, float Y, flo
                 TrinketKind.Sign => new Vector2(0.06f, 0.4f),
                 TrinketKind.Date => new Vector2(0.64f, 0.16f),
                 TrinketKind.Lamp => new Vector2(0.14f, 0.3f),
+                TrinketKind.Timetable => new Vector2(0.78f, 0.5f) * Size,
+                TrinketKind.Poster => new Vector2(0.32f, 0.45f) * Size,
+                TrinketKind.RouteMap => new Vector2(0.72f, 0.46f) * Size,
+                TrinketKind.CoatPegs => new Vector2(0.56f, 0.55f) * Size,
+                TrinketKind.Sconce => new Vector2(0.13f, 0.26f) * Size,
+                TrinketKind.Barometer => new Vector2(0.14f, 0.42f) * Size,
+                TrinketKind.Print => new Vector2(0.4f, 0.32f) * Size,
+                TrinketKind.PlateRail => new Vector2(Size * 0.5f, 0.2f),
+                TrinketKind.Utensils => new Vector2(Size * 0.5f, 0.26f),
+                TrinketKind.MugHooks => new Vector2(Size * 0.5f, 0.16f),
+                TrinketKind.Placard => new Vector2(Size * 0.5f, 0.13f),
+                TrinketKind.Quilt => new Vector2(0.75f, 0.55f) * Size,
                 _ => new Vector2(0.4f, 0.4f) * Size
             };
             return new Rect2(new Vector2(X, Y) - half, half * 2);

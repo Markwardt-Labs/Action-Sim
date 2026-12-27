@@ -8,6 +8,8 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
 
     private TownGuide Town => field ??= new TownGuide(Stage.World.Content.Places.Plan(SceneId.Town)!, Stage.World.Content.Places.Ground(SceneId.Town));
 
+    private Heirlooms Heirlooms => field ??= new Heirlooms(Stage, Town);
+
     /// <inheritdoc />
     public override IEnumerable<Cue>? Play(StoryBeat beat, int mark)
         => beat switch
@@ -250,6 +252,7 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
 
     private void Daily()
     {
+        Heirlooms.Lay();
         Stage.Cast(Townsfolk.Nell, Town.Post, Town.House(HouseUse.Post).FacingYaw, FolkGesture.Work, TalkId.NellDay);
         Stage.Cast(Townsfolk.Merrin, Town.WashHouse, Town.House(HouseUse.WashHouse).FacingYaw + MathF.PI, FolkGesture.Work, TalkId.MerrinDay);
         Stage.Cast(Townsfolk.Osk, Town.Nets, Town.Look(Town.Nets, Town.On(32.4f, 11)), FolkGesture.Work, TalkId.OskDay);

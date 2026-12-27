@@ -18,13 +18,21 @@ A roof is a `RoofForm`: a handful of slopes, of which the lowest counts at every
 
 The words for each door are in `DoorWords`, and `DoorPanel` shows them to whoever stops before it.
 
+## Rooms
+
+A house whose door stands open has an `Interior`, written down in `InteriorBook` by what the house is for: lining, colors, windows, lamps, what hangs on the walls and what stands on the floor. `RoomPlan` makes fixtures of the furniture, so they stop a body like anything else, and `Roomwright` builds the shell and hangs up the rest. Everything is measured from a wall, as seen by whoever looks at it, and by its distance from it: what is on a shelf or a wall cannot come away from it when a room changes size.
+
+A window is given once and appears on both sides of the wall. From inside its pane shows a painted sky and hills in the light of the hour, because the real view would often be a wall or a hedge; only the bay of the station is a real hole. Shade is painted into floor and walls around whatever stands there and brightened below the lamps, and the lamps and, by day, the windows get a light of their own. Fires flicker, curtains stir, and the hands of the wall clocks (`RegulatorView`) show the hour of the story.
+
+`InteriorTests` fails for anything that floats, stands in something else, hangs where it cannot be seen or comes through a wall from outside, a hedge or the land included.
+
 ## Built ahead
 
 The places a party may go to next are built while it is still where it is, and the town, which it comes back to again and again and which takes the longest, is kept. A place that is not ready when it is needed is waited for in the dark: every client tells the host when it can see (`RequestKind.See`), and the script goes on once all can, though never after more than half a minute.
 
 ## Craftsmen and squares
 
-The builder gives each kind of thing to a craftsman (`Landscaper`, `Housewright` with `Homewright`, `Shellwright`, `Wingwright`, `Roofer`, `Tiler`, `TrinketBook` and `Glazier`, `Joiner`, `Waller`, `Gardener` with `TreeBook`, `Beachcomber`, `StreetBook` with `RoomBook`, `HomeBook`, `TradeBook`, `YardBook` and `QuayBook`), which cuts it with a `Carver`. Everything that stands still is merged into squares of 40 meters with one material each, since a town of single things would cost thousands of draw calls. Small parts are kept apart from the rest of their square, throw no shadow and go out in the distance, and what repeats by the hundred (trees, shrubs, grass, reeds) is a `Crowd`, drawn as a multimesh. The color of a corner carries its tint and the light painted on it, and its second coordinates the picture that covers it and a trait: how far the wind moves it, or how much it glows when the lamps are lit. The pictures (`PatternBook`, `EmblemBook`, `LetterBook`, `SprayBook`) are painted once a run, which takes longer than any place does; `PlaceKit.Prepare` does it ahead of time.
+The builder gives each kind of thing to a craftsman (`Landscaper`, `Housewright` with `Homewright`, `Shellwright`, `Wingwright`, `Roofer`, `Tiler`, `TrinketBook` and `Glazier`, `Joiner`, `Waller`, `Gardener` with `TreeBook`, `Beachcomber`, `Roomwright` with `HangingBook`, `StreetBook` with `RoomBook`, `FurnitureBook`, `ChattelBook`, `HomeBook`, `TradeBook`, `YardBook` and `QuayBook`), which cuts it with a `Carver`. Everything that stands still is merged into squares of 40 meters with one material each, since a town of single things would cost thousands of draw calls. Small parts are kept apart from the rest of their square, throw no shadow and go out in the distance, and what repeats by the hundred (trees, shrubs, grass, reeds) is a `Crowd`, drawn as a multimesh. The color of a corner carries its tint and the light painted on it, and its second coordinates the picture that covers it and a trait: how far the wind moves it, how much it glows when the lamps are lit or always, or that it is a view out of a window. The pictures (`PatternBook`, `EmblemBook`, `LetterBook`, `SprayBook`) are painted once a run, which takes longer than any place does; `PlaceKit.Prepare` does it ahead of time.
 
 `SprayBook` keeps four channels instead of colors: light, warmth, what it is (leaf, wood, seed head or petal) and where there is anything, so that one picture serves leaves of every tint. Three of its cells are closed all over (leaves, needles, bark). Crowns and hedges have a body painted with those (`Carver.Quilt`) under the sprays that lie on it, so a gap between two sprays shows more leaves in the shade and never a dark core.
 

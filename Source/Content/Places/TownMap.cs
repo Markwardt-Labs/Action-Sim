@@ -279,7 +279,7 @@ internal sealed class TownMap
     /// <summary>The beds of the Backs: X, Z and yaw.</summary>
     public IReadOnlyList<Vector3> Gardens { get; } =
     [
-        new(-60, -15, 0.209f), new(-61, 0, -0.244f), new(-75, 0, 0.070f), new(-66, 11, -0.087f), new(-96, 0, 0.140f), new(-99, 10.5f, -0.070f), new(20, -92.5f, -0.140f), new(21.5f, -82, 0.105f), new(25, 0, -0.157f)
+        new(-60, -15, 0.209f), new(-61, 0, -0.244f), new(-75, 0, 0.070f), new(-66, 11, -0.087f), new(-96, 0, 0.140f), new(-99, 10.5f, -0.070f), new(20, -92.5f, -0.140f), new(21.5f, -82, 0.105f), new(25, 0, -0.838f)
     ];
 
     private static IReadOnlyList<Vector2> Pairs(float[] values)

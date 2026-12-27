@@ -27,6 +27,7 @@ internal sealed class LullmerePlan
     private readonly float walkWidth = 5;
     private readonly Vector2[] walk = [new(46.1f, 13.17f), new(50.5f, 11.8f), new(57, 8), new(63.4f, 1.6f), new(74.2f, 0.2f), new(81, -3.4f), new(87.4f, -7.4f)];
     private readonly HouseBook homes = new();
+    private readonly InteriorBook rooms = new();
 
     /// <summary>Draws the plan.</summary>
     /// <returns>The town with everything in it.</returns>
@@ -42,7 +43,7 @@ internal sealed class LullmerePlan
         List<Deck> bridges = [.. brook.Bridges(terrain)];
         List<Deck> railed = [.. planks, .. pier.Porches(stilted, planks), .. LongWalk()];
         List<Deck> decks = [.. railed, .. bridges, .. stair.Lay(terrain), .. Landings(terrain), .. Halt(), .. RoofBoards(buildings)];
-        List<Fixture> fixtures = [.. Landmarks(terrain), .. Lamps(terrain, pier, buildings, bridges), .. Landing(terrain), .. Crook(terrain), .. Backs(terrain), .. Interiors(buildings), .. new HomePlan(terrain).Furnish(houses), .. Platform(), .. ReedStands(terrain)];
+        List<Fixture> fixtures = [.. Landmarks(terrain), .. Lamps(terrain, pier, buildings, bridges), .. Landing(terrain), .. Crook(terrain), .. Backs(terrain), .. new RoomPlan().Furnish(buildings), .. new HomePlan(terrain).Furnish(houses), .. Platform(), .. ReedStands(terrain)];
         List<Run> runs = [.. Walls(terrain), brook.Headwall(terrain), .. pier.Rails(railed, stilted)];
         ClutterPlan clutter = new(map, terrain, Lanes, buildings, decks, runs, fixtures);
         fixtures.AddRange([.. clutter.Scatter(), .. clutter.Afloat(pier)]);
@@ -227,7 +228,7 @@ internal sealed class LullmerePlan
     }
 
     private bool IsHollow(HouseUse use)
-        => use is HouseUse.Bakery or HouseUse.Post or HouseUse.Lodging or HouseUse.WashHouse or HouseUse.Chandlery or HouseUse.Ferry;
+        => rooms.Find(use) is not null;
 
     private int FrontOf(HousePlot plot)
         => plot.Use == HouseUse.Lodging ? 1 : plot.Front;
@@ -269,7 +270,7 @@ internal sealed class LullmerePlan
                 Wings = home.Wings,
                 Chimney = home.Chimney,
                 Home = home,
-                IsHollow = IsHollow(plot.Use),
+                Interior = rooms.Find(plot.Use),
                 IsOpenFronted = plot.Use == HouseUse.WashHouse,
                 IsOnStilts = isOnStilts,
                 Number = home.Number,
@@ -405,8 +406,8 @@ internal sealed class LullmerePlan
 
     private IEnumerable<Building> Station()
     {
-        yield return new Building { Use = HouseUse.WaitingRoom, Place = new Vector3(107, platformLevel, -1.05f), Yaw = haltYaw, Half = new Vector2(7.6f, 3.2f), Front = -1, Door = 1.5f, Storey = 3.4f, Pitch = 2.7f, Roof = 1, Walls = WallKind.Timber, IsHollow = true, Seed = 60 };
-        yield return new Building { Use = HouseUse.GoodsShed, Place = new Vector3(127, haltLevel + 0.1f, 6.2f), Yaw = haltYaw, Half = new Vector2(5, 2.9f), Front = -1, Storey = 3.1f, Pitch = 2.3f, Roof = 5, Walls = WallKind.Boards, IsHollow = true, Seed = 61 };
+        yield return new Building { Use = HouseUse.WaitingRoom, Place = new Vector3(107, platformLevel, -1.05f), Yaw = haltYaw, Half = new Vector2(7.6f, 3.2f), Front = -1, Door = 1.5f, Storey = 3.4f, Pitch = 2.7f, Roof = 1, Walls = WallKind.Timber, Interior = rooms.Find(HouseUse.WaitingRoom), Seed = 60 };
+        yield return new Building { Use = HouseUse.GoodsShed, Place = new Vector3(127, haltLevel + 0.1f, 6.2f), Yaw = haltYaw, Half = new Vector2(5, 2.9f), Front = -1, Storey = 3.1f, Pitch = 2.3f, Roof = 5, Walls = WallKind.Boards, Interior = rooms.Find(HouseUse.GoodsShed), Seed = 61 };
         yield return new Building { Use = HouseUse.Shed, Place = new Vector3(97, haltLevel + 0.05f, -22), Yaw = haltYaw, Half = new Vector2(2.6f, 2), Front = 1, Storey = 2.4f, Pitch = 1.5f, Roof = 4, Walls = WallKind.Boards, Seed = 62 };
     }
 
@@ -417,7 +418,7 @@ internal sealed class LullmerePlan
         yield return new Fixture(FixtureKind.Windmill, On(terrain, -76.5f, -98.5f) + new Vector3(0, 0.12f, 0), -0.547f);
         yield return new Fixture(FixtureKind.Gears, On(terrain, -76.5f, -98.5f) + new Vector3(0, 0.12f, 0), -0.547f);
         yield return Hulk;
-        yield return new Fixture(FixtureKind.Shelf, Hulk.At(0, 2.75f, -8.9f), Hulk.Yaw, 1.6f, 1);
+        yield return new Fixture(FixtureKind.Shelf, Hulk.At(0, 2.75f, -8.9f), Hulk.Yaw, 2.4f, 5);
         yield return new Fixture(FixtureKind.Table, Hulk.At(-1.6f, 1.5f, -6.6f), Hulk.Yaw + 0.5f);
         yield return new Fixture(FixtureKind.Crate, Hulk.At(-0.9f, 1.5f, -6.63f), Hulk.Yaw, 0.5f);
         yield return new Fixture(FixtureKind.Clutter, Hulk.At(2.3f, 1.5f, -8.2f), Hulk.Yaw, 1, 2);
@@ -517,7 +518,7 @@ internal sealed class LullmerePlan
         yield return new Fixture(FixtureKind.Stall, On(terrain, 23.2f, 13.7f), MathF.PI + 0.26f, 1, 1);
         yield return new Fixture(FixtureKind.Cart, On(terrain, -26.4f, 19.3f), 0.8f);
         yield return new Fixture(FixtureKind.Sign, On(terrain, 11.6f, 5.3f), 0, 1, 1);
-        yield return new Fixture(FixtureKind.Trough, On(terrain, 17.6f, 4.8f), 1);
+        yield return new Fixture(FixtureKind.Trough, On(terrain, 17.84f, 5.07f), -0.838f);
     }
 
     private IEnumerable<Fixture> Crook(Terrain terrain)
@@ -567,50 +568,6 @@ internal sealed class LullmerePlan
         yield return new Fixture(FixtureKind.Boulder, On(terrain, -95, -98), 0.4f, 1.3f);
         yield return new Fixture(FixtureKind.Boulder, On(terrain, -60, -106), 1.4f, 0.9f);
     }
-
-    private IEnumerable<Fixture> Interiors(List<Building> buildings)
-    {
-        Building Of(HouseUse use)
-            => buildings.First(building => building.Use == use);
-
-        Building bakery = Of(HouseUse.Bakery);
-        float back = -bakery.Front * (bakery.Half.Y - 0.95f);
-        yield return new Fixture(FixtureKind.Oven, bakery.At(3, 0, back), Inward(bakery));
-        yield return new Fixture(FixtureKind.Counter, bakery.At(-0.6f, 0, -bakery.Front * 0.2f), Inward(bakery), 1.1f, 0);
-        yield return new Fixture(FixtureKind.Shelf, bakery.At(-1.6f, 1.5f, -bakery.Front * (bakery.Half.Y - 0.3f)), Inward(bakery), 2, 0);
-        yield return new Fixture(FixtureKind.Clutter, bakery.At(-4, 0, back), Inward(bakery), 1, 3);
-        Building post = Of(HouseUse.Post);
-        yield return new Fixture(FixtureKind.Counter, post.At(0, 0, -post.Front * 0.7f), Inward(post), 1, 1);
-        yield return new Fixture(FixtureKind.Shelf, post.At(0, 1.5f, -post.Front * (post.Half.Y - 0.3f)), Inward(post), 2.4f, 2);
-        Building lodging = Of(HouseUse.Lodging);
-        yield return new Fixture(FixtureKind.Cot, lodging.At(3, 0, -lodging.Front * 1.2f), lodging.Yaw);
-        yield return new Fixture(FixtureKind.Cot, lodging.At(1.4f, 0, -lodging.Front * 1.2f), lodging.Yaw);
-        yield return new Fixture(FixtureKind.Cot, lodging.At(-3, 0, -lodging.Front * 1.2f), lodging.Yaw);
-        yield return new Fixture(FixtureKind.Table, lodging.At(-1.2f, 0, -lodging.Front * 1.4f), lodging.Yaw);
-        Building chandlery = Of(HouseUse.Chandlery);
-        yield return new Fixture(FixtureKind.Counter, chandlery.At(0, 0, -chandlery.Front * 0.6f), Inward(chandlery), 1, 2);
-        yield return new Fixture(FixtureKind.Shelf, chandlery.At(0, 1.5f, -chandlery.Front * (chandlery.Half.Y - 0.3f)), Inward(chandlery), 2.4f, 3);
-        yield return new Fixture(FixtureKind.Clutter, chandlery.At(2.5f, 0, chandlery.Front * 1.4f), chandlery.Yaw, 1, 0);
-        Building ferry = Of(HouseUse.Ferry);
-        yield return new Fixture(FixtureKind.Table, ferry.At(-2.4f, 0, 0), ferry.Yaw);
-        yield return new Fixture(FixtureKind.Stove, ferry.At(3.6f, 0, -ferry.Front * 2.2f), Inward(ferry));
-        yield return new Fixture(FixtureKind.Cot, ferry.At(1.4f, 0, -ferry.Front * 1.7f), ferry.Yaw);
-        Building wash = Of(HouseUse.WashHouse);
-        yield return new Fixture(FixtureKind.Trough, wash.At(-2.2f, 0, -wash.Front * 0.8f), wash.Yaw);
-        yield return new Fixture(FixtureKind.Trough, wash.At(1.6f, 0, -wash.Front * 0.8f), wash.Yaw);
-        Building waiting = Of(HouseUse.WaitingRoom);
-        yield return new Fixture(FixtureKind.Shelf, waiting.At(-4.4f, 1.35f, 2.7f), waiting.Yaw + MathF.PI, 1.8f, 4);
-        yield return new Fixture(FixtureKind.Bench, waiting.At(0.4f, 0, 2.5f), waiting.Yaw + MathF.PI);
-        yield return new Fixture(FixtureKind.Bench, waiting.At(3, 0, 2.5f), waiting.Yaw + MathF.PI);
-        yield return new Fixture(FixtureKind.Stove, waiting.At(6.6f, 0, 2.2f), waiting.Yaw + MathF.PI);
-        Building goods = Of(HouseUse.GoodsShed);
-        yield return new Fixture(FixtureKind.Stack, goods.At(-3.4f, 0, 1.6f), goods.Yaw);
-        yield return new Fixture(FixtureKind.Crate, goods.At(3.8f, 0, 1.7f), goods.Yaw + 0.2f);
-        yield return new Fixture(FixtureKind.Clutter, goods.At(1.6f, 0, 2), goods.Yaw, 1, 2);
-    }
-
-    private float Inward(Building building)
-        => building.FacingYaw;
 
     private IEnumerable<Fixture> Platform()
     {

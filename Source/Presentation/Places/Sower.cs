@@ -11,6 +11,7 @@ namespace Markwardt.ActionSim;
 internal sealed class Sower(ScenePlan plan, Terrain terrain, Landscaper land, IReadOnlyList<Vector2> extents)
 {
     private readonly Weave weave = new(5);
+    private readonly Building[] rooms = [.. plan.Buildings.Where(building => building.IsHollow)];
     private readonly float blend = 12;
     private readonly float dense = 0.5f;
     private readonly float loose = 0.72f;
@@ -59,7 +60,7 @@ internal sealed class Sower(ScenePlan plan, Terrain terrain, Landscaper land, IR
                 float chance = random.NextSingle();
                 float fertile = land.Fertile(place);
 
-                if (fertile < 0.16f + (chance * 0.7f) || Behind(place) > 2)
+                if (fertile < 0.16f + (chance * 0.7f) || Behind(place) > 2 || rooms.Any(room => room.IsInside(place)))
                 {
                     continue;
                 }

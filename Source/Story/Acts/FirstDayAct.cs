@@ -8,6 +8,8 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
 
     private TownGuide Town => field ??= new TownGuide(Stage.World.Content.Places.Plan(SceneId.Town)!, Stage.World.Content.Places.Ground(SceneId.Town));
 
+    private Heirlooms Heirlooms => field ??= new Heirlooms(Stage, Town);
+
     /// <inheritdoc />
     public override IEnumerable<Cue>? Play(StoryBeat beat, int mark)
         => beat switch
@@ -219,7 +221,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         }));
         Stage.Ask(ObjectiveId.WindBox, Town.Box);
         bool isWound = false;
-        Prop box = Stage.Put(PropKind.MusicBox, Town.Box, Town.WaitingRoom.Yaw + MathF.PI, Verb.Wind, _ => isWound = true);
+        Prop box = Heirlooms.Box(Verb.Wind, _ => isWound = true);
         yield return Stage.Until(() => isWound);
         box.State.Verb = Verb.None;
         box.Turn(1, Stage.Tick);
@@ -238,8 +240,8 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         if (Stage.Find(Townsfolk.Orrin) is null || !Stage.State.Signs.HasFlag(Signs.BoxPlays))
         {
             Begin(18.8f, Town.Platform, Town.PlatformYaw);
+            Stage.Weather(18.8f, TownMood.Ordinary, Signs.BoxPlays);
             Dusk();
-            Stage.Put(PropKind.MusicBox, Town.Box, Town.WaitingRoom.Yaw + MathF.PI).State.Stage = 1;
         }
 
         Fixture hulk = Town.Hulk;
@@ -247,7 +249,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         Stage.Hear(MusicTrack.Box, AmbienceKind.Evening);
         Stage.Weather(18.8f, TownMood.Ordinary, Signs.BoxPlays);
         Stage.Cast(Townsfolk.Posy, cabin, hulk.Yaw, FolkGesture.Sit);
-        Prop[] things = [.. ShelfProps()];
+        IReadOnlyList<Prop> things = Heirlooms.Shelf();
         Stage.Ask(ObjectiveId.GoToHulk, cabin);
         int start = Stage.Tick;
         yield return Stage.Until(() =>
@@ -258,7 +260,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
         });
         Stage.Hear(MusicTrack.Evening, AmbienceKind.Evening);
         yield return Stage.Run(Stage.Meet(Townsfolk.Posy, TalkId.PosyShelf));
-        Stage.Ask(ObjectiveId.LookAtShelf, hulk.At(0, 2.8f, -8.8f), things.Length);
+        Stage.Ask(ObjectiveId.LookAtShelf, Town.Keepsakes, things.Count);
         HashSet<int> seen = [];
 
         foreach ((Prop thing, TalkId talk) in things.Zip([TalkId.LookTop, TalkId.LookOar, TalkId.LookDoll]))
@@ -271,20 +273,11 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
             });
         }
 
-        yield return Stage.Until(() => seen.Count == things.Length);
+        yield return Stage.Until(() => seen.Count == things.Count);
         Stage.Done();
         yield return Stage.Talk(TalkId.PosyNight);
         Stage.Darken();
         yield return Stage.Seconds(1.4f);
-    }
-
-    // The things on the shelf in the hulk, left to right.
-    private IEnumerable<Prop> ShelfProps()
-    {
-        Fixture hulk = Town.Hulk;
-        yield return Stage.Put(PropKind.Top, hulk.At(-0.95f, 2.8f, -8.75f), hulk.Yaw);
-        yield return Stage.Put(PropKind.OarBlade, hulk.At(0, 2.8f, -8.8f), hulk.Yaw);
-        yield return Stage.Put(PropKind.Doll, hulk.At(0.95f, 2.8f, -8.75f), hulk.Yaw);
     }
 
     private void Begin(float hour, Vector3 place, float yaw)
@@ -333,6 +326,7 @@ internal sealed class FirstDayAct(Stage stage) : Act(stage)
 
     private void Oddities()
     {
+        Heirlooms.Lay();
         Building first = Stage.Plan.Buildings[5];
         Building next = Stage.Plan.Buildings[6];
         Stage.Show(PropKind.Slate, Town.House(HouseUse.Bakery).Doorstep(0.06f, 1.3f) + new Vector3(0, 1.3f, 0), TalkId.Slate, first.FacingYaw);

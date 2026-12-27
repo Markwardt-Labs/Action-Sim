@@ -19,7 +19,7 @@ internal sealed class FoldedPlanksPlan
             Sink = -0.55f,
             Buildings = [.. Houses(), .. Tilted()],
             Decks = [.. Walks(), .. Platforms()],
-            Fixtures = [.. Lamps(), .. Shop()],
+            Fixtures = [.. Lamps(), .. new RoomPlan().Furnish(Houses())],
             Fences = [new("Middle", new Vector2(0, -62), new Vector2(7.6f, 7.6f), 0), new("Shop", new Vector2(0, -91.5f), new Vector2(9.6f, 9.2f), 0)],
             Folds =
             [
@@ -34,7 +34,7 @@ internal sealed class FoldedPlanksPlan
                 ["stairs"] = new(16, low, -36),
                 ["middle"] = new(0, middle, -62),
                 ["shop"] = new(0, high, -91),
-                ["tools"] = new(0, high + 1.02f, -104.6f),
+                ["tools"] = new(0, high + 1.03f, -104.6f),
                 ["corner"] = new(22, 3.42f, -82),
                 ["west"] = new(-18, low, -14),
                 ["ledge"] = new(-16, middle, -64)
@@ -94,7 +94,7 @@ internal sealed class FoldedPlanksPlan
             yield return new Building { Use = HouseUse.Home, Place = new Vector3(x, y + 0.02f, z), Yaw = yaw, Half = new Vector2(halfX, halfZ), Floors = floors, Storey = 2.8f, Pitch = 2.3f, Roof = roof, Walls = WallKind.Boards, IsOnStilts = true, Number = 0, Seed = seed++ };
         }
 
-        yield return new Building { Use = HouseUse.Chandlery, Place = new Vector3(0, high + 0.03f, -105), Yaw = 0, Half = new Vector2(5, 3.4f), Front = 1, Storey = 3, Pitch = 2.8f, Roof = 6, Walls = WallKind.Boards, IsHollow = true, IsOnStilts = true, Seed = 79 };
+        yield return new Building { Use = HouseUse.Chandlery, Place = new Vector3(0, high + 0.03f, -105), Yaw = 0, Half = new Vector2(5, 3.4f), Front = 1, Storey = 3, Pitch = 2.8f, Roof = 6, Walls = WallKind.Boards, Interior = new InteriorBook().Folded, IsOnStilts = true, Seed = 79 };
     }
 
     // The rest of the Planks, folded up into the mist around them: houses on their sides, over each other and upside down.
@@ -140,13 +140,5 @@ internal sealed class FoldedPlanksPlan
         yield return new Fixture(FixtureKind.Barrel, new Vector3(-4.6f, middle + 0.02f, -56.6f));
         yield return new Fixture(FixtureKind.Clutter, new Vector3(20.6f, 3.42f, -82.6f), 0.3f, 1, 0);
         yield return new Fixture(FixtureKind.Nets, new Vector3(-19.4f, low + 0.02f, -15.6f), 0.1f);
-    }
-
-    private IEnumerable<Fixture> Shop()
-    {
-        yield return new Fixture(FixtureKind.Counter, new Vector3(0, high + 0.05f, -104.6f), 0, 1, 2);
-        yield return new Fixture(FixtureKind.Shelf, new Vector3(0, high + 1.5f, -108), 0, 2.4f, 3);
-        yield return new Fixture(FixtureKind.Clutter, new Vector3(3.6f, high + 0.05f, -103), 0.4f, 1, 0);
-        yield return new Fixture(FixtureKind.Barrel, new Vector3(-3.8f, high + 0.05f, -103.4f));
     }
 }

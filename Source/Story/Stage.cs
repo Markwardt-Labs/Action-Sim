@@ -453,7 +453,7 @@ internal sealed class Stage(World world, StoryDirector story)
         yield return Talk(talk);
     }
 
-    /// <summary>Puts a thing somewhere.</summary>
+    /// <summary>Puts a thing somewhere. One of the same kind that is already there is used again, so that nothing stands twice in one place.</summary>
     /// <param name="kind">What.</param>
     /// <param name="place">Where.</param>
     /// <param name="yaw">Which way it is turned.</param>
@@ -464,7 +464,7 @@ internal sealed class Stage(World world, StoryDirector story)
     /// <returns>The thing.</returns>
     public Prop Put(PropKind kind, Vector3 place, float yaw = 0, Verb verb = Verb.None, Action<Player>? use = null, int variant = 0, int health = 0)
     {
-        Prop? prop = story.Props.FirstOrDefault(prop => prop.IsStale && prop.State.Kind == kind && prop.State.Position.DistanceTo(place) < 0.3f);
+        Prop? prop = story.Props.FirstOrDefault(prop => prop.State.Kind == kind && prop.State.Position.DistanceTo(place) < (prop.IsStale ? 0.3f : 0.03f));
 
         if (prop is null)
         {

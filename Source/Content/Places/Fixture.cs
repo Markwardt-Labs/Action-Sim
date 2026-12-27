@@ -14,6 +14,9 @@ internal sealed record Fixture(FixtureKind Kind, Vector3 Place, float Yaw = 0, f
     /// <summary>Whether it is only seen.</summary>
     public bool IsDistant { get; init; }
 
+    /// <summary>Whether it stands in a room, where only somebody nearby sees it.</summary>
+    public bool IsIndoors { get; init; }
+
     /// <summary>Gets the place in the world of a point in its own X, Y and Z.</summary>
     /// <param name="x">To its left.</param>
     /// <param name="y">Above its foot.</param>
@@ -154,6 +157,36 @@ internal sealed record Fixture(FixtureKind Kind, Vector3 Place, float Yaw = 0, f
             FixtureKind.Grindstone => [Box(0, 0, 0.42f, 0.24f, 0, 0.95f, Surface.Wood)],
             FixtureKind.Glassware => [Box(0, 0, 0.6f, 0.2f, 0, 0.75f, Surface.Wood)],
             FixtureKind.MapTable => [Box(0, 0, 0.6f, 0.36f, 0, 0.8f, Surface.Wood)],
+            FixtureKind.Settle => [Box(0, 0.02f, Size * 0.5f, 0.24f, 0, 0.46f, Surface.Wood), Box(0, -0.21f, Size * 0.5f, 0.05f, 0, 1.2f, Surface.Wood)],
+            FixtureKind.WindowSeat => [Box(0, 0, Size * 0.5f, 0.25f, 0, 0.47f, Surface.Wood)],
+            FixtureKind.TicketBooth => [Box(0, 0, 1.3f, 0.75f, 0, 2.4f, Surface.Wood)],
+            FixtureKind.Luggage => Variant switch
+            {
+                0 => [Box(0, 0, 0.55f, 0.3f, 0, 0.9f, Surface.Wood)],
+                1 => [Box(0, 0, 0.5f, 0.28f, 0, 0.55f, Surface.Wood)],
+                2 => [Box(0, 0, 0.46f, 0.2f, 0, 0.52f, Surface.Wood)],
+                _ => [Box(0, 0, 0.42f, 0.3f, 0, 0.72f, Surface.Wood)]
+            },
+            FixtureKind.Dresser => [Box(0, 0, 0.66f, 0.23f, 0, 0.9f, Surface.Wood), Box(0, -0.12f, 0.66f, 0.11f, 0.9f, 2, Surface.Wood)],
+            FixtureKind.Bookcase => [Box(0, 0, 0.55f, 0.17f, 0, 2, Surface.Wood)],
+            FixtureKind.Cupboard => [Box(0, 0, 0.55f, 0.25f, 0, 2.02f, Surface.Wood)],
+            FixtureKind.Sideboard => [Box(0, 0, 0.75f, 0.24f, 0, 0.88f, Surface.Wood)],
+            FixtureKind.Nightstand => [Box(0, 0, 0.22f, 0.2f, 0, 0.6f, Surface.Wood)],
+            FixtureKind.LeafyPot => [Drum(0, 0, 0.22f * Size, 0, 0.45f * Size)],
+            FixtureKind.SortingRack => [Box(0, 0, 0.9f, 0.18f, 0, 2.05f, Surface.Wood)],
+            FixtureKind.MailSacks => [Box(0, 0, 0.5f, 0.28f, 0, 0.75f, Surface.Wood)],
+            FixtureKind.KneadingTable => [Box(0, 0, 0.8f, 0.36f, 0, 0.84f, Surface.Wood)],
+            FixtureKind.WashTub => [Drum(0, 0, 0.44f, 0, 0.72f) with { Surface = Surface.Wood }],
+            FixtureKind.IroningTable => [Box(0, 0, 0.75f, 0.26f, 0, 0.84f, Surface.Wood)],
+            FixtureKind.Desk => [Box(0, 0, 0.68f, 0.34f, 0, 0.78f, Surface.Wood)],
+            FixtureKind.Scuttle => [Drum(0, 0, 0.17f, 0, 0.36f)],
+            FixtureKind.Stool => [Drum(0, 0, 0.18f, 0, 0.47f) with { Surface = Surface.Wood }],
+            FixtureKind.Fireplace => [Box(0, 0, 0.82f, 0.24f, 0, 1.24f, Surface.Stone), Box(0, -0.06f, 0.56f, 0.18f, 1.24f, Size, Surface.Stone)],
+            FixtureKind.NewsRack => [Box(0, 0, 0.4f, 0.2f, 0, 1.3f, Surface.Wood)],
+            FixtureKind.LuggageScale => [Box(0, 0, 0.3f, 0.34f, 0, 0.2f, Surface.Stone), Box(0, -0.26f, 0.16f, 0.08f, 0.2f, 1.42f, Surface.Stone)],
+            FixtureKind.HandTruck => [Box(0, 0, 0.26f, 0.24f, 0, 1.2f, Surface.Wood) with { IsLow = true }],
+            FixtureKind.RopeReels => [Box(0, 0, 0.62f, 0.26f, 0, 1.15f, Surface.Wood)],
+            FixtureKind.Chest => [Box(0, 0, 0.45f, 0.25f, 0, 0.5f, Surface.Wood)],
             _ => []
         };
 

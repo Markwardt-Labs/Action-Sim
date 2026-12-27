@@ -178,5 +178,41 @@ internal enum TrinketKind
     Lamp,
 
     /// <summary>A pair of field glasses on a hook.</summary>
-    FieldGlasses
+    FieldGlasses,
+
+    /// <summary>The board with the trains.</summary>
+    Timetable,
+
+    /// <summary>A painted poster.</summary>
+    Poster,
+
+    /// <summary>A map with a line on it.</summary>
+    RouteMap,
+
+    /// <summary>A rail with coats and hats.</summary>
+    CoatPegs,
+
+    /// <summary>A lamp on a bracket.</summary>
+    Sconce,
+
+    /// <summary>A glass that tells the weather.</summary>
+    Barometer,
+
+    /// <summary>A rail with plates, as wide as its size.</summary>
+    PlateRail,
+
+    /// <summary>Framed pictures.</summary>
+    Print,
+
+    /// <summary>Ladles, whisks and sieves on hooks, as wide as their rail.</summary>
+    Utensils,
+
+    /// <summary>A board with a few words on it, as wide as its size.</summary>
+    Placard,
+
+    /// <summary>A patchwork quilt.</summary>
+    Quilt,
+
+    /// <summary>A rail with cups, as wide as its size.</summary>
+    MugHooks
 }

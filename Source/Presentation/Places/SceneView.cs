@@ -12,9 +12,10 @@ internal sealed partial class SceneView : Node3D
     private readonly DayTrack track = new(new DayBook());
     private readonly double patience = 0.0045;
     private readonly IReadOnlyList<Fixture> globes;
+    private readonly IReadOnlyList<Fixture> regulators;
     private readonly Horizon horizon;
     private readonly Clearing clearing;
-    private readonly List<(OmniLight3D Light, float Strength, bool IsInside)> lights = [];
+    private readonly List<(OmniLight3D Light, float ByDay, float ByNight)> lights = [];
     private readonly IGraphics graphics;
     private readonly List<(GeometryInstance3D Shown, float Reach, Vector3 Span, bool IsNear, float Room)> ranged = [];
     private readonly PassingLights? flying;
@@ -55,6 +56,7 @@ internal sealed partial class SceneView : Node3D
         }
 
         globes = [.. stands.Where(fixture => fixture.Kind == FixtureKind.Globe)];
+        regulators = [.. stands.Where(fixture => fixture.Kind == FixtureKind.Regulator)];
         horizon = new Horizon(plan);
         clearing = new Clearing(plan.Rails);
 
@@ -148,11 +150,11 @@ internal sealed partial class SceneView : Node3D
 
         flying?.Show(tick);
 
-        foreach ((OmniLight3D lamp, float strength, bool isInside) in lights)
+        foreach ((OmniLight3D lamp, float byDay, float byNight) in lights)
         {
-            float lit = isInside ? 0.55f + (light.Lamps * 0.45f) : light.Lamps;
-            lamp.Visible = lit > 0.02f;
-            lamp.LightEnergy = strength * lit;
+            float strength = Mathf.Lerp(byDay, byNight, light.Lamps);
+            lamp.Visible = strength > 0.02f;
+            lamp.LightEnergy = strength;
         }
     }
 
@@ -209,6 +211,13 @@ internal sealed partial class SceneView : Node3D
                 AddChild(view);
                 pieces.Add((view, globe));
             }
+
+            foreach (Fixture regulator in regulators)
+            {
+                RegulatorView view = new(kit, paints) { Transform = Stand(regulator) };
+                AddChild(view);
+                pieces.Add((view, regulator));
+            }
         }
 
         long start = Stopwatch.GetTimestamp();
@@ -236,16 +245,22 @@ internal sealed partial class SceneView : Node3D
     {
         foreach (Fixture lamp in plan.Fixtures.Where(fixture => fixture is { Kind: FixtureKind.Lamp, IsDistant: false }))
         {
-            Hang(lamp.Place + new Vector3(0, 3, 0), 9, 1.5f, false);
+            Hang(lamp.Place + new Vector3(0, 3, 0), 9, 0, 1.5f);
         }
 
         foreach (Building house in plan.Buildings.Where(house => !house.IsDistant && house.Use != HouseUse.Shed))
         {
-            Hang(house.Doorstep(0.5f, house.Front * -0.95f) + new Vector3(0, 1.8f, 0), 5, 0.9f, false);
+            Hang(house.Doorstep(0.5f, house.Front * -0.95f) + new Vector3(0, 1.8f, 0), 5, 0, 0.9f);
 
-            if (house.IsHollow)
+            foreach (Vector2 lamp in house.Interior?.Lamps ?? [])
             {
-                Hang(house.At(-0.3f * house.Front, MathF.Min(house.Room, house.Eaves) - 1, 0.2f * house.Front), 8, 1.15f, true);
+                Hang(house.Set(lamp.X, house.LampAt + 0.05f, lamp.Y), 6.5f, 0.42f, 0.85f);
+            }
+
+            // By day it is the windows that light a room.
+            foreach (Opening window in house.Interior?.Windows ?? [])
+            {
+                Hang(house.Within(window.Side, window.X, window.Y, 0.7f), 3.2f, 0.4f, 0, new Color(0.86f, 0.92f, 1));
             }
         }
 
@@ -253,26 +268,26 @@ internal sealed partial class SceneView : Node3D
         {
             foreach ((Vector3 from, Vector3 to, float sag) in new Decorator(plan).Ropes())
             {
-                Hang(((from + to) * 0.5f) - new Vector3(0, sag + 0.4f, 0), 7, 1.1f, false, "fair");
+                Hang(((from + to) * 0.5f) - new Vector3(0, sag + 0.4f, 0), 7, 0, 1.1f, null, "fair");
             }
         }
     }
 
-    private void Hang(Vector3 place, float reach, float strength, bool isInside, string? group = null)
+    private void Hang(Vector3 place, float reach, float byDay, float byNight, Color? tint = null, string? group = null)
     {
         OmniLight3D light = new()
         {
             Position = place,
             OmniRange = reach,
             OmniAttenuation = 1.1f,
-            LightColor = new Color(1, 0.7f, 0.38f),
+            LightColor = tint ?? new Color(1, 0.7f, 0.38f),
             LightSpecular = 0,
             DistanceFadeEnabled = true,
             DistanceFadeBegin = 55,
             DistanceFadeLength = 25
         };
         GroupOf(group).AddChild(light);
-        lights.Add((light, strength, isInside));
+        lights.Add((light, byDay, byNight));
     }
 
     private void Lay(LandMaps maps)

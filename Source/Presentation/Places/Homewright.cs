@@ -43,7 +43,7 @@ internal sealed class Homewright
 
         if (house.IsHollow)
         {
-            walls.Inside(here, house, style, random, door);
+            walls.Rooms.Build(here, house, style, random, door);
             glazier.Steps(here.In(new Vector3(house.IsOpenFronted ? 0 : door, 0, house.Half.Y)), below, random);
         }
         else
@@ -112,7 +112,7 @@ internal sealed class Homewright
 
         shell.Raise(here, house with { Floors = 1, Jetty = Vector2.Zero }, style, random, door, false, home.Sides, _ => true);
         Site above = here.In(new Vector3(0, house.Storey, 0));
-        Building top = whole with { Floors = house.Floors - 1, IsRaised = true, IsHollow = false };
+        Building top = whole with { Floors = house.Floors - 1, IsRaised = true, Interior = null };
         shell.Raise(above, top, upper, random, null, true, home.Sides, _ => true);
         shell.Lay(above, top, upper, random, true);
 
@@ -156,6 +156,17 @@ internal sealed class Homewright
                 }
 
                 HouseStyle look = floor > 0 ? upper : style;
+
+                if (floor == 0 && house.Interior is { } room)
+                {
+                    foreach (Opening window in room.Windows.Where(window => window.Side == side && !window.IsSet))
+                    {
+                        glazier.Window(shell.Stand(here, house, side, window.Y), new Vector3(-window.X, window.Y, 0.03f), new Vector2(window.Wide, window.Tall), look, random, false, false, true);
+                    }
+
+                    continue;
+                }
+
                 Vector2 half = floor > 0 ? house.Upper : house.Half;
                 float wide = side % 2 == 0 ? half.X : half.Y;
                 float high = (floor * house.Storey) + (house.Storey * 0.57f);

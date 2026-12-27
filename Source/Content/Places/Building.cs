@@ -67,7 +67,10 @@ internal sealed record Building
     public Rect2? Annex { get; init; }
 
     /// <summary>Whether it can be gone into: its walls are hollow and its door stands open.</summary>
-    public bool IsHollow { get; init; }
+    public bool IsHollow => Interior is not null;
+
+    /// <summary>The room behind its door, or null when it cannot be gone into.</summary>
+    public Interior? Interior { get; init; }
 
     /// <summary>Whether its whole front is open instead of having a door.</summary>
     public bool IsOpenFronted { get; init; }
@@ -92,6 +95,12 @@ internal sealed record Building
 
     /// <summary>The height of the ceiling of the room behind the door.</summary>
     public float Room => Storey + 0.2f;
+
+    /// <summary>The height of the boards one sees overhead in there.</summary>
+    public float Ceiling => MathF.Min(Room, Eaves - 0.25f);
+
+    /// <summary>How high above the floor the lamps in there hang: over everybody's head, but no nearer to the boards than they need to.</summary>
+    public float LampAt => MathF.Min(MathF.Max(2, Ceiling - 1), Ceiling - 0.46f);
 
     /// <summary>How far the roof reaches beyond the walls.</summary>
     public float Overhang { get; init; } = 0.45f;
@@ -145,6 +154,48 @@ internal sealed record Building
     public Vector3 Set(float x, float y, float z)
         => At(x * Front, y, z * Front);
 
+    /// <summary>Gets a place in the room behind its door, measured from one of the walls.</summary>
+    /// <param name="side">Which wall: zero for the front, one for the right, two for the back, three for the left.</param>
+    /// <param name="x">How far to the right of its middle, seen by whoever looks at it from inside.</param>
+    /// <param name="y">How far above the floor.</param>
+    /// <param name="off">How far into the room.</param>
+    /// <returns>The place as it is seen from before the front, with X to the right and Z toward whoever comes in.</returns>
+    public Vector3 Inner(int side, float x, float y, float off)
+    {
+        Vector2 half = Half - new Vector2(Thickness, Thickness);
+        return side switch
+        {
+            0 => new Vector3(-x, y, half.Y - off),
+            1 => new Vector3(half.X - off, y, x),
+            2 => new Vector3(x, y, off - half.Y),
+            _ => new Vector3(off - half.X, y, -x)
+        };
+    }
+
+    /// <summary>Gets a place in the room behind its door, measured from one of the walls.</summary>
+    /// <param name="side">Which wall: zero for the front, one for the right, two for the back, three for the left.</param>
+    /// <param name="x">How far to the right of its middle, seen by whoever looks at it from inside.</param>
+    /// <param name="y">How far above the floor.</param>
+    /// <param name="off">How far into the room.</param>
+    /// <returns>The place in the world.</returns>
+    public Vector3 Within(int side, float x, float y, float off)
+    {
+        Vector3 place = Inner(side, x, y, off);
+        return Set(place.X, place.Y, place.Z);
+    }
+
+    /// <summary>Gets how whatever has one of the walls at its back is turned as seen from before the front.</summary>
+    /// <param name="side">Which wall.</param>
+    /// <returns>The yaw, where zero looks out of the door.</returns>
+    public float Turned(int side)
+        => side switch { 0 => MathF.PI, 1 => -MathF.PI * 0.5f, 2 => 0, _ => MathF.PI * 0.5f };
+
+    /// <summary>Gets the yaw of whatever has one of the walls at its back.</summary>
+    /// <param name="side">Which wall.</param>
+    /// <returns>The yaw in the world.</returns>
+    public float Inward(int side)
+        => FacingYaw + Turned(side);
+
     /// <summary>Gets the height of its roof over a point, whatever part of it is highest there.</summary>
     /// <param name="x">To the right, seen from before the front.</param>
     /// <param name="z">Toward whoever stands there.</param>
@@ -174,7 +225,7 @@ internal sealed record Building
             Wings = [],
             Annex = null,
             Chimney = null,
-            IsHollow = false,
+            Interior = null,
             IsRaised = wing.Bottom > 0,
             Number = 0,
             Seed = Seed + (int)((wing.Middle.X * 7) + (wing.Middle.Y * 13)) + 60
@@ -220,6 +271,15 @@ internal sealed record Building
 
         bool IsWithin(Vector2 middle, Vector2 half)
             => least.X < middle.X + half.X && most.X > middle.X - half.X && least.Z < middle.Y + half.Y && most.Z > middle.Y - half.Y;
+    }
+
+    /// <summary>Tells whether a place lies under the roof of a room one can go into, where nothing grows.</summary>
+    /// <param name="place">The place, as X and Z in the world.</param>
+    /// <returns>Whether it does.</returns>
+    public bool IsInside(Vector2 place)
+    {
+        Vector2 off = place - new Vector2(Place.X, Place.Z);
+        return IsHollow && MathF.Abs((off.X * MathF.Cos(Yaw)) - (off.Y * MathF.Sin(Yaw))) < Half.X && MathF.Abs((off.X * MathF.Sin(Yaw)) + (off.Y * MathF.Cos(Yaw))) < Half.Y;
     }
 
     /// <summary>Finds the posts that hold the roof or the floor of a wing without walls.</summary>

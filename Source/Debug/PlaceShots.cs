@@ -78,7 +78,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
 
         PlaceView opening = new(breakName, SceneId.Town, 18.8f, new Vector3(30, 5, 14), new Vector3(82, 46, -76)) { Mood = TownMood.Fair, Signs = Signs.Cracks, Fov = 54 };
 
-        foreach (IGrouping<SceneId, PlaceView> group in views.Append(opening).Append(opening with { Name = railsName }).Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
+        foreach (IGrouping<SceneId, PlaceView> group in views.Append(opening).Append(opening with { Name = railsName }).Concat(Courses()).Concat(Homes()).Concat(Rooms()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
         {
             ScenePlan plan = places.Plan(group.Key)!;
             long start = Stopwatch.GetTimestamp();
@@ -269,6 +269,39 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
             yield return new PlaceView($"homeover_{house.Number:00}", SceneId.Town, 11, house.Set(-9, house.Eaves + house.Pitch + 3.5f, 9), house.Set(0, house.Eaves * 0.6f, 0)) { Fov = 58 };
             yield return new PlaceView($"homeback_{house.Number:00}", SceneId.Town, 15, house.Set(8, house.Eaves + house.Pitch + 2, -10), house.Set(0, house.Eaves * 0.6f, 0)) { Fov = 58 };
         }
+    }
+
+    // Every room one can go into, from its four corners by day and from two of them at dusk, close enough to see whether things stand and hang where they should.
+    private IEnumerable<PlaceView> Rooms()
+    {
+        foreach (SceneId scene in new[] { SceneId.Town, SceneId.FoldedPlanks, SceneId.DryMere })
+        {
+            foreach (Building house in places.Plan(scene)!.Buildings.Where(house => house.IsHollow))
+            {
+                Vector2 half = house.Half - new Vector2(0.45f, 0.45f);
+                float high = MathF.Min(house.Room, house.Eaves) - 0.7f;
+
+                foreach ((string name, int x, int z) in new[] { ("a", -1, 1), ("b", 1, 1), ("c", -1, -1), ("d", 1, -1) })
+                {
+                    PlaceView view = new($"room_{(scene == SceneId.FoldedPlanks ? "Folded" : "")}{house.Use}_{name}", scene, 11, house.Set(x * half.X, high, z * half.Y), house.Set(-x * half.X * 0.3f, 0.9f, -z * half.Y * 0.6f)) { Fov = 72 };
+                    yield return view;
+
+                    if (z > 0)
+                    {
+                        yield return view with { Name = $"{view.Name}_dusk", Hour = 18.8f };
+                    }
+                }
+            }
+        }
+
+        Fixture hulk = places.Plan(SceneId.Town)!.Fixtures.First(fixture => fixture.Kind == FixtureKind.Hulk);
+        yield return new PlaceView("room_Hulk_a", SceneId.Town, 11, hulk.At(2.2f, 3.4f, -5.4f), hulk.At(-0.8f, 2.4f, -8.8f)) { Fov = 72 };
+        yield return new PlaceView("room_Hulk_b", SceneId.Town, 18.8f, hulk.At(-2.2f, 3.4f, -5.4f), hulk.At(0.8f, 2.4f, -8.8f)) { Fov = 72 };
+        Fixture mill = places.Plan(SceneId.Town)!.Fixtures.First(fixture => fixture.Kind == FixtureKind.Windmill);
+        yield return new PlaceView("room_Mill_a", SceneId.Town, 11, mill.At(0, 2, 3.4f), mill.At(0, 1.8f, 0)) { Fov = 80 };
+        yield return new PlaceView("room_Mill_b", SceneId.Town, 11, mill.At(-2.8f, 2.6f, -1.6f), mill.At(1, 1.2f, 1.2f)) { Fov = 80 };
+        yield return new PlaceView("room_Train_a", SceneId.Train, 0, new Vector3(0, 2.1f, 6), new Vector3(0, 1.2f, -4)) { Mood = TownMood.Void, Fov = 72 };
+        yield return new PlaceView("room_Train_b", SceneId.Train, 0, new Vector3(0, 2.1f, -6), new Vector3(0, 1.2f, 4)) { Mood = TownMood.Void, Fov = 72 };
     }
 
     private async Task Take(PlaceView view, int visit, SceneView scene, StorySky sky, Camera3D camera)

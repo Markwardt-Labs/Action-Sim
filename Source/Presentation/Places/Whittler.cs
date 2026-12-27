@@ -35,6 +35,14 @@ internal sealed class Whittler
     public Color Pale(float share)
         => share < 0.5f ? new Color(0.94f, 0.89f, 0.78f).Lerp(new Color(0.76f, 0.5f, 0.36f), share * 2) : new Color(0.76f, 0.5f, 0.36f).Lerp(new Color(0.34f, 0.26f, 0.32f), (share * 2) - 1);
 
+    /// <summary>Lays the top of something round, with the grain running across all of it.</summary>
+    /// <param name="site">Where it is, with its origin below the middle.</param>
+    /// <param name="wood">What it is painted with.</param>
+    /// <param name="reach">Its radius.</param>
+    /// <param name="high">How high up it is.</param>
+    public void Top(Site site, Brush wood, float reach, float high)
+        => site.Main.Sheet(wood, 20, 2, (u, v) => new Vector3(MathF.Sin(u * MathF.Tau) * reach * v, high, MathF.Cos(u * MathF.Tau) * reach * v), Vector3.Up, (u, v) => new Vector2(MathF.Sin(u * MathF.Tau), MathF.Cos(u * MathF.Tau)) * reach * v, (_, v) => 0.06f - (0.1f * v * v));
+
     /// <summary>Grows a bush of a few sprays.</summary>
     /// <param name="site">Where it grows.</param>
     /// <param name="foot">Its foot.</param>

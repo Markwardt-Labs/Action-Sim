@@ -15,7 +15,7 @@ internal sealed class DryMerePlan
         Fixture hulk = new(FixtureKind.Hulk, On(terrain, -15, -63), 1.2f);
         Vector3 deck = hulk.At(3.4f, 1.5f, -2.7f);
         Vector3 foot = On(terrain, -4.6f, -60);
-        Building boathouse = new() { Use = HouseUse.Boathouse, Place = On(terrain, 0, -122) + new Vector3(0, 0.1f, 0), Yaw = 0, Half = new Vector2(8, 5), Front = 1, Storey = 4.2f, Pitch = 3.6f, Roof = 5, Walls = WallKind.Boards, IsHollow = true, IsOpenFronted = true, Seed = 160 };
+        Building boathouse = new() { Use = HouseUse.Boathouse, Place = On(terrain, 0, -122) + new Vector3(0, 0.1f, 0), Yaw = 0, Half = new Vector2(8, 5), Front = 1, Storey = 4.2f, Pitch = 3.6f, Roof = 5, Walls = WallKind.Boards, Interior = new InteriorBook().Boathouse, IsOpenFronted = true, Seed = 160 };
         return new ScenePlan
         {
             Id = SceneId.DryMere,
@@ -24,14 +24,14 @@ internal sealed class DryMerePlan
             Bounds = new Rect2(-46, -140, 92, 166),
             Buildings = [boathouse],
             Decks = [new Deck(foot + new Vector3(0, 0.02f, 0), deck, 1.6f, DeckKind.Loose) { Depth = 0.14f }, new Deck(deck, hulk.At(2.3f, 1.5f, -2.7f), 1.7f, DeckKind.Loose) { Depth = 0.12f }],
-            Fixtures = [hulk, .. Aboard(hulk), .. Wrecks(terrain), .. Stands(terrain), .. Globes(terrain), .. Inside(boathouse)],
+            Fixtures = [hulk, .. Aboard(hulk), .. Wrecks(terrain), .. Stands(terrain), .. Globes(terrain), .. new RoomPlan().Furnish([boathouse])],
             Fences = [new("Shallows", new Vector2(-3, -14), new Vector2(13, 10), 0), new("Deep", new Vector2(2, -84), new Vector2(13, 9), 0), new("Lair", new Vector2(0, -106), new Vector2(14, 11), 0)],
             Spots = new Dictionary<string, Vector3>
             {
                 ["shallows"] = On(terrain, -3, -13),
                 ["maud"] = On(terrain, 11.4f, -40),
                 ["hulk"] = hulk.At(-0.4f, 1.52f, -5.4f),
-                ["shelf"] = hulk.At(0, 2.8f, -8.8f),
+                ["shelf"] = hulk.At(0, 2.752f, -8.8f),
                 ["deep"] = On(terrain, 2, -82),
                 ["lair"] = On(terrain, 0, -104),
                 ["glass"] = boathouse.At(0, 0.95f, -3),
@@ -68,7 +68,7 @@ internal sealed class DryMerePlan
 
     private IEnumerable<Fixture> Aboard(Fixture hulk)
     {
-        yield return new Fixture(FixtureKind.Shelf, hulk.At(0, 2.75f, -8.9f), hulk.Yaw, 1.6f, 1);
+        yield return new Fixture(FixtureKind.Shelf, hulk.At(0, 2.75f, -8.9f), hulk.Yaw, 2.4f, 5);
         yield return new Fixture(FixtureKind.Table, hulk.At(-1.6f, 1.5f, -6.6f), hulk.Yaw + 0.5f);
         yield return new Fixture(FixtureKind.Clutter, hulk.At(2.3f, 1.5f, -8.2f), hulk.Yaw, 1, 2);
     }
@@ -130,13 +130,5 @@ internal sealed class DryMerePlan
             float size = 0.5f + (MathF.Pow(random.NextSingle(), 2.4f) * 5.6f);
             yield return new Fixture(FixtureKind.Globe, On(terrain, x, z) with { Y = 6.5f + size + (random.NextSingle() * 17) }, random.NextSingle() * MathF.Tau, size, index % 5);
         }
-    }
-
-    private IEnumerable<Fixture> Inside(Building house)
-    {
-        yield return new Fixture(FixtureKind.Workbench, house.At(0, 0, -3), 0);
-        yield return new Fixture(FixtureKind.Boat, house.At(-4.8f, 0, -1.2f), 0);
-        yield return new Fixture(FixtureKind.Clutter, house.At(5.6f, 0, -3.2f), 0.4f, 1, 0);
-        yield return new Fixture(FixtureKind.Barrel, house.At(4.2f, 0, -3.6f));
     }
 }

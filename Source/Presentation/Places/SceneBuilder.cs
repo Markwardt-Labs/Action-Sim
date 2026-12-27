@@ -218,7 +218,12 @@ internal sealed class SceneBuilder(ScenePlan plan, PlaceKit kit, IReadOnlyList<F
 
         foreach (Fixture fixture in stands.Concat(horizon.Fixtures).Where(fixture => fixture.Kind is not (FixtureKind.Reeds or FixtureKind.Globe)))
         {
-            Put(fixture.Place, site => street.Build(site.In(street.Stand(fixture)), fixture));
+            Put(fixture.Place, site =>
+            {
+                // What stands in a room is not seen from far away, and throws no shadow there.
+                Site own = fixture.IsIndoors ? new Site(site.Fine, site.Fine, site.Soil) : site;
+                street.Build(own.In(street.Stand(fixture)), fixture);
+            });
         }
 
         foreach (Run run in plan.Runs)
@@ -438,6 +443,12 @@ internal sealed class SceneBuilder(ScenePlan plan, PlaceKit kit, IReadOnlyList<F
         {
             Vector2 place = plan.Bounds.Position + (plan.Bounds.Size * new Vector2(random.NextSingle(), random.NextSingle()));
             float patch = weave.Deep(place.X * 0.07f, place.Y * 0.07f, 64, 64);
+
+            if (plan.Buildings.Any(building => building.IsInside(place)))
+            {
+                continue;
+            }
+
             Vector3 foot = new(place.X, terrain.Height(place.X, place.Y) - 0.03f, place.Y);
             Basis turn = new(Vector3.Up, random.NextSingle() * MathF.Tau);
             float size = MathF.Pow(random.NextSingle(), 3);

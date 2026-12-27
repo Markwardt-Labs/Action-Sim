@@ -4,6 +4,7 @@ namespace Markwardt.ActionSim;
 internal sealed class RoomBook
 {
     private readonly PlaceColors colors = new();
+    private readonly Whittler whittler = new();
     private readonly Glazier glazier = new();
     private readonly Color rope = new(0.77f, 0.66f, 0.47f);
 
@@ -214,8 +215,8 @@ internal sealed class RoomBook
 
             for (float x = -half + 0.14f; x < half - 0.1f; x += 0.21f + (random.NextSingle() * 0.09f))
             {
-                // Between the things nobody has asked for, one place is kept free.
-                if (isLost && MathF.Abs(x) < 0.36f)
+                // Between the things nobody has asked for, one place is kept free, and so are three on the shelf in the hulk.
+                if ((isLost && MathF.Abs(x) < 0.36f) || (fixture.Variant == 5 && high == 0 && MathF.Abs(MathF.Abs(x) - 0.475f) > 0.12f))
                 {
                     continue;
                 }
@@ -294,7 +295,8 @@ internal sealed class RoomBook
     private void Table(Site site, Random random)
     {
         Brush wood = new Brush(Coating.Wood, colors.Walk.Darkened(0.05f)).Varied(random);
-        site.Main.Turned(wood, Vector3.Zero, [new(0.53f, 0.7f), new(0.55f, 0.72f), new(0.55f, 0.745f), new(0.53f, 0.755f), new(0, 0.757f)], 20);
+        site.Main.Turned(wood, Vector3.Zero, [new(0.53f, 0.7f), new(0.55f, 0.72f), new(0.55f, 0.745f), new(0.53f, 0.755f)], 20);
+        whittler.Top(site, wood with { Coating = Coating.Boards, IsTurned = false }, 0.532f, 0.756f);
         site.Main.Turned(wood.Lit(-0.15f), Vector3.Zero, [new(0.06f, 0.05f), new(0.05f, 0.3f), new(0.08f, 0.42f), new(0.05f, 0.7f)], 9);
 
         for (int foot = 0; foot < 3; foot++)

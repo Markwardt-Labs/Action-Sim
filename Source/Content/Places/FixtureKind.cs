@@ -442,5 +442,86 @@ internal enum FixtureKind
     Glassware,
 
     /// <summary>A table with rolls of paper and a map that is being drawn.</summary>
-    MapTable
+    MapTable,
+
+    /// <summary>A rug on the floor.</summary>
+    Rug,
+
+    /// <summary>A bench with a tall panelled back, as long as its size.</summary>
+    Settle,
+
+    /// <summary>A low chest with a cushion below a window, as long as its size.</summary>
+    WindowSeat,
+
+    /// <summary>The booth where tickets are sold.</summary>
+    TicketBooth,
+
+    /// <summary>Trunks, bags and boxes that wait for somebody.</summary>
+    Luggage,
+
+    /// <summary>A dresser with plates and cups.</summary>
+    Dresser,
+
+    /// <summary>A tall case with books, files, or things nobody has asked for.</summary>
+    Bookcase,
+
+    /// <summary>A tall cupboard whose door stands ajar.</summary>
+    Cupboard,
+
+    /// <summary>A low cupboard with a tea urn or a basin on it.</summary>
+    Sideboard,
+
+    /// <summary>A small table beside a bed.</summary>
+    Nightstand,
+
+    /// <summary>A plant that lives indoors.</summary>
+    LeafyPot,
+
+    /// <summary>Pigeonholes full of letters, with sacks below.</summary>
+    SortingRack,
+
+    /// <summary>Sacks of mail.</summary>
+    MailSacks,
+
+    /// <summary>A table with dough and flour on it.</summary>
+    KneadingTable,
+
+    /// <summary>A tub with a washboard and suds.</summary>
+    WashTub,
+
+    /// <summary>A table with irons and folded linen.</summary>
+    IroningTable,
+
+    /// <summary>A desk with papers and a lamp.</summary>
+    Desk,
+
+    /// <summary>A coal scuttle with a poker.</summary>
+    Scuttle,
+
+    /// <summary>A stool.</summary>
+    Stool,
+
+    /// <summary>A chimneypiece with embers in it, as tall as its size.</summary>
+    Fireplace,
+
+    /// <summary>A rack with papers.</summary>
+    NewsRack,
+
+    /// <summary>A scale for luggage.</summary>
+    LuggageScale,
+
+    /// <summary>A hand truck.</summary>
+    HandTruck,
+
+    /// <summary>Something that hangs from the ceiling.</summary>
+    Overhead,
+
+    /// <summary>Reels of rope on a stand.</summary>
+    RopeReels,
+
+    /// <summary>A chest.</summary>
+    Chest,
+
+    /// <summary>A tall wall clock with a pendulum.</summary>
+    Regulator
 }

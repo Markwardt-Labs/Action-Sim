@@ -12,12 +12,16 @@ internal sealed class Housewright
     private readonly bool isAdrift;
     private readonly Homewright homes;
 
+    /// <summary>Builds the rooms one can walk into.</summary>
+    public Roomwright Rooms { get; }
+
     /// <summary>Sets up shop in a place.</summary>
     /// <param name="plan">The place.</param>
     public Housewright(ScenePlan plan)
     {
         gardener = new Gardener(plan);
         isAdrift = plan.Id == SceneId.LongRise;
+        Rooms = new Roomwright(this, new TrinketBook(gardener));
         homes = new Homewright(this, gardener);
     }
 
@@ -54,7 +58,7 @@ internal sealed class Housewright
 
         if (house.IsHollow)
         {
-            Inside(here, house, style, random, door);
+            Rooms.Build(here, house, style, random, door);
             glazier.Steps(here.In(new Vector3(house.IsOpenFronted ? 0 : door, 0, house.Half.Y)), house.IsOnStilts ? 0.02f : below, random);
         }
         else
@@ -134,11 +138,9 @@ internal sealed class Housewright
                 glazier.Frame(wall.In(new Vector3(door, 0, 0)), house.Doorway, house.Lintel, style, random);
             }
 
-            if (house.Use == HouseUse.WaitingRoom)
-            {
-                gaps.Add(new Rect2(4.9f, 0.9f, 2.1f, 1.5f));
-            }
         }
+
+        gaps.AddRange(house.Interior?.Windows.Where(window => window.Side == side && window.IsBare).Select(window => new Rect2(-window.X - (window.Wide * 0.5f), window.Y - (window.Tall * 0.5f), window.Wide, window.Tall)) ?? []);
 
         foreach (Rect2 part in Around(new Rect2(-half, foot, half * 2, top - foot), gaps))
         {
@@ -448,7 +450,13 @@ internal sealed class Housewright
 
         bool isShop = house.Use is HouseUse.Bakery or HouseUse.TeaRoom or HouseUse.Post or HouseUse.Chandlery;
 
-        for (int floor = 0; floor < house.Floors; floor++)
+        // The windows of a room one can go into are where it has them inside.
+        foreach (Opening window in house.Interior?.Windows.Where(window => window.Side == side && !window.IsBare) ?? [])
+        {
+            glazier.Window(wall, new Vector3(-window.X, window.Y, 0.03f), new Vector2(window.Wide, window.Tall), style, random, false, false, true);
+        }
+
+        for (int floor = house.IsHollow ? 1 : 0; floor < house.Floors; floor++)
         {
             float high = (floor * house.Storey) + 1.55f;
             int count = Math.Clamp((int)((half * 2) - 1.2f) / 2, 1, 3);
@@ -458,7 +466,7 @@ internal sealed class Housewright
                 float at = count == 1 ? 0 : ((index / (float)(count - 1)) - 0.5f) * ((half * 2) - 2.5f);
 
                 // The annex takes up one corner, and the door its place.
-                bool isTaken = (floor == 0 && isFront && MathF.Abs(at - door) < 1.45f) || (floor == 0 && IsBehindAnnex(house, side, at)) || (house.Use == HouseUse.WaitingRoom && isFront && at > 3);
+                bool isTaken = (floor == 0 && isFront && MathF.Abs(at - door) < 1.45f) || (floor == 0 && IsBehindAnnex(house, side, at));
 
                 if (isTaken && floor == 0 && isFront && count > 1 && MathF.Abs(at - door) < 1.45f)
                 {
@@ -618,113 +626,6 @@ internal sealed class Housewright
         }
 
         glazier.Lantern(wall.In(new Vector3(half * 0.34f * 1.9f, top - 0.6f, -0.4f)), 1);
-    }
-
-    /// <summary>Builds the room: floor boards, a ceiling on beams and plaster on the inner side of the walls.</summary>
-    /// <param name="here">The frame of the house.</param>
-    /// <param name="house">The house.</param>
-    /// <param name="style">What the house is like.</param>
-    /// <param name="random">What chance is taken from.</param>
-    /// <param name="door">Where the door is.</param>
-    public void Inside(Site here, Building house, HouseStyle style, Random random, float door)
-    {
-        float thick = house.Thickness;
-        (float x, float z) = (house.Half.X - thick, house.Half.Y - thick);
-        float top = MathF.Min(house.Room, house.Eaves - 0.25f);
-        bool isRough = house.Use is HouseUse.GoodsShed or HouseUse.Boathouse or HouseUse.WashHouse;
-        Brush plaster = isRough ? new Brush(Coating.Boards, colors.Walk.Darkened(0.12f), 0, -0.1f) : new Brush(Coating.Plain, new Color(0.88f, 0.79f, 0.63f), 0, -0.06f);
-        Brush floor = house.Use == HouseUse.WashHouse ? new Brush(Coating.Stone, colors.Stone.Darkened(0.12f)) : new Brush(Coating.Boards, new Color(0.62f, 0.46f, 0.34f), 0, 0, true);
-        here.Main.Sheet(floor, 6, 4, (u, v) => new Vector3(((u * 2) - 1) * house.Half.X, 0, ((v * 2) - 1) * house.Half.Y), Vector3.Up, (u, v) => new Vector2(u * house.Half.X * 2, v * house.Half.Y * 2), (u, v) => -0.5f * MathF.Pow(MathF.Max(MathF.Abs((u * 2) - 1), MathF.Abs((v * 2) - 1)), 5));
-        here.Main.Sheet(new Brush(Coating.Boards, colors.Beam.Lightened(0.12f), 0, -0.2f), 2, 2, (u, v) => new Vector3(((u * 2) - 1) * house.Half.X, top, ((v * 2) - 1) * house.Half.Y), Vector3.Down);
-
-        for (float at = -x + 0.5f; at < x; at += 1.15f)
-        {
-            here.Main.Beam(style.Beam.Varied(random, 0.08f).Lit(-0.08f), new Vector3(at, top - 0.1f, -z), new Vector3(at, top - 0.1f, z), 0.16f, 0.2f, Vector3.Down, random.Next(999), 0.02f);
-        }
-
-        for (int side = 0; side < 4; side++)
-        {
-            float half = side % 2 == 0 ? x : z;
-            Basis turn = new(Vector3.Up, side * MathF.PI * 0.5f);
-            Site wall = here.In(new Transform3D(turn, turn * new Vector3(0, 0, side % 2 == 0 ? z : x)));
-            List<Rect2> gaps = [];
-
-            if (side == 0)
-            {
-                if (house.IsOpenFronted)
-                {
-                    continue;
-                }
-
-                gaps.Add(new Rect2(door - house.Doorway, 0, house.Doorway * 2, house.Lintel));
-                Reveal(wall, gaps[0], style, thick, true);
-
-                if (house.Use == HouseUse.WaitingRoom)
-                {
-                    gaps.Add(new Rect2(4.9f, 0.9f, 2.1f, 1.5f));
-                    Reveal(wall, gaps[1], style, thick, false);
-                }
-            }
-
-            foreach (Rect2 part in Around(new Rect2(-half, 0, half * 2, top), gaps))
-            {
-                if (part.Size.X > 0.02f && part.Size.Y > 0.02f)
-                {
-                    wall.Main.Sheet(plaster, Math.Max((int)(part.Size.X / 1.5f), 1), 2, (u, v) => new Vector3(part.Position.X + (part.Size.X * u), part.Position.Y + (part.Size.Y * v), 0), Vector3.Forward, null, (u, v) =>
-                    {
-                        float at = MathF.Abs(part.Position.X + (part.Size.X * u)) / half;
-                        float high = (part.Position.Y + (part.Size.Y * v)) / top;
-                        return (-0.4f * MathF.Pow(at, 6)) - (0.3f * MathF.Pow(high, 4)) - (0.2f * MathF.Pow(1 - high, 5));
-                    });
-                }
-            }
-
-            wall.Main.Slab(style.Beam.Lit(-0.1f), new Vector3(side == 0 ? (door - house.Doorway - half) * 0.5f : 0, 0.08f, -0.02f), new Vector3(side == 0 ? (door - house.Doorway + half) * 0.5f : half, 0.08f, 0.025f), 0.01f);
-
-            if (side is 1 or 3 && !isRough)
-            {
-                Site turned = wall.In(new Transform3D(new Basis(Vector3.Up, MathF.PI), Vector3.Zero));
-                glazier.Window(turned, new Vector3(0, 1.55f, 0.01f), new Vector2(0.8f, 1), style, random, false, false, true);
-            }
-        }
-
-        // The door stands open inward.
-        if (!house.IsOpenFronted)
-        {
-            Basis open = new(Vector3.Up, 1.75f);
-            here.Main.Slab(new Brush(Coating.Boards, style.Door), new Vector3(door - house.Doorway + 0.03f, 1.1f, z - 0.02f) + (open * new Vector3(0.7f, 0, 0)), new Vector3(0.7f, 1.1f, 0.03f), 0.014f, open);
-        }
-
-        glazier.Lantern(here.In(new Vector3(-0.3f, top - 0.95f, 0.2f)), 1.1f);
-        here.Main.Rod(new Brush(Coating.Plain, colors.Iron), [new(-0.3f, top - 0.46f, 0.2f), new(-0.3f, top, 0.2f)], _ => 0.012f, 4, false);
-    }
-
-    // The thickness of a wall, seen in an opening, and the glazing bars where it is a window.
-    private void Reveal(Site wall, Rect2 gap, HouseStyle style, float thick, bool isDoor)
-    {
-        Brush wood = style.Beam.Lit(-0.05f);
-        (float left, float right, float low, float high) = (gap.Position.X, gap.End.X, gap.Position.Y, gap.End.Y);
-        wall.Main.Plate(wood, new Vector3(left, high, 0), new Vector3(left, high, thick), new Vector3(left, low, thick), new Vector3(left, low, 0), Vector3.Right);
-        wall.Main.Plate(wood, new Vector3(right, high, 0), new Vector3(right, high, thick), new Vector3(right, low, thick), new Vector3(right, low, 0), Vector3.Left);
-        wall.Main.Plate(wood.Lit(-0.2f), new Vector3(left, high, 0), new Vector3(right, high, 0), new Vector3(right, high, thick), new Vector3(left, high, thick), Vector3.Down);
-
-        if (isDoor)
-        {
-            return;
-        }
-
-        wall.Main.Slab(wood.Lit(0.15f), new Vector3((left + right) * 0.5f, low - 0.03f, thick * 0.6f), new Vector3(((right - left) * 0.5f) + 0.12f, 0.045f, thick * 0.75f), 0.015f);
-
-        for (int bar = 0; bar <= 3; bar++)
-        {
-            float x = Mathf.Lerp(left + 0.03f, right - 0.03f, bar / 3f);
-            wall.Main.Slab(wood, new Vector3(x, (low + high) * 0.5f, thick * 0.6f), new Vector3(bar is 0 or 3 ? 0.05f : 0.02f, (high - low) * 0.5f, 0.03f), 0.01f);
-        }
-
-        foreach (float share in new[] { 0f, 1f })
-        {
-            wall.Main.Slab(wood, new Vector3((left + right) * 0.5f, Mathf.Lerp(low + 0.03f, high - 0.03f, share), thick * 0.6f), new Vector3((right - left) * 0.5f, 0.05f, 0.03f), 0.01f);
-        }
     }
 
     /// <summary>Drives in the piles a house stands on.</summary>

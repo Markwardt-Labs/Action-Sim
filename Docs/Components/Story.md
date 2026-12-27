@@ -48,6 +48,10 @@ They must never be in the way. A `Passerby` walks around whoever stands before t
 
 What a hero owns is a set of flags (`Kit`) in the player's private state. The skill, the charms and the clothes are worked into `Talents`, health and look by `StoryDirector.Refit`, so the motor reads plain numbers and the prediction needs to know nothing of the story.
 
+## Things that stay
+
+A scene has only what its script puts there, so what always stands in the same place would come and go between scenes. `Heirlooms` puts the music box and the things on the shelf in the hulk into every scene of the town, in the state the signs give them. Whoever takes the box into their arms takes it off its shelf in the same tick (`Heirlooms.Lift`). `Stage.Put` uses a thing again that already is where it is told to put one. `StoryTests` counts the boxes and looks for doubles in every tick of every beat.
+
 ## Gathering
 
 A new journey is hosted with `ServerOptions.Gathers`: the story is nowhere yet, everybody who joins is marked in `StoryState.Designing`, and only while a player is marked does the host take a new look from them (`StoryDirector.Dress`). `RequestKind.Ready` takes the mark away and, as long as the party gathers, puts it back. A few seconds after the last mark is gone the story begins; whoever leaves takes theirs along. The host cannot tell a basic outfit from another, since it does not read looks, so what a new hero may wear is only a matter of the page it is made on.

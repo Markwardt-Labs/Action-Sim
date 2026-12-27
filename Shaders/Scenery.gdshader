@@ -50,7 +50,7 @@ void fragment() {
 	vec3 color = drained(painted(linear(mix(COLOR.rgb * painting.rgb * 2.0, vec3(0.86, 0.8, 0.69), pale)), light));
 
 	// Glass shines from inside once the lamps are lit, brighter below, where they stand. Embers, whose trait is above three, always do.
-	float shine = trait > 3.0 ? trait - 3.0 : max(trait, 0.0) * lamps;
+	float shine = trait > 3.0 ? (trait - 3.0) * (0.92 + 0.08 * sin(TIME * 7.0 + world.x * 3.0) * sin(TIME * 11.3 + world.z * 5.0)) : max(trait, 0.0) * lamps;
 	// Colored paper shines in its own color, most where one looks straight at it.
 	float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
 	vec3 glass = layer < 0.5 ? linear(COLOR.rgb) * (0.42 + 0.8 * facing) * (0.93 + 0.12 * sin(UV.y * 340.0)) : lamp_color * vec3(1.0, 1.0 + 0.16 * broad, 1.0 + 0.4 * broad) * 0.86;
@@ -63,6 +63,22 @@ void fragment() {
 
 	ALBEDO = mix(color, glass * 0.3, min(shine, 1.0) * 0.7);
 	EMISSION = glass * shine * (0.35 + 1.3 * painting.a);
+
+	// A trait between two and three is the pane of a window seen from inside: the sky over the hills, as bright as it is out there, and a streak of light on the glass.
+	if (trait > 2.0 && trait < 3.0) {
+		vec3 way = normalize(world - CAMERA_POSITION_WORLD);
+		// Whether one stands on tiptoe or sits below it, a window shows more sky than ground.
+		way.y = way.y * 0.35 + (0.42 - UV.y) * 0.42;
+		float round = atan(way.x, way.z);
+		float hills = 0.05 + 0.13 * texture(noise, vec2(round * 0.35, 0.3)).r;
+		float woods = -0.03 + 0.12 * texture(noise, vec2(round * 0.9, 0.7)).r + 0.02 * texture(noise, vec2(round * 7.0, 0.1)).r;
+		vec3 view = mix(air(way), air_low * vec3(0.62, 0.72, 0.7), smoothstep(-0.006, 0.006, hills - way.y));
+		view = mix(view, air_low * vec3(0.4, 0.5, 0.32) * (0.85 + 0.4 * texture(noise, way.xz * 1.7 / max(abs(way.y), 0.12)).r), smoothstep(-0.008, 0.008, woods - way.y));
+		float streak = smoothstep(0.1, 0.0, abs(UV.x - UV.y * 0.5 - 0.2)) + 0.6 * smoothstep(0.035, 0.0, abs(UV.x - UV.y * 0.5 - 0.42));
+		ALBEDO = vec3(0.0);
+		EMISSION = drained(view * (0.9 + 0.13 * streak) + lamp_color * lamps * 0.03);
+	}
+
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	FOG = left(world, CAMERA_POSITION_WORLD, mist(world, CAMERA_POSITION_WORLD));
