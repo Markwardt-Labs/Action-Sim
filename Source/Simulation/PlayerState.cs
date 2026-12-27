@@ -271,9 +271,11 @@ internal sealed class PlayerState : IEntityState
         SafeUntil = stream.Whole(SafeUntil);
         Reaction = (ReactionKind)stream.Whole((int)Reaction);
         ReactionTarget = stream.Whole(ReactionTarget);
-        int spent = stream.Whole(AirJumps | (AirSlides << 8));
+        // A state has no more than 64 fields, so the flag rides along here.
+        int spent = stream.Whole(AirJumps | (AirSlides << 8) | (IsTrial ? 1 << 16 : 0));
         AirJumps = spent & 0xFF;
-        AirSlides = spent >> 8;
+        AirSlides = (spent >> 8) & 0xFF;
+        IsTrial = (spent >> 16) != 0;
         GuardedTick = stream.Whole(GuardedTick);
         Tonics = stream.Whole(Tonics);
         Ethers = stream.Whole(Ethers);
@@ -293,6 +295,12 @@ internal sealed class PlayerState : IEntityState
         FoughtTick = stream.Whole(FoughtTick);
         StepFrom = stream.Whole(StepFrom);
     }
+
+    /// <summary>
+    /// Whether the story was skipped about in with dev mode, so that nothing the hero has come by since is kept. It is part of
+    /// the hero's state so that no client sees what a skip handed out before it learns of this.
+    /// </summary>
+    public bool IsTrial { get; set; }
 
     /// <summary>Tells whether the hero carries a charm.</summary>
     /// <param name="charm">The charm.</param>

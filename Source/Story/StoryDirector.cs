@@ -34,6 +34,7 @@ internal sealed class StoryDirector
     private readonly List<Folk> folk = [];
     private readonly List<Prop> props = [];
     private readonly Stack<IEnumerator<Cue>> scripts = new();
+    private readonly Shortcut shortcut = new();
     private readonly int stepsPerTick = 64;
     private readonly int lostTicks = 130;
     private readonly int fadeTicks = 34;
@@ -46,6 +47,7 @@ internal sealed class StoryDirector
     private int lostSince;
     private bool isBegun;
     private bool isLit;
+    private bool isSkipped;
     private int arrived;
     private int seen;
 
@@ -171,6 +173,55 @@ internal sealed class StoryDirector
         }
     }
 
+    /// <summary>
+    /// Jumps to the beginning of any part, for testing. Nothing of where the story was is left, and every hero has what one would
+    /// have found by then. Nothing is kept from then on. This is for the host alone and is never asked for over the network.
+    /// </summary>
+    /// <param name="beat">Which part, which may be the one being told or one before it.</param>
+    public void Skip(StoryBeat beat)
+    {
+        if (State.IsGathering || !Enum.IsDefined(beat))
+        {
+            return;
+        }
+
+        isBegun = true;
+        arrived = 0;
+        Talks.Stop();
+        world.Clear();
+        world.Enclose(0);
+        folk.Clear();
+        props.Clear();
+        Life.Reset();
+        Rescue.Reset();
+        Stage.Reset();
+        Errands = (beat > StoryBeat.FoldedPlanks ? Errands.Planks : Errands.None) | (beat > StoryBeat.DryMere ? Errands.Mere : Errands.None) | (beat > StoryBeat.LongRise ? Errands.Rise : Errands.None);
+        isSkipped = true;
+
+        // So that the place counts as a new one, and the script waits in the dark for the party to see it, as after loading.
+        State.SceneStart = 0;
+        State.Signs = Signs.None;
+        State.Objective = ObjectiveId.None;
+        State.Count = 0;
+        State.Goal = 0;
+        State.HasMarker = false;
+        State.Shot = ShotId.None;
+        State.Title = TitleId.None;
+        State.Hint = HintId.None;
+        State.DarkFrom = 0;
+        State.DarkUntil = 0;
+        State.Boss = 0;
+        State.IsDuel = false;
+        State.IsHidden = false;
+
+        foreach (Player player in world.Players)
+        {
+            Outfit(player, beat);
+        }
+
+        Begin(beat, 0);
+    }
+
     /// <summary>Lets a player into the story.</summary>
     /// <param name="player">The player.</param>
     /// <param name="hero">What the player's hero brings.</param>
@@ -180,6 +231,7 @@ internal sealed class StoryDirector
         State.Design(player.Id, designs || State.IsGathering);
         PlayerState state = player.State;
         hero.Sanitize().Equip(state);
+        state.IsTrial = isSkipped;
         state.Scene = world.Scene;
         state.Fence = world.Fence;
         state.Magic = 0;
@@ -481,6 +533,33 @@ internal sealed class StoryDirector
         {
             state.Weapon = state.Kit.HasFlag(Kit.Knife) ? WeaponId.Knife : state.Kit.HasFlag(Kit.Pole) ? WeaponId.Pole : state.Kit.HasFlag(Kit.Mallet) ? WeaponId.Mallet : WeaponId.Bare;
         }
+    }
+
+    // What a hero who is skipped to a part has and holds there, on their feet and whole.
+    private void Outfit(Player player, StoryBeat beat)
+    {
+        PlayerState state = player.State;
+        state.IsTrial = true;
+        WeaponId tool = player.Own is { } own and not WeaponId.Bare ? own : WeaponId.Knife;
+        SkillId skill = state.Skill != SkillId.None ? state.Skill : beat > StoryBeat.Memories ? SkillId.Roll : SkillId.None;
+        HeroRecord hero = shortcut.To(beat, tool).Hero with { Skill = skill, Dress = beat > StoryBeat.Departure ? ActionSim.Dress.TravelingCoat : ActionSim.Dress.Own };
+        hero.Sanitize().Equip(state);
+        player.Own = state.Weapon;
+        player.WetSince = 0;
+        state.Riding = 0;
+        state.Carry = PropKind.None;
+        state.Velocity = Vector3.Zero;
+        state.Buffered = BufferedKind.None;
+        state.ComboStep = 0;
+
+        if (!State.IsDesigning(player.Id))
+        {
+            state.Action = PlayerAction.Idle;
+        }
+
+        Refit(state);
+        state.Health = state.MaxHealth;
+        StateCodec<PlayerState>.Round(state);
     }
 
     private void Wear(PlayerState state, CharmId charm)

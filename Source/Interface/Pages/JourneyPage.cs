@@ -147,6 +147,6 @@ internal sealed partial class JourneyPage : HeroPage
             Ui.Write(this, Ui.Text, new Vector2(half, line + 27), words.Train(story.TrainName) is { Length: > 0 } name ? name : "No name yet", 22, Ui.Paper, outline: 3);
         }
 
-        Ui.Write(this, Ui.Text, new Vector2(at.X, box.End.Y - 26), "The journey is kept at every new part.", 18, Ui.Dim, outline: 3);
+        Ui.Write(this, Ui.Text, new Vector2(at.X, box.End.Y - 26), now.Self.IsTrial ? "Nothing is kept since a part was skipped." : "The journey is kept at every new part.", 18, Ui.Dim, outline: 3);
     }
 }

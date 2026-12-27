@@ -33,6 +33,9 @@ internal sealed class FakeSettings : ISettingsStore
     /// <inheritdoc />
     public bool IsFullscreen { get; set; }
 
+    /// <inheritdoc />
+    public bool IsDevMode { get; set; }
+
     /// <summary>How often the settings were written.</summary>
     public int Saves { get; private set; }
 

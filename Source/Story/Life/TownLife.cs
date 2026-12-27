@@ -92,6 +92,10 @@ internal sealed class TownLife(World world, StoryDirector story)
         }
     }
 
+    /// <summary>Forgets everybody, when the story jumps to another part and has taken them off the stage. They are out again on the next tick that is an ordinary one.</summary>
+    public void Reset()
+        => people.Clear();
+
     /// <summary>Finds somebody who is about.</summary>
     /// <param name="who">Who.</param>
     /// <returns>Them, or null when they are not.</returns>

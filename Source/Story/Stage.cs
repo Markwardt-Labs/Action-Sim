@@ -49,6 +49,15 @@ internal sealed class Stage(World world, StoryDirector story)
 
     private Signs ErrandSigns => (Errands.HasFlag(Errands.Planks) ? Signs.ToolsBack : Signs.None) | (Errands.HasFlag(Errands.Mere) ? Signs.GlassBack : Signs.None) | (Errands.HasFlag(Errands.Rise) ? Signs.KeyBack : Signs.None);
 
+    /// <summary>Forgets what the scripts have lent out and kept track of, when the story jumps to another part.</summary>
+    public void Reset()
+    {
+        tool = null;
+        barkedAt = -1000;
+        trails.Clear();
+        lost.Clear();
+    }
+
     /// <summary>Waits until something is so.</summary>
     /// <param name="isOver">Whether it is.</param>
     /// <returns>The step.</returns>

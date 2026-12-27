@@ -19,6 +19,13 @@ internal sealed class Rescue(World world, StoryDirector story)
     /// <summary>Somebody walked into a fold of the ground.</summary>
     public event Action<Player, Fold>? Folded;
 
+    /// <summary>Opens every fold again and lets nobody wait for one any more, when the story jumps to another part.</summary>
+    public void Reset()
+    {
+        closed.Clear();
+        Folded = null;
+    }
+
     /// <summary>Opens or closes a fold of the ground.</summary>
     /// <param name="name">Its name.</param>
     /// <param name="isOpen">Whether it leads elsewhere from now on.</param>

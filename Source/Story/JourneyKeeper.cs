@@ -28,6 +28,12 @@ internal sealed class JourneyKeeper(IJourneyStore store, int slot, bool isOwn)
     /// <returns>Whether the journey has come to a new part.</returns>
     public bool Follow(StoryState story, PlayerState self)
     {
+        // A story that was skipped about in is a test, and the journey stays as it was before.
+        if (self.IsTrial)
+        {
+            return false;
+        }
+
         StoryBeat? before = told;
         told = story.Beat;
         HeroRecord hero = HeroRecord.Of(self);

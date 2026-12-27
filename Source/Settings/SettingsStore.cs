@@ -33,6 +33,9 @@ internal interface ISettingsStore
     /// <summary>Whether the game fills the screen.</summary>
     bool IsFullscreen { get; set; }
 
+    /// <summary>Whether the host of a story can skip to any part of it, for testing.</summary>
+    bool IsDevMode { get; set; }
+
     /// <summary>Writes the settings to disk.</summary>
     void Save();
 }
@@ -57,6 +60,7 @@ internal sealed class SettingsStore : ISettingsStore
         Sensitivity = Math.Clamp(file.GetValue(section, "sensitivity", 1f).AsSingle(), 0.2f, 3);
         InvertsLook = file.GetValue(section, "inverts_look", false).AsBool();
         IsFullscreen = file.GetValue(section, "fullscreen", false).AsBool();
+        IsDevMode = file.GetValue(section, "dev_mode", false).AsBool();
     }
 
     private readonly string path = "user://settings.cfg";
@@ -93,6 +97,9 @@ internal sealed class SettingsStore : ISettingsStore
     public bool IsFullscreen { get; set; }
 
     /// <inheritdoc />
+    public bool IsDevMode { get; set; }
+
+    /// <inheritdoc />
     public void Save()
     {
         ConfigFile file = new();
@@ -106,6 +113,7 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "sensitivity", Sensitivity);
         file.SetValue(section, "inverts_look", InvertsLook);
         file.SetValue(section, "fullscreen", IsFullscreen);
+        file.SetValue(section, "dev_mode", IsDevMode);
         file.Save(path);
     }
 }

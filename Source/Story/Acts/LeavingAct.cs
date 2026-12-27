@@ -337,7 +337,7 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
 
     private IEnumerable<Cue> End()
     {
-        if (Stage.World.Scene != SceneId.Train)
+        if (Stage.World.Scene != SceneId.Train || !Stage.State.Signs.HasFlag(Signs.TrainAway))
         {
             Stage.Go(SceneId.Train);
             Stage.Weather(0, TownMood.Void, Signs.Gauges | Signs.TrainAway | Signs.EngineLit);

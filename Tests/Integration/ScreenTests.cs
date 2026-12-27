@@ -425,6 +425,72 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// With dev mode switched on, the menu of a story one hosts skips to the next part or to any other, and the journey stays as it
+    /// was. Without it, and for a guest, the menu has nothing of the sort.
+    /// </summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task DevModeSkipsThroughTheStory()
+    {
+        watch.Found.Clear();
+        FakeJourneys journeys = backstage.Journeys;
+        JourneyRecord journey = new Shortcut().To(StoryBeat.Parcels, WeaponId.Knife);
+        journeys.Write(0, journey);
+        Screens own = backstage.Screens(matchmaker);
+        SceneTree tree = TestScene.GetTree();
+        bool accepts = tree.AutoAcceptQuit;
+        Settings.Port = 0;
+        Settings.IsDevMode = false;
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        tree.AutoAcceptQuit = accepts;
+        await driver.Frames(3);
+        main.Menu.ShouldNotBeNull().Open(MenuTab.Settings);
+        driver.Below(main).OfType<CheckButton>().Last().ButtonPressed = true;
+        Settings.IsDevMode.ShouldBeTrue();
+        Settings.IsDevMode = false;
+        main.Tell(0, "Ada", backstage.Wardrobe.Starter, 0);
+        GameScreen told = main.Game.ShouldNotBeNull();
+        (await driver.Until(() => told.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
+        Button Skip()
+            => driver.Below(told).OfType<Button>().Single(button => button.Text == "Skip to next part");
+
+        await driver.Tap(Key.Escape);
+        Skip().IsVisibleInTree().ShouldBeFalse();
+        await driver.Tap(Key.Escape);
+        Settings.IsDevMode = true;
+        await driver.Tap(Key.Escape);
+        Skip().IsVisibleInTree().ShouldBeTrue();
+        driver.Press(told, "Skip to next part");
+        driver.Below(told).OfType<PauseMenu>().Single().Visible.ShouldBeFalse();
+        (await driver.Until(() => told.World.Story is { Beat: StoryBeat.Reeds } && told.World.Self is { IsTrial: true }, 10)).ShouldBeTrue();
+
+        await driver.Tap(Key.Escape);
+        driver.Below(told).OfType<Label>().ShouldContain(label => label.Text.EndsWith("Nothing is kept since a part was skipped.", StringComparison.Ordinal));
+        OptionButton parts = driver.Below(told).OfType<PauseMenu>().Single().FindChildren("*", nameof(OptionButton), true, false).OfType<OptionButton>().Single();
+        parts.Selected.ShouldBe((int)StoryBeat.Reeds);
+        parts.ItemCount.ShouldBe(Enum.GetValues<StoryBeat>().Length);
+        parts.Selected = (int)StoryBeat.Memories;
+        driver.Press(told, "Go to that part");
+        (await driver.Until(() => told.World.Story is { Beat: StoryBeat.Memories } && told.World.Self is { Scene: SceneId.Train }, 10)).ShouldBeTrue();
+        await driver.Tap(Key.Escape);
+        driver.Press(told, "Leave the story");
+        (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
+        journeys.Read(0).ShouldBe(journey);
+
+        using ServerRunner friend = matchmaker.Serve("Bob's story", 0, 5, out string problem, journey).ShouldNotBeNull(problem);
+        main.Accompany($"127.0.0.1:{friend.Port}", 0, "Ada", backstage.Wardrobe.Starter);
+        GameScreen joined = main.Game.ShouldNotBeNull();
+        (await driver.Until(() => joined.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
+        await driver.Tap(Key.Escape);
+        driver.Below(joined).OfType<Button>().Single(button => button.Text == "Skip to next part").IsVisibleInTree().ShouldBeFalse();
+        Settings.IsDevMode = false;
+        own.Sounds.Hush();
+        await driver.Wait(0.2);
+        await Strike(main);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// A new journey begins with making its hero, and the title screen has no page for that. A friend who comes meanwhile makes
     /// theirs, both see what the other looks like, and once both have locked in the story begins and the look is kept with the journey.
     /// </summary>

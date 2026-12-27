@@ -36,6 +36,24 @@ internal sealed partial class PauseMenu : Control
         help = new ControlsList(ui, keys) { Visible = false };
         column.AddChild(Button("Controls", () => help.Visible = !help.Visible));
         column.AddChild(help);
+        dev = new VBoxContainer { Visible = false };
+        dev.AddThemeConstantOverride("separation", 10);
+        column.AddChild(dev);
+        Label head = new() { Text = "Dev mode: nothing is kept after a skip.", HorizontalAlignment = HorizontalAlignment.Center };
+        head.AddThemeColorOverride("font_color", ui.Dim);
+        head.AddThemeFontSizeOverride("font_size", 19);
+        dev.AddChild(head);
+        next = Button("Skip to next part", () => Skipped?.Invoke(told + 1));
+        dev.AddChild(next);
+        parts = new OptionButton { CustomMinimumSize = new Vector2(380, 46) };
+
+        foreach (StoryBeat beat in Enum.GetValues<StoryBeat>())
+        {
+            parts.AddItem($"{(int)beat + 1}.  {words.Beat(beat)}");
+        }
+
+        dev.AddChild(parts);
+        dev.AddChild(Button("Go to that part", () => Skipped?.Invoke((StoryBeat)parts.Selected)));
         stop = Button("End the battle", () => Stopped?.Invoke());
         column.AddChild(stop);
         leave = Button("Leave the match", () => Left?.Invoke());
@@ -47,6 +65,11 @@ internal sealed partial class PauseMenu : Control
     private readonly Label note;
     private readonly Button leave;
     private readonly Button stop;
+    private readonly VBoxContainer dev;
+    private readonly Button next;
+    private readonly OptionButton parts;
+    private readonly StoryWords words = new();
+    private StoryBeat told;
 
     /// <summary>The player wants back into the match.</summary>
     public event Action? Resumed;
@@ -57,13 +80,22 @@ internal sealed partial class PauseMenu : Control
     /// <summary>The player wants to leave the match.</summary>
     public event Action? Left;
 
+    /// <summary>In dev mode, the player wants the story to jump to the beginning of a part.</summary>
+    public event Action<StoryBeat>? Skipped;
+
     /// <summary>Shows the menu.</summary>
     /// <param name="isStory">Whether it lies over the story rather than over a match.</param>
     /// <param name="canStop">Whether the player may end the battle for everyone.</param>
-    public void Open(bool isStory, bool canStop = false)
+    /// <param name="isKept">Whether the story is still written down as it goes on.</param>
+    /// <param name="skipFrom">The part being told, when the player may skip to another one.</param>
+    public void Open(bool isStory, bool canStop = false, bool isKept = true, StoryBeat? skipFrom = null)
     {
         stop.Visible = canStop;
-        note.Text = isStory ? "The story goes on while this menu is open. It is kept at every new part." : "The match goes on while this menu is open.";
+        dev.Visible = skipFrom is not null;
+        told = skipFrom ?? default;
+        parts.Selected = (int)told;
+        next.Disabled = told == StoryBeat.End;
+        note.Text = !isStory ? "The match goes on while this menu is open." : $"The story goes on while this menu is open. {(isKept ? "It is kept at every new part." : "Nothing is kept since a part was skipped.")}";
         resume.Text = isStory ? "Back to the story" : "Back to the match";
         leave.Text = isStory ? "Leave the story" : "Leave the match";
         Visible = true;

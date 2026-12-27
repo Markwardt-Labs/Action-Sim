@@ -25,6 +25,7 @@ internal sealed partial class GameScreen : Node
         this.ui = ui;
         this.content = content;
         this.keys = keys;
+        this.settings = settings;
         this.sounds = sounds;
         this.kit = kit;
         this.views = views;
@@ -91,6 +92,7 @@ internal sealed partial class GameScreen : Node
             Pause(false);
         };
         pause.Left += () => Leave("");
+        pause.Skipped += Skip;
         director = new EventDirector(content, World, effects, sounds, Camera, hud, Client);
         World.Displaced += Displace;
 
@@ -105,6 +107,7 @@ internal sealed partial class GameScreen : Node
     private readonly IInputSource? pilot;
     private readonly JourneyKeeper? keeper;
     private readonly IInputBindings keys;
+    private readonly ISettingsStore settings;
     private readonly SoundStage sounds;
     private readonly IGameContent content;
     private readonly IModelKit kit;
@@ -518,11 +521,21 @@ internal sealed partial class GameScreen : Node
         Look(IsPlaying);
     }
 
+    // Only whoever hosts a story can skip about in it, straight on the host and never over the network.
+    private void Skip(StoryBeat beat)
+    {
+        Pause(false);
+        Host?.Change(server => server.World.Story?.Skip(beat));
+    }
+
     private void Pause(bool isPaused)
     {
         if (isPaused)
         {
-            pause.Open(World.Story is not null, World.Story is null && IsLeader && World.Match.Phase is not (MatchPhase.Lobby or MatchPhase.Results));
+            StoryState? story = World.Story;
+            bool canStop = story is null && IsLeader && World.Match.Phase is not (MatchPhase.Lobby or MatchPhase.Results);
+            bool canSkip = settings.IsDevMode && Host is not null && !fitting.Visible;
+            pause.Open(story is not null, canStop, World.Self is not { IsTrial: true }, canSkip && story is { IsGathering: false } ? story.Beat : null);
         }
         else
         {

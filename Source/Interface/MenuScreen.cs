@@ -189,6 +189,8 @@ internal sealed partial class MenuScreen : Node
                     settings.IsFullscreen = value;
                     DisplayServer.WindowSetMode(value ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
                 });
+                Toggle(page, "Dev mode", settings.IsDevMode, value => settings.IsDevMode = value);
+                page.AddChild(Small("For testing: the menu of a story you host skips to any part of it.", ui.Dim));
                 break;
         }
 

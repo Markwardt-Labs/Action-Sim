@@ -178,6 +178,10 @@ internal sealed class UiKit : IUiKit
             theme.SetColor("font_disabled_color", kind, Dim with { A = 0.6f });
         }
 
+        theme.SetStylebox("panel", "PopupMenu", Box(new Color(0.07f, 0.06f, 0.18f, 0.98f), Gold with { A = 0.7f }, 2, 0, 10));
+        theme.SetStylebox("hover", "PopupMenu", Box(new Color(0.24f, 0.22f, 0.56f), Gold, 1, 0, 4));
+        theme.SetColor("font_color", "PopupMenu", Paper);
+        theme.SetColor("font_hover_color", "PopupMenu", Gold);
         theme.SetStylebox("panel", "PanelContainer", Box(new Color(0.07f, 0.06f, 0.18f, 0.86f), Gold with { A = 0.7f }, 2, 0, 26));
         theme.SetStylebox("panel", "Panel", Box(new Color(0.07f, 0.06f, 0.18f, 0.86f), Gold with { A = 0.7f }, 2, 0, 26));
         theme.SetStylebox("normal", "LineEdit", Box(new Color(0.04f, 0.04f, 0.12f, 0.95f), Dim with { A = 0.6f }, 2, 0, 10));

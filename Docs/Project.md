@@ -35,6 +35,7 @@ Coverage counts everything but the generated code and the types that no test may
 - `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty.
 - `pages` - the pages of the hero, early in the story and at its end.
 - `icons` - every icon in two sizes on one picture.
+- `dev` - the dev mode switch, the menu of a story with it, and the part that a skip leads to.
 - `fitting` - a new journey from the page its hero is made on: every basic outfit, two friends who join, the lock in and the first pictures of the story, then somebody who joins a story under way without a hero.
 - `gallery` - heroes of chance in the middle of a few actions and forms, one of them struck and with its eyes shut, then rows that stand still to be compared, each from the front and from behind: both bodies, every outfit, every way to wear the hair and every face, the last two also with the heads close up.
 - `portrait` - one look (`--look`) on a man and a woman: with the arms out the way bodies are built, at ease from all sides, their heads from close by, and the blade.

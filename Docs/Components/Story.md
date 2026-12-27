@@ -6,6 +6,8 @@
 
 The chapter is cut into `StoryBeat`s, and each can be begun by itself: its script first puts the party, the weather, the townsfolk and the tools into the state it needs, whatever was there before. That is what makes saving simple, since a journey only has to hold the beat, and it lets a test or a scripted scenario begin anywhere. Within a beat a script can reach a mark (`Stage.Reach`), such as the start of a fight, which is where a party that has fallen begins again.
 
+Dev mode leans on this too. `StoryDirector.Skip` jumps the host's story to any beat from any other, backwards too. It clears away whatever lasts longer than a beat, marks the errands before the target as done, gives every hero what `Shortcut` says one has by then and begins the beat, so anything new that outlives its beat has to be reset there. The host does it directly and no request for it exists, so a guest cannot skip. A skip marks every hero (`PlayerState.IsTrial`, those who join later as well), and `JourneyKeeper` saves nothing for a marked one. The mark is on the hero and not in `StoryState` because a client has its own hero's newest state before it has the story's, and would save the new gear in between.
+
 The three errands have no order. `Errands` in the state says which are done, and the platform is the beat between them.
 
 ## Scripts that wait

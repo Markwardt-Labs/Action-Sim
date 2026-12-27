@@ -68,6 +68,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowPages();
                     break;
 
+                case "dev":
+                    await ShowDevMode();
+                    break;
+
                 case "icons":
                     ShowIcons();
                     break;
@@ -1196,6 +1200,56 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
             guests.ForEach(friend => friend.Dispose());
             guests.Clear();
+        }
+    }
+
+    // Dev mode: the switch among the settings, the menu of a story with it, and where skipping leads.
+    private async Task ShowDevMode()
+    {
+        bool was = main.Settings.IsDevMode;
+        main.Settings.IsDevMode = true;
+        main.ShowMenu("");
+        main.Menu?.Open(MenuTab.Settings);
+        await Wait(1.2);
+        await Shoot("dev_settings");
+        StoryBeat beat = options.Beat ?? StoryBeat.Reeds;
+        main.Tell(new Shortcut().To(beat, options.Tool ?? WeaponId.Pole), null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, options.Port ?? 27987, null);
+        await Settle();
+        await Press(main.Keys.Pause);
+        await Wait(0.5);
+        await Shoot("dev_menu");
+
+        foreach (OptionButton parts in Nodes(main).OfType<PauseMenu>().SelectMany(menu => Nodes(menu).OfType<OptionButton>()))
+        {
+            parts.ShowPopup();
+            await Wait(0.5);
+            await Shoot("dev_parts");
+            parts.GetPopup().Hide();
+        }
+
+        foreach (Button next in Nodes(main).OfType<Button>().Where(button => button.Text == "Skip to next part").ToArray())
+        {
+            next.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        await Settle();
+        await Shoot("dev_skipped");
+        await Press(main.Keys.Pause);
+        await Wait(0.5);
+        await Shoot("dev_menu_skipped");
+        main.Settings.IsDevMode = was;
+
+        // Until the place is there to be seen, which takes long where the picture is painted slowly.
+        async Task Settle()
+        {
+            double clear = 0;
+
+            for (double waited = 0; waited < 90 && clear < 3; waited += 0.25)
+            {
+                await Wait(0.25);
+                bool isClear = main.Game?.World is { Story: not null, Self: not null } && Nodes(main).OfType<VeilPanel>().Any(veil => veil.Darkness < 0.01f);
+                clear = isClear ? clear + 0.25 : 0;
+            }
         }
     }
 

@@ -16,6 +16,10 @@ Friends can join while you are at it and see each other's heroes take shape. **L
 
 Friends on your network find your story under **Story Mode**, **Join a friend's story**, and others by your address, as with a match. They can come and go at any time. A friend brings the hero of one of their own journeys and keeps everything that hero comes by, and their journey goes on with yours when both are at the same place.
 
+### Dev mode
+
+For testing. With **Dev mode** switched on under **Settings**, the menu (Esc) of a story you host also offers **Skip to next part** and a list of all parts with **Go to that part**, backwards too; going to the part you are in starts it again. Every hero gets the tool and gear one would have by then. From the first skip until you leave, nobody's journey is saved, yours or a friend's, so choosing the journey again goes on where it was before.
+
 ### In town
 
 - **Where to go.** The task stands at the top left, and a mark shows the place, or at the edge of the picture the side it lies on. There is no hurry: neighbors have something to say, and small things lie in corners off the way.
@@ -123,7 +127,7 @@ Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1
 | Menu | Esc | Back |
 | Connection figures | F3 | |
 
-The **Controls** page of the title screen and of the menu in a match shows the same list. **Settings** on the title screen holds the three volumes, the speed of the camera, whether its tilt is inverted, and fullscreen, and keeps them between sessions. Esc opens a menu over a match or the story, which is everyone's and goes on meanwhile.
+The **Controls** page of the title screen and of the menu in a match shows the same list. **Settings** on the title screen holds the three volumes, the speed of the camera, whether its tilt is inverted, fullscreen and the dev mode of the story, and keeps them between sessions. Esc opens a menu over a match or the story, which is everyone's and goes on meanwhile.
 
 ## Fighting in battle mode
 
