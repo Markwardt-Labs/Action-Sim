@@ -120,6 +120,7 @@ internal sealed class HairBook
     private void Parted(Hairdresser hair)
     {
         hair.Scalp(0.016f);
+        hair.Loosen(new Profile((0.17f, 0.12f), (0.24f, 0.06f), (0.5f, -0.08f)), 0.72f);
         hair.Comb(((-0.08f, 0.87f), (-0.3f, 0.95f)), 0.012f, hair.Cut(0.24f, 0.76f, 15, new Profile((0.24f, 0.06f), (0.5f, -0.08f)), 0.24f), false, 0.75f, tone: -0.2f);
         hair.Comb(
             ((-0.08f, 0.87f), (-0.3f, 0.95f)),
@@ -137,6 +138,7 @@ internal sealed class HairBook
     private void Bob(Hairdresser hair)
     {
         hair.Scalp(0.016f);
+        hair.Loosen(new Profile((0.15f, 0.1f), (0.19f, 0.03f), (0.5f, 0.04f)), 0.6f, 0.6f);
         hair.Comb(whorl, 0.014f, hair.Cut(0.2f, 0.8f, 12, new Profile((0.2f, 0.08f), (0.5f, 0.04f)), 0.12f, 1, -0.008f), false, 0.75f, tone: -0.2f);
         Bobbed(hair, [.. hair.Cut(0, 0.112f, 4, new Profile((0, 0.56f), (0.12f, 0.54f)), 0.11f, 0.7f)], [.. hair.Cut(0.888f, 0.963f, 3, new Profile((0, 0.56f), (0.12f, 0.54f)), 0.11f, 0.7f)]);
     }
@@ -281,6 +283,7 @@ internal sealed class HairBook
     private void Curls(Hairdresser hair)
     {
         hair.Scalp(0.018f);
+        hair.Loosen(new Profile((0.158f, 0.16f), (0.2f, -0.05f), (0.5f, -0.18f)), 0.45f, 0.6f);
         hair.Comb(whorl, 0.014f, hair.Cut(0.2f, 0.8f, 15, new Profile((0.2f, -0.06f), (0.5f, -0.18f)), 0.24f, 1, 0.012f), false, 0.55f, 0.007f, tone: -0.2f);
         hair.Comb(
             ((-0.03f, 0.88f), (0.5f, 0.96f)),
@@ -336,6 +339,7 @@ internal sealed class HairBook
         Vector3 middle = hair.Brow + new Vector3(0.009f, 0.028f, -0.004f);
         hair.Press(turn => 0.83f - (0.09f * MathF.Sin(turn * MathF.Tau)), 0.012f);
         hair.Scalp(0.006f);
+        hair.Loosen(new Profile((0.15f, 0.1f), (0.19f, 0.03f), (0.5f, 0.02f)), 0.6f, 0.6f);
         hair.Comb(whorl, 0.013f, hair.Cut(0.2f, 0.8f, 12, new Profile((0.2f, 0.06f), (0.5f, 0.02f)), 0.12f, 1, -0.006f), false, 0.75f, tone: -0.2f);
         Bobbed(hair, [new(0.03f, 0.6f, 0.74f, -0.05f), new(0.075f, 0.56f, 0.73f, -0.04f, 0.003f), new(0.115f, 0.4f, 0.7f, -0.01f)], [new(0.885f, 0.36f, 0.66f, -0.06f, 0.003f), new(0.93f, 0.5f, 0.71f, -0.07f), new(0.975f, 0.56f, 0.74f, -0.065f, 0.003f)]);
         Sheet beret = hair.Turned(fit.Trim(0), 0.2f, [(-0.004f, 0.1f, 0.11f), (0.012f, 0.138f, 0.146f), (0.036f, 0.151f, 0.158f), (0.062f, 0.12f, 0.127f), (0.078f, 0.05f, 0.054f), (0.081f, 0, 0)], middle: middle, roll: -0.26f);
@@ -373,6 +377,7 @@ internal sealed class HairBook
         Profile edge = new((0, 0.735f), (0.12f, 0.715f), (0.2f, 0.67f), (0.35f, 0.55f), (0.5f, 0.45f));
         hair.Press(edge, 0.006f);
         hair.Scalp(0.004f);
+        hair.Loosen(new Profile((0.206f, 0.2f), (0.23f, 0.12f), (0.5f, -0.06f)), 0.75f);
         hair.Comb(whorl, 0.01f, hair.Cut(0.23f, 0.77f, 11, new Profile((0.23f, 0.12f), (0.5f, -0.06f)), 0.26f, 1, 0.006f), false, 0.8f, tone: -0.2f);
         hair.Comb(whorl, 0.019f, [new(0.172f, 0.34f, 0.58f, 0.01f), new(0.206f, 0.2f, 0.48f, 0.01f, 0.003f), .. hair.Cut(0.25f, 0.75f, 9, new Profile((0.24f, 0.16f), (0.5f, 0.02f)), 0.3f, 1.2f, 0.026f), new(0.794f, 0.2f, 0.48f, -0.01f, 0.003f), new(0.828f, 0.34f, 0.58f, -0.01f)], false, 0.7f);
         Fringe(hair, [new(-0.14f, 0.42f, 0.7f, -0.03f, 0.003f), new(-0.1f, 0.4f, 0.71f, -0.05f), new(-0.056f, 0.47f, 0.72f, -0.05f, 0.003f), new(-0.012f, 0.57f, 0.73f, -0.03f), new(0.13f, 0.46f, 0.7f, 0.02f)], 0.013f);
@@ -646,6 +651,7 @@ internal sealed class HairBook
 
         // Hair to the jaw that the rain has combed flat.
         hair.Scalp(0.006f);
+        hair.Loosen(new Profile((0.152f, 0.18f), (0.186f, 0.12f), (0.5f, 0)), 0.87f, 0.6f);
         hair.Comb(((0.03f, 0.87f), (0.5f, 0.95f)), 0.009f, hair.Cut(0.22f, 0.78f, 11, new Profile((0.22f, 0.1f), (0.5f, 0.0f)), 0.2f), false, 0.9f, tone: -0.2f);
         hair.Comb(
             ((0.03f, 0.87f), (0.5f, 0.95f)),
@@ -945,12 +951,10 @@ internal sealed class HairBook
     // Long smooth hair from a parting down the back, which swings behind its wearer, with locks beside the face that fall in front of the shoulders.
     private void Flowing(Hairdresser hair, ((float Turn, float Height) Front, (float Turn, float Height) Back) parting, float hem, float front, float wave = 0)
     {
-        Physique body = hair.Fit.Body;
-        Vector3 from = new(0, body.Chin, body.Skull(0.5f, 0.42f, 0.02f).Z);
-        Func<float, Bind> swing = hair.Chain(from, from + new Vector3(0, hem * body.HeadHeight, -0.05f), 0.55f);
         hair.Scalp(0.016f);
-        hair.Comb(parting, 0.012f, hair.Cut(0.29f, 0.71f, 10, new Profile((0.3f, hem * 0.88f), (0.5f, hem)), 0.3f), false, 0.55f, wave * 0.6f, 0.02f, swing, -0.16f);
-        hair.Comb(parting, 0.021f, hair.Cut(0.25f, 0.75f, 11, new Profile((0.25f, hem * 0.74f), (0.36f, hem * 0.88f), (0.5f, hem * 0.94f)), 0.36f), false, 0.45f, wave, 0.035f, swing);
+        hair.Loosen(new Profile((0.158f, front * 0.7f), (0.19f, front), (0.25f, MathF.Min(front, hem * 0.74f)), (0.3f, hem * 0.88f), (0.5f, hem)));
+        hair.Comb(parting, 0.012f, hair.Cut(0.29f, 0.71f, 10, new Profile((0.3f, hem * 0.88f), (0.5f, hem)), 0.3f), false, 0.55f, wave * 0.6f, 0.02f, -0.16f);
+        hair.Comb(parting, 0.021f, hair.Cut(0.25f, 0.75f, 11, new Profile((0.25f, hem * 0.74f), (0.36f, hem * 0.88f), (0.5f, hem * 0.94f)), 0.36f), false, 0.45f, wave, 0.035f);
         hair.Comb(parting, 0.021f, [new(0.158f, front * 0.7f, 0.4f, 0.02f), new(0.19f, front, 0.24f, 0.01f, 0.003f), new(0.226f, front * 0.8f, 0.1f), new(0.262f, front * 0.9f, 0.0f, 0, 0.003f)], false, 0.45f, wave);
         hair.Comb(parting, 0.021f, [new(-0.262f, front * 0.9f, 0.0f, 0, 0.003f), new(-0.226f, front * 0.8f, 0.1f), new(-0.19f, front, 0.24f, -0.01f, 0.003f), new(-0.158f, front * 0.7f, 0.4f, -0.02f)], false, 0.45f, wave);
     }
@@ -970,6 +974,7 @@ internal sealed class HairBook
     {
         Physique body = hair.Fit.Body;
         hair.Scalp(0.006f);
+        hair.Loosen(new Profile((0.235f, -0.14f), (0.25f, -0.24f), (0.5f, -0.48f)), 0.5f, 0.6f);
         hair.Comb(whorl, 0.012f, hair.Cut(0.25f, 0.75f, 7, new Profile((0.25f, -0.24f), (0.5f, -0.48f)), 0.3f, 1, 0.01f), false, 0.55f, 0.004f, 0.02f, tone: -0.18f);
         hair.Comb(whorl, 0.024f, hair.Cut(0.235f, 0.765f, 14, new Profile((0.24f, -0.12f), (0.5f, -0.3f)), 0.36f, 1.2f, 0.022f), false, 0.5f, 0.006f, 0.02f);
         Fringe(hair, [new(-0.12f, 0.46f, 0.69f, -0.03f), new(-0.074f, 0.53f, 0.7f, -0.035f, 0.003f), new(0.07f, 0.54f, 0.7f, 0.035f, 0.003f), new(0.118f, 0.45f, 0.69f, 0.03f)], 0.011f);

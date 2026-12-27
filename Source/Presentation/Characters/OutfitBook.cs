@@ -881,8 +881,8 @@ internal sealed class OutfitBook
 
         tailor.Trousers(hose, 0.4f, new Profile((-0.1f, 0.006f), (0.4f, 0.006f)));
         tailor.Hose(hose, 0.34f, 1, 0.007f).Seam(0.5f, [new(0, 0.34f), new(0, 1)], false, 0.4f);
-        Gathered(tailor.Skirt(blouse, blouse.Lit(-0.45f), body.Belt + 0.01f, 0.598f, 0.046f, ease: 0.004f, isLifted: true), 2, 40).Trim(blouse.Lit(-0.22f), 0.008f, Edges.End);
-        Sheet skirt = tailor.Skirt(dress, dress.Lit(-0.5f), waist, 0.622f, 0.084f, ease: 0.008f, isLifted: true);
+        Gathered(tailor.Skirt(blouse, blouse.Lit(-0.45f), body.Belt + 0.01f, 0.598f, 0.046f, ease: 0.004f, isFull: true), 2, 40).Trim(blouse.Lit(-0.22f), 0.008f, Edges.End);
+        Sheet skirt = tailor.Skirt(dress, dress.Lit(-0.5f), waist, 0.622f, 0.084f, ease: 0.008f, isFull: true);
         Gathered(skirt, 0.5f, 26).Trim(seam, 0.014f, Edges.End).Ring(0.88f, 0.6f).Seam(0.25f, [new(0, 0), new(0, 1)], false, 0.5f).Seam(0.75f, [new(0, 0), new(0, 1)], false, 0.5f);
 
         foreach ((int side, float anchor) in tailor.Fronts)
@@ -926,7 +926,7 @@ internal sealed class OutfitBook
         tailor.Trousers(hose, 0.4f, new Profile((-0.1f, 0.006f), (0.4f, 0.006f)));
         tailor.Hose(hose, 0.34f, 1, 0.007f).Seam(0.5f, [new(0, 0.34f), new(0, 1)], false, 0.4f);
         tailor.Top(top, body.Belt - 0.02f, 0.003f, top: body.Belt + 0.1f);
-        Sheet pleats = tailor.Skirt(skirt, skirt.Lit(-0.5f), body.Belt + 0.02f, 0.605f, 0.095f, null, 18, 0.008f, isLifted: true);
+        Sheet pleats = tailor.Skirt(skirt, skirt.Lit(-0.5f), body.Belt + 0.02f, 0.605f, 0.095f, null, 18, 0.008f, isFull: true);
         pleats.Band(top, 0.84f, 0.875f).Band(top, 0.895f, 0.908f).Trim(skirt.Lit(-0.3f), 0.007f, Edges.End);
 
         // The top hangs over the skirt; what shows between the ends of the collar is a striped shirt.
@@ -1024,7 +1024,7 @@ internal sealed class OutfitBook
         shirt.Crease(0, new Vector2(-0.05f, body.Bust - 0.07f), new Vector2(-0.03f, body.Belt), 0.013f, 0.4f, 0.006f).Crease(0, new Vector2(0.055f, body.Bust - 0.08f), new Vector2(0.03f, body.Belt), 0.013f, -0.4f, 0.006f);
 
         // Below the belt the tunic swings out, longer behind than in front.
-        Sheet hem = tailor.Skirt(tunic, tunic.Lit(-0.45f), body.Belt + 0.012f, 0.785f, 0.078f, ease: 0.004f, fall: turn => 0.035f * (0.5f - (0.5f * MathF.Cos(turn * MathF.Tau))), isLifted: true);
+        Sheet hem = tailor.Skirt(tunic, tunic.Lit(-0.45f), body.Belt + 0.012f, 0.785f, 0.078f, ease: 0.004f, fall: turn => 0.035f * (0.5f - (0.5f * MathF.Cos(turn * MathF.Tau))), isFull: true);
         Gathered(hem, 0.6f, 24).Trim(trim, 0.017f, Edges.End).Ring(0.8f, 0.4f).Stitches(trim, 0, 0, [new(-0.7f, 0.86f), new(0.7f, 0.86f)], false);
 
         tailor.Belt(fit.Hide, fit.Brass, body.Belt + 0.006f, 0.042f, 0.009f, 0.012f, 0.03f);

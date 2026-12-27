@@ -16,9 +16,14 @@ internal sealed class Hairdresser(Fitting fit)
     private readonly int kinds = 5;
     private readonly float widest = 0.42f;
     private readonly float deepest = 0.85f;
-    private readonly float hangs = 0.05f;
+    private readonly float hangs = 0.36f;
+    private readonly int strips = 9;
+    private readonly int sectors = 6;
+    private readonly Dictionary<(int Sector, bool IsHigh), Func<float, Bind>> stirs = [];
     private readonly float broadest = 0.05f;
     private Func<float, float>? brim;
+    private Func<float, float, Bind>? fall;
+    private float falling;
     private float room;
     private float covered;
     private int count;
@@ -100,6 +105,34 @@ internal sealed class Hairdresser(Fitting fit)
         covered = cover;
     }
 
+    /// <summary>Lets combed hair that falls below the jaw swing as one mass: whatever is combed from here on down behind the face hangs on it, so that its layers stay together.</summary>
+    /// <param name="low">How low it reaches at each share of the way from the front of the head to its back, from the first share that swings on.</param>
+    /// <param name="hug">How closely it follows the neck.</param>
+    /// <param name="stiffness">How strongly it returns to the way it hangs at rest.</param>
+    public void Loosen(Profile low, float hug = 0.5f, float stiffness = 0.5f)
+    {
+        float from = low.Places.First();
+        float lowest = low.Places.Min(place => low[place]);
+        int joints = Math.Clamp((int)MathF.Round((hangs - lowest) * fit.Body.HeadHeight / 0.09f), 1, 4);
+        float Turn(int strip)
+            => Mathf.Lerp(from, 1 - from, strip / (strips - 1f));
+        Func<float, float, Bind> bind = fit.Sculpt.Drape([.. Enumerable.Range(0, strips).Select(strip =>
+        {
+            float turn = Turn(strip);
+            return new SpringChain(BodyBone.Head, [.. Enumerable.Range(0, joints + 1).Select(joint => Clear(On(turn, Mathf.Lerp(hangs, low[Fold(turn)], (float)joint / joints), 0.02f, hug)))], stiffness, 0.26f, 0.5f)
+            {
+                Air = 0.36f,
+                Loose = (0.7f, 0.42f),
+                Outward = new Vector3(MathF.Sin(turn * MathF.Tau), 0, MathF.Cos(turn * MathF.Tau)),
+                Give = 0.008f,
+                Minds = [fit.Body.Shoulders, .. fit.Body.Back],
+                Room = 0.015f
+            };
+        })]);
+        falling = from;
+        fall = (turn, height) => Bind.To(BodyBone.Head).Mix(bind((Mathf.PosMod(turn, 1) - from) / (1 - (2 * from)) * (strips - 1), (hangs - height) / (hangs - low[Fold(turn)])), Mathf.SmoothStep(hangs + 0.02f, hangs - 0.1f, height));
+    }
+
     /// <summary>Lays the hair next to the scalp, from the hairline to the crown.</summary>
     /// <param name="thickness">How far it stands off the skull on top of the head.</param>
     /// <param name="hairline">How high its lower edge is at each share of the way from the front to the back, or null for the usual hairline.</param>
@@ -113,8 +146,7 @@ internal sealed class Hairdresser(Fitting fit)
         Limb cap = new((along, turn, ease) => fit.Body.Skull(turn, Height(along, turn), Sunk(along) + (thickness * along) + ease), (_, _) => Bind.To(BodyBone.Head));
         Sheet sheet = fit.Sculpt.Wrap(new Shell(cap, 0, 0.995f, 14, 80, fit.Hair) { IsClosedAtEnd = true, Fineness = 0.7f });
 
-        // Fine hairs grow out of the skin along the edge, so that it does not look like the rim of a cap.
-        fit.Head?.Cover(fit.Hair.Lit(tone - 0.1f), (_, along, turn) => (along - line[Fold(turn)] + 0.022f + (0.05f * (grain.At(turn * 260, 7) - 0.5f)) + (0.03f * (grain.At(turn * 620, 3) - 0.5f))) * fit.Body.HeadHeight, 0.004f);
+        Rootline(line, tone);
         return sheet.Light((_, along, turn) => tone + (0.3f * grain.At(turn * 150, along * 3)) + (0.22f * grain.At(turn * 330, along * 4)));
     }
 
@@ -151,7 +183,7 @@ internal sealed class Hairdresser(Fitting fit)
                 }
 
                 float side = Math.Clamp((0.5f - turn) / 0.12f, -1, 1);
-                Tuft(turn, height + (0.012f * roll), (heading(around, height) * side) + (0.03f * roll), lift * (1 + (0.4f * roll)), length * (1 + (0.18f * roll)), width * (1 - (0.12f * roll)), curl, thick, -0.12f);
+                Tuft(turn, height + (0.012f * roll), (heading(around, height) * side) + (0.03f * roll), lift * (1 + (0.4f * roll)), length * (1 + (0.18f * roll)), width * (1 - (0.12f * roll)), curl, thick, -0.12f, true);
             }
         }
     }
@@ -201,11 +233,9 @@ internal sealed class Hairdresser(Fitting fit)
     /// <param name="hug">How closely they follow the jaw and the neck, from zero to one.</param>
     /// <param name="wave">How far they wave in and out on their way.</param>
     /// <param name="flare">How far the ends of long hair stand off the back.</param>
-    /// <param name="swing">The chain that hair below the chin follows, from the chin to the lowest point, or null to stay with the head.</param>
     /// <param name="tone">How much light it is given, less than zero for hair that lies beneath other hair.</param>
-    public void Comb(((float Turn, float Height) Front, (float Turn, float Height) Back) parting, float thickness, IReadOnlyList<Tress> tresses, bool isAround = false, float hug = 0.3f, float wave = 0, float flare = 0, Func<float, Bind>? swing = null, float tone = 0)
+    public void Comb(((float Turn, float Height) Front, (float Turn, float Height) Back) parting, float thickness, IReadOnlyList<Tress> tresses, bool isAround = false, float hug = 0.3f, float wave = 0, float flare = 0, float tone = 0)
     {
-        Bind head = Bind.To(BodyBone.Head);
         Vector3 front = Globe(parting.Front.Turn, parting.Front.Height);
         Vector3 back = Globe(parting.Back.Turn, parting.Back.Height);
         float hem = tresses.Min(tress => tress.Low);
@@ -237,6 +267,8 @@ internal sealed class Hairdresser(Fitting fit)
             }
 
             float splits = Enumerable.Range(0, 33).Select(step => step / 32f).FirstOrDefault(along => Way(along, 0, 1).Height <= tress.Split, 0.5f);
+            Func<float, float, Bind>? falls = Fold(tress.Turn) > falling - 0.03f && tress.Low < hangs - 0.06f ? fall : null;
+            Func<float, Bind>? stir = falls is null ? Stir(tress.Turn, tress.Low, length) : null;
             float Narrow(float along)
                 => 1 - MathF.Pow(Math.Clamp((along - splits) / (1 - splits), 0, 1), 1.12f);
             Leaf(
@@ -253,14 +285,14 @@ internal sealed class Hairdresser(Fitting fit)
                     off = Mathf.Lerp(off, MathF.Min(off, room - 0.004f), under);
                     Vector3 at = On(turn, height, off, hug);
                     Vector3 outward = height >= widest ? fit.Body.SkullFacing(turn, height) : fit.Body.SkullFacing(turn, widest);
-                    float falls = Math.Clamp((widest - height) / MathF.Max(widest - hem, 0.01f), 0, 1);
-                    at += Vector3.Forward * flare * MathF.Pow(falls, 1.6f) * Mathf.SmoothStep(0.1f, -0.4f, MathF.Cos(turn * MathF.Tau));
+                    float sinks = Math.Clamp((widest - height) / MathF.Max(widest - hem, 0.01f), 0, 1);
+                    at += Vector3.Forward * flare * MathF.Pow(sinks, 1.6f) * Mathf.SmoothStep(0.1f, -0.4f, MathF.Cos(turn * MathF.Tau));
                     return Clear(at) + (outward * (isUpper ? (0.008f * round) + ease : (-0.005f * round) - ease));
                 },
-                along =>
+                (along, across) =>
                 {
-                    float height = Way(along, 0, 1).Height;
-                    return swing is null || height >= hangs ? head : swing((hangs - height) / (hangs - hem));
+                    (float turn, float height) = Way(along, MathF.Abs(across) * (across < 0 ? left : right), Narrow(along));
+                    return stir?.Invoke(along) ?? falls!(turn, height);
                 },
                 Math.Clamp((int)MathF.Round(length / 0.015f), 10, 26),
                 6,
@@ -432,7 +464,11 @@ internal sealed class Hairdresser(Fitting fit)
     /// <param name="thick">How thick it is, compared with its width.</param>
     /// <param name="way">The places it runs through from its root to its point: how far around the head, how high and how far off it.</param>
     public void Lock(float width, float thick, params (float Turn, float Height, float Lift)[] way)
-        => Strand(Tuck([.. way.Select(place => On(place.Turn, place.Height, Mathf.Lerp(place.Lift, MathF.Min(place.Lift, MathF.Max(room - 0.007f, 0.002f)), Pressed(place.Turn, place.Height))))]), width, thick, fit.Body.SkullFacing(way[0].Turn, MathF.Max(way[0].Height, 0.2f)));
+    {
+        Vector3[] places = Tuck([.. way.Select(place => On(place.Turn, place.Height, Mathf.Lerp(place.Lift, MathF.Min(place.Lift, MathF.Max(room - 0.007f, 0.002f)), Pressed(place.Turn, place.Height))))]);
+        Vector3 facing = fit.Body.SkullFacing(way[0].Turn, MathF.Max(way[0].Height, 0.2f));
+        Strand(places, width, thick, facing, way[^1].Height < 0.3f && !IsTucked(places[^1]) ? Dangling(places) : null);
+    }
 
     /// <summary>Lets a row of broad tufts stand off the head, each a little different from the next. Rows are laid from the bottom up, each over the roots of the one below.</summary>
     /// <param name="from">Where around the head the row starts.</param>
@@ -468,7 +504,8 @@ internal sealed class Hairdresser(Fitting fit)
     /// <param name="curl">How far its point bends away from the head, compared with its length.</param>
     /// <param name="thick">How thick it is, compared with its width.</param>
     /// <param name="tone">How much light it is given, less than zero for one that lies beneath others.</param>
-    public void Tuft(float turn, float height, float heading, float lift, float length, float width, float curl = 0.1f, float thick = 0.6f, float tone = 0)
+    /// <param name="isStill">Whether it stays where it is, for one that covers the scalp.</param>
+    public void Tuft(float turn, float height, float heading, float lift, float length, float width, float curl = 0.1f, float thick = 0.6f, float tone = 0, bool isStill = false)
     {
         float place = Math.Clamp(height, 0.02f, 0.98f);
         Vector3 facing = fit.Body.SkullFacing(turn, place);
@@ -479,7 +516,7 @@ internal sealed class Hairdresser(Fitting fit)
         Vector3 above = (facing * reach) - (along * rise);
         Vector3 aside = way.Cross(above) * length * 0.16f * ((grain.Roll((++count * 3) + 5) * 2) - 1);
         Vector3 foot = fit.Body.Skull(turn, place, 0.004f) - (way * length * 0.1f);
-        Strand(Tuck([foot, foot + (way * length * 0.52f) - (above * curl * length * 0.12f) + aside, foot + (way * length) + (above * curl * length) - (aside * 0.7f)]), width, thick, above, null, null, 0.12f, false, tone);
+        Strand(Tuck([foot, foot + (way * length * 0.52f) - (above * curl * length * 0.12f) + aside, foot + (way * length) + (above * curl * length) - (aside * 0.7f)]), width, thick, above, isStill ? _ => Bind.To(BodyBone.Head) : null, null, 0.12f, false, tone);
     }
 
     /// <summary>Lays a thick curl on the head, which rises from its root and rolls under at its end.</summary>
@@ -519,17 +556,18 @@ internal sealed class Hairdresser(Fitting fit)
     /// <param name="width">How wide it is at its widest.</param>
     /// <param name="thick">How thick it is, compared with its width.</param>
     /// <param name="facing">Which way its flat side faces.</param>
-    /// <param name="bind">Gets the bones it follows along its length, or null for the head alone.</param>
+    /// <param name="bind">Gets the bones it follows along its length, or null for the head, over which its point gives a little.</param>
     /// <param name="paint">Its paint, or null for the hair's.</param>
     /// <param name="belly">Where along it it is widest and starts to narrow toward its point.</param>
     /// <param name="isRound">Whether its root is closed, for one that does not grow out of the head.</param>
     /// <param name="shade">How much light it is given, less than zero for one that lies beneath others.</param>
     public void Strand(IReadOnlyList<Vector3> way, float width, float thick, Vector3 facing, Func<float, Bind>? bind = null, Paint? paint = null, float belly = 0.34f, bool isRound = false, float shade = 0)
     {
-        int rings = Math.Clamp((int)MathF.Round(way.Zip(way.Skip(1), (from, to) => from.DistanceTo(to)).Sum() / 0.016f), isRound ? 8 : 6, 18);
+        float length = way.Zip(way.Skip(1), (from, to) => from.DistanceTo(to)).Sum();
+        int rings = Math.Clamp((int)MathF.Round(length / 0.016f), isRound ? 8 : 6, 18);
         (Vector3 At, Vector3 Side, Vector3 Up)[] frames = Frames(way, facing, rings * 2);
         float tone = (grain.Roll((++count * 3) + 2) * 0.22f) - 0.13f + shade;
-        Bind head = Bind.To(BodyBone.Head);
+        Func<float, Bind> follow = bind ?? Stir(MathF.Atan2(way[^1].X, way[^1].Z - fit.Body.Measures.SkullAxis) / MathF.Tau, (way[^1].Y - fit.Body.Chin) / fit.Body.HeadHeight, length);
 
         // The upper side is a roof with a ridge along its middle and the lower one a flat arch, and both meet in a sharp edge. One that grows out of the head begins flat, so that it rises out of the hair around it.
         Leaf(
@@ -544,7 +582,7 @@ internal sealed class Hairdresser(Fitting fit)
                 float arch = (1 - MathF.Pow(MathF.Abs(across), isUpper ? 1.2f : 1.5f)) * half * thick * rise * (isUpper ? 1.6f : -0.6f);
                 return at + (side * across * half) + (up * (arch + (isUpper ? ease : -ease)));
             },
-            along => bind?.Invoke(along) ?? head,
+            (along, _) => follow(along),
             rings,
             4,
             paint ?? fit.Hair,
@@ -599,7 +637,7 @@ internal sealed class Hairdresser(Fitting fit)
     public Func<float, Bind> Chain(Vector3 from, Vector3 to, float stiffness = 0.5f, float drag = 0.2f, float weight = 0.3f, Func<float, Vector3>? way = null)
     {
         int joints = Math.Max((int)MathF.Round(from.DistanceTo(to) / 0.12f), 2);
-        return fit.Sculpt.Tail(BodyBone.Head, [.. Enumerable.Range(0, joints + 1).Select(joint => way?.Invoke((float)joint / joints) ?? Clear(from.Lerp(to, (float)joint / joints)))], stiffness, drag, weight);
+        return Swinging([.. Enumerable.Range(0, joints + 1).Select(joint => way?.Invoke((float)joint / joints) ?? Clear(from.Lerp(to, (float)joint / joints)))], stiffness, drag, weight, 0.015f);
     }
 
     /// <summary>Hangs a braid on the head that swings behind its wearer.</summary>
@@ -763,8 +801,34 @@ internal sealed class Hairdresser(Fitting fit)
         return fit.Sculpt.Wrap(new Shell(horn, 0, 1, 12, 14, paint) { IsClosedAtStart = true, IsClosedAtEnd = true }).Light((_, along, _) => Mathf.Lerp(-0.3f, 0.25f, along));
     }
 
+    // Paints the hair that grows out of the skin along the edge, so that it does not look like the rim of a cap: first the skin darkens where it is thin, then it runs out into small points, which lean away from the middle of the brow the way the hair grows.
+    private void Rootline(Profile line, float tone)
+    {
+        float Above(float along, float turn)
+            => (along - line[Fold(turn)]) * fit.Body.HeadHeight;
+
+        // Before the ear and over it there is only a soft edge.
+        float Free(float turn)
+            => 1 - (0.85f * Mathf.SmoothStep(0.17f, 0.21f, Fold(turn)) * Mathf.SmoothStep(0.36f, 0.32f, Fold(turn)));
+        float Points(float along, float turn, int number, float length, float lean)
+        {
+            float above = Above(along, turn);
+            float place = (Mathf.PosMod(turn, 1) * number) + (MathF.Sign(0.5f - Mathf.PosMod(turn, 1)) * lean * above * number);
+            int point = (int)MathF.Floor(place);
+            float middle = 0.5f + (0.3f * (grain.Roll((point * 2) + number) - 0.5f));
+            float within = place - point;
+            float aside = within < middle ? within / middle : (1 - within) / (1 - middle);
+            return above + (length * Free(turn) * (0.45f + (0.55f * grain.Roll((point * 2) + number + 1))) * MathF.Pow(Math.Clamp(aside, 0, 1), 1.5f));
+        }
+
+        Paint hair = fit.Hair.Lit(tone - 0.05f);
+        fit.Head?.Cover(new Paint(fit.Skin.Color.Lerp(hair.Color, 0.42f)), (_, along, turn) => Above(along, turn) + 0.004f + (0.004f * Free(turn)), 0.013f)
+            .Cover(new Paint(fit.Skin.Color.Lerp(hair.Color, 0.72f)), (_, along, turn) => Points(along, turn, 82, 0.0105f, 1.5f) + 0.0005f, 0.006f)
+            .Cover(hair, (_, along, turn) => Points(along, turn, 57, 0.0095f, 1.2f) - 0.002f, 0.0045f);
+    }
+
     // Wraps both sides of a lock, whose upper one is painted with one of the sheets of strands.
-    private void Leaf(Func<float, float, bool, float, Vector3> place, Func<float, Bind> bind, int rings, int sides, Paint paint, int kind, Func<float, float> light, bool isOpen)
+    private void Leaf(Func<float, float, bool, float, Vector3> place, Func<float, float, Bind> bind, int rings, int sides, Paint paint, int kind, Func<float, float> light, bool isOpen)
     {
         Limb leaf = new(
             (along, turn, ease) =>
@@ -772,7 +836,7 @@ internal sealed class Hairdresser(Fitting fit)
                 bool isUpper = MathF.Abs(turn) <= 0.25f;
                 return place(along, (isUpper ? turn : 0.5f - turn) * 4, isUpper, ease);
             },
-            (along, _) => bind(along));
+            (along, turn) => bind(along, (MathF.Abs(turn) <= 0.25f ? turn : 0.5f - turn) * 4));
         fit.Sculpt.Wrap(new Shell(leaf, 0, 1, rings, sides, paint) { Span = _ => (-0.25f, 0.25f), Sheet = Strands(paint, kind), Light = (along, _) => light(along) });
 
         // Hair that stands off the head is seen from below as well, while the inside of combed hair lies in the dark.
@@ -818,6 +882,65 @@ internal sealed class Hairdresser(Fitting fit)
 
         return sheet;
     }
+
+    private Func<float, Bind> Swinging(IReadOnlyList<Vector3> joints, float stiffness, float drag, float weight, float give)
+        => fit.Sculpt.Tail(new SpringChain(BodyBone.Head, joints, stiffness, drag, weight)
+        {
+            Air = 0.7f,
+            Loose = (0.95f, 0.5f),
+            Outward = new Vector3(joints[^1].X, 0, joints[^1].Z - fit.NeckAxis).Normalized(),
+            Give = give,
+            Minds = [fit.Body.Shoulders, .. fit.Body.Back],
+            Room = 0.03f
+        });
+
+    // A long lock swings by itself from where it leaves the head.
+    private Func<float, Bind> Dangling(Vector3[] way)
+    {
+        float start = 0.4f;
+        Vector3 At(float share)
+        {
+            float place = share * (way.Length - 1);
+            int from = Math.Min((int)place, way.Length - 2);
+            return way[from].Lerp(way[from + 1], place - from);
+        }
+
+        Func<float, Bind> swing = Swinging([At(start), At((1 + start) * 0.5f), At(1)], 0.5f, 0.24f, 0.4f, 0.006f);
+        return along => Bind.To(BodyBone.Head).Mix(swing((along - start) / (1 - start)), Mathf.SmoothStep(start - 0.1f, start + 0.15f, along));
+    }
+
+    // Lets the point of a short lock give a little. Those that point to the same side share a bone, which is stiff and soon at rest again.
+    private Func<float, Bind> Stir(float turn, float height, float length)
+    {
+        Bind head = Bind.To(BodyBone.Head);
+        float share = 0.85f * MathF.Min(length / 0.09f, 1) * (1 - Pressed(turn, height));
+
+        if (share < 0.1f)
+        {
+            return _ => head;
+        }
+
+        (int Sector, bool IsHigh) key = ((int)MathF.Round(Mathf.PosMod(turn, 1) * sectors) % sectors, height > 0.72f);
+
+        if (!stirs.TryGetValue(key, out Func<float, Bind>? stir))
+        {
+            float middle = (float)key.Sector / sectors;
+            Vector3 facing = fit.Body.SkullFacing(middle, 0.6f);
+            Vector3 root = fit.Body.Skull(middle, key.IsHigh ? 0.9f : 0.78f);
+            stir = fit.Sculpt.Tail(new SpringChain(BodyBone.Head, [root, key.IsHigh ? root + ((facing + Vector3.Up) * 0.07f) : fit.Body.Skull(middle, 0.42f, 0.015f)], 1.2f, 0.22f, 0.3f)
+            {
+                Air = 0.12f,
+                Outward = facing,
+                Give = key.IsHigh ? 0.03f : 0.006f
+            });
+            stirs.Add(key, stir);
+        }
+
+        return along => head.Mix(stir(1), share * Mathf.SmoothStep(0.25f, 1, along));
+    }
+
+    private bool IsTucked(Vector3 at)
+        => fit.Ruff is { } ruff && at.Y < ruff.Top && new Vector2(at.X, at.Z - fit.NeckAxis).Length() < ruff.Reach(MathF.Atan2(at.X, at.Z - fit.NeckAxis) / MathF.Tau);
 
     // How much of a hat lies on the hair at a place.
     private float Pressed(float turn, float height)

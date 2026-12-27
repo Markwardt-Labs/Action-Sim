@@ -48,6 +48,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowHeads();
                     break;
 
+                case "sway":
+                    await ShowSway();
+                    break;
+
                 case "moves":
                     await ShowMoves();
                     break;
@@ -573,6 +577,64 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             camera.LookAtFromPosition(hilt + (way * 1.5f), hilt, MathF.Abs(way.Y) > 0.9f ? Vector3.Forward : Vector3.Up);
             await Wait(0.2);
             await Shoot($"moves_hilt_{side}");
+        }
+    }
+
+    // What hangs loose on every outfit, with a different hair for each: at a run, as it comes to a stop, in a jump, in a quick turn on the spot and on the ground.
+    private async Task ShowSway()
+    {
+        (Node3D stage, _) = Backdrop();
+        IWardrobe wardrobe = main.Wardrobe;
+
+        for (int outfit = 0; outfit < wardrobe.Outfits.Count; outfit++)
+        {
+            string name = $"sway_{wardrobe.Outfits[outfit].Name}";
+            int body = (int)wardrobe.Outfits[outfit].Fashion;
+            int[] hairs = [.. Enumerable.Range(0, wardrobe.Hairs.Count).Where(hair => (int)wardrobe.Hairs[hair].Fashion == body)];
+            Appearance look = options.Look ?? wardrobe.Pick(wardrobe.Pick(wardrobe.Pick(wardrobe.Starter, LookPart.Body, body), LookPart.Outfit, outfit), LookPart.Hair, hairs[outfit % hairs.Length]);
+
+            await ShowStrip(stage, $"{name}_run", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                Vector3 step = Heading.Forward(yaw) * Tuning.RunSpeed * SimTime.Delta;
+                int steps = 60 + (int)(share * 40);
+
+                for (int index = steps; index >= 0; index--)
+                {
+                    view.Show(new PlayerState(), place - (step * index), yaw, steps - index, look, "", SimTime.Delta);
+                }
+            });
+            await ShowStrip(stage, $"{name}_stop", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                Vector3 step = Heading.Forward(yaw) * Tuning.RunSpeed * SimTime.Delta;
+
+                for (int tick = -60; tick <= (int)(share * 50); tick++)
+                {
+                    view.Show(new PlayerState(), place + (step * Math.Min(tick, 0)), yaw, tick + 60, look, "", SimTime.Delta);
+                }
+            });
+            await ShowStrip(stage, $"{name}_jump", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                for (int tick = -20; tick <= (int)(share * 60); tick++)
+                {
+                    float time = Math.Max(tick, 0) * SimTime.Delta;
+                    float height = MathF.Max((Tuning.JumpSpeed * time) - (Tuning.Gravity * time * time * 0.5f), 0) * 0.5f;
+                    view.Show(new PlayerState { Grounded = height <= 0, JumpTick = 0 }, place + new Vector3(0, height, 0), yaw, tick, look, "", SimTime.Delta);
+                }
+            });
+            await ShowStrip(stage, $"{name}_spin", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                for (int tick = -20; tick <= (int)(share * 60); tick++)
+                {
+                    view.Show(new PlayerState(), place, yaw + (MathF.Tau * Math.Clamp(tick / 30f, 0, 1)), tick, look, "", SimTime.Delta);
+                }
+            });
+            await ShowStrip(stage, $"{name}_fall", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                for (int tick = -20; tick <= (int)(share * Tuning.DownTicks); tick++)
+                {
+                    view.Show(new PlayerState { Action = tick < 0 ? PlayerAction.Idle : PlayerAction.Down, ActionEnd = Tuning.DownTicks }, place, yaw, tick, look, "", SimTime.Delta);
+                }
+            });
         }
     }
 

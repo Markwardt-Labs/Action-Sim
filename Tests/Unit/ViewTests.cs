@@ -409,7 +409,14 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.3f);
 
         // A body that is posed and leans takes its tails along.
-        puppet.Apply(new BodyPose());
+        BodyPose pose = new() { Hips = clips.Rig.Rests[0].Origin };
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            pose.Rotations[bone] = clips.Rig.Rests[bone].Basis.GetRotationQuaternion();
+        }
+
+        puppet.Apply(pose);
         puppet.Swing(new Quaternion(Vector3.Right, 0.6f));
 
         for (int step = 0; step < 300; step++)
@@ -753,7 +760,11 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
             view.Show(guard, new Vector3(0, 0, 5), 0, 300, frame);
             Apart(still, Hang(bones, tails)).ShouldBeGreaterThan(0.5f, enemy.Name);
             view.Show(guard, new Vector3(0, 0, 25), 0, 301, frame);
-            Apart(still, Hang(bones, tails)).ShouldBeLessThan(0.3f, enemy.Name);
+
+            // It breathes as it stands guard and its cloth with it, so what counts is that nothing swings back from having been dragged.
+            Quaternion[] moved = Hang(bones, tails);
+            view.Show(guard, new Vector3(0, 0, 25), 0, 302, frame);
+            Apart(moved, Hang(bones, tails)).ShouldBeLessThan(0.12f, enemy.Name);
 
             HitDefinition hit = enemy.Attacks[0].Hits[0];
             EnemyState strike = Doing(enemy, EnemyAction.Strike, 400, enemy.Attacks[0].Strike);
@@ -1371,55 +1382,6 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         }
 
         watch.Found.ShouldBeEmpty();
-    }
-
-    /// <summary>Cloth in front of the legs lies on a bone of its own for each of them. It is lifted by the leg that is further ahead, hangs from the hips when both go back, and does not swing.</summary>
-    [Test]
-    public void ALapIsLiftedByTheLegs()
-    {
-        BodyRig rig = clips.Rig;
-        Sculpt sculpt = new(new Canvas(64));
-        Bind left = sculpt.Lap(BodyBone.LeftUpperLeg, rig.Joint(BodyBone.LeftUpperLeg), rig.Joint(BodyBone.LeftLowerLeg));
-        Bind right = sculpt.Lap(BodyBone.RightUpperLeg, rig.Joint(BodyBone.RightUpperLeg), rig.Joint(BodyBone.RightLowerLeg));
-        left.ShouldBe(Bind.To(BodyRig.Count));
-        right.ShouldBe(Bind.To(BodyRig.Count + 1));
-        sculpt.Chains.Select(chain => chain.Over).ShouldBe([BodyBone.LeftUpperLeg, BodyBone.RightUpperLeg]);
-        sculpt.Chains.ShouldAllBe(chain => chain.Root == BodyBone.Hips);
-
-        Puppet puppet = new(rig, kit);
-        Stage.AddChild(puppet);
-        puppet.Wear(new BoxMesh(), new StandardMaterial3D(), sculpt.Chains);
-        Skeleton3D bones = Below(puppet).OfType<Skeleton3D>().Single();
-        PoseBender bender = new(rig);
-        BodyPose pose = new();
-        clips.Clip("UAL1/Idle").Sample(0, pose);
-        (float near, float far) = Lift(new LegPose(80, 80), new LegPose(0, 5));
-        near.ShouldBe(80, 4);
-        far.ShouldBeInRange(20, near);
-        (float back, float ahead) = Lift(new LegPose(-30, 20), new LegPose(40, 40));
-        ahead.ShouldBe(40, 4);
-        back.ShouldBeInRange(5, ahead);
-        (float one, float other) = Lift(new LegPose(-30, 20), new LegPose(-40, 20));
-        one.ShouldBe(0, 0.5f);
-        other.ShouldBe(0, 0.5f);
-        watch.Found.ShouldBeEmpty();
-
-        // How far the cloth over each leg is raised toward the front, in degrees.
-        (float Left, float Right) Lift(LegPose first, LegPose second)
-        {
-            pose.Rotations[(int)BodyBone.Hips] = rig.GlobalRests[(int)BodyBone.Hips].Basis.GetRotationQuaternion();
-            bender.Leg(pose, 1, first, 1);
-            bender.Leg(pose, -1, second, 1);
-            puppet.Apply(pose);
-            puppet.Sway(SimTime.Delta);
-            return (Raised(BodyRig.Count), Raised(BodyRig.Count + 1));
-        }
-
-        float Raised(int bone)
-        {
-            Vector3 way = rig.GlobalRests[(int)BodyBone.Hips].Basis.GetRotationQuaternion() * (bones.GetBonePoseRotation(bone) * Vector3.Down);
-            return Mathf.RadToDeg(MathF.Atan2(way.Z, -way.Y));
-        }
     }
 
     /// <summary>

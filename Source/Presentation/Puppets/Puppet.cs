@@ -15,6 +15,7 @@ internal sealed partial class Puppet : Node3D
         this.rig = rig;
         this.kit = kit;
         rests = [.. rig.Rests];
+        rests.CopyTo(posed, 0);
         globalRests = [.. rig.GlobalRests];
         AddChild(pivot);
 
@@ -35,10 +36,13 @@ internal sealed partial class Puppet : Node3D
     private readonly List<GeometryInstance3D> parts = [];
     private readonly List<Node3D> mounts = [];
     private readonly Dictionary<GeometryInstance3D, Material> solid = [];
-    private readonly List<(SpringChain Chain, int First, Vector3[] Tips, Vector3[] Before)> tails = [];
-    private readonly List<(int Bone, BodyBone Over)> laps = [];
+    private readonly Transform3D[] posed = new Transform3D[BodyRig.Count];
+    private readonly Transform3D[] world = new Transform3D[BodyRig.Count];
     private readonly Vector3 middle = new(0, 0.95f, 0);
-    private readonly float widestSwing = 1.25f;
+    private readonly float beside = 3;
+    private readonly float near = 16;
+    private readonly float distant = 34;
+    private Dangle? dangle;
     private Skeleton3D? frame;
     private MeshInstance3D? surface;
     private Color flash;
@@ -46,7 +50,8 @@ internal sealed partial class Puppet : Node3D
     private float faint;
     private Vector3 raised;
     private Vector3 stood;
-    private bool isSettled;
+    private float owed;
+    private int rested;
 
     /// <summary>The skeleton.</summary>
     public BodyRig Rig => rig;
@@ -105,8 +110,6 @@ internal sealed partial class Puppet : Node3D
         parts.Clear();
         solid.Clear();
         mounts.Clear();
-        tails.Clear();
-        laps.Clear();
         surface = null;
         Place(null);
 
@@ -145,14 +148,6 @@ internal sealed partial class Puppet : Node3D
                 frame.SetBoneParent(first + joint, joint == 0 ? (int)chain.Root : first + joint - 1);
                 frame.SetBoneRest(first + joint, joint == 0 ? globalRests[(int)chain.Root].AffineInverse() * new Transform3D(Basis.Identity, chain.Joints[0]) : new Transform3D(Basis.Identity, chain.Joints[joint] - chain.Joints[joint - 1]));
             }
-
-            if (chain.Over is { } over)
-            {
-                laps.Add((first, over));
-                continue;
-            }
-
-            tails.Add((chain, first, new Vector3[chain.Joints.Count - 1], new Vector3[chain.Joints.Count - 1]));
         }
 
         frame.ResetBonePoses();
@@ -160,7 +155,14 @@ internal sealed partial class Puppet : Node3D
         surface = new MeshInstance3D { Mesh = mesh, MaterialOverride = material, Skin = frame.CreateSkinFromRestTransforms(), Skeleton = new NodePath(".."), CustomAabb = new Aabb(new Vector3(-1.6f, -0.6f, -1.6f), new Vector3(3.2f, 3.4f, 3.2f)) };
         frame.AddChild(surface);
         Track(surface);
-        isSettled = false;
+
+        // Who only takes something else in hand wears the same hair and clothes on, which swing on as they were.
+        if (dangle?.Chains != chains)
+        {
+            dangle = new Dangle(chains, globalRests);
+        }
+
+        rested = int.MaxValue - 1;
     }
 
     /// <summary>Changes a picture the material of the surface is drawn with.</summary>
@@ -179,67 +181,50 @@ internal sealed partial class Puppet : Node3D
         }
     }
 
-    /// <summary>Lets the tails hang still, for a body that was just put somewhere else.</summary>
+    /// <summary>Lets hair and cloth hang still, for a body that was just put somewhere else.</summary>
     public void Settle()
-        => isSettled = false;
+        => dangle?.Settle();
 
-    /// <summary>Lets the tails swing behind the bones they hang on.</summary>
+    /// <summary>Lets hair and cloth swing behind the bones they hang on.</summary>
     /// <param name="delta">The seconds since the last call.</param>
     public void Sway(float delta)
     {
-        if (frame is null || !IsInsideTree())
+        if (frame is null || dangle is null || dangle.Turns.Length == 0 || !IsInsideTree())
         {
             return;
         }
 
-        float step = MathF.Min(delta, 0.034f) * 60;
-        Vector3 along = (GlobalPosition - stood) * Stillness;
-        stood = GlobalPosition;
+        owed += delta;
 
-        foreach ((SpringChain chain, int first, Vector3[] tips, Vector3[] before) in tails)
+        // Of a crowd only those near the camera and before it swing in every picture. Without perspective nobody is far away.
+        Camera3D? eye = GetViewport()?.GetCamera3D();
+        float away = eye is { Projection: Camera3D.ProjectionType.Perspective } ? eye.GlobalPosition.DistanceTo(GlobalPosition) : 0;
+        int pictures = away < near ? 1 : away < distant ? 2 : 4;
+        pictures = away > beside && eye!.IsPositionBehind(GlobalPosition) ? 4 : pictures;
+        rested++;
+
+        if (rested < pictures)
         {
-            Transform3D root = bones[(int)chain.Root].GlobalTransform;
-            float scale = root.Basis.Scale.X;
-            Quaternion turned = root.Basis.GetRotationQuaternion() * globalRests[(int)chain.Root].Basis.GetRotationQuaternion().Inverse();
-            Quaternion carried = root.Basis.GetRotationQuaternion();
-            Vector3 joint = root * (globalRests[(int)chain.Root].AffineInverse() * chain.Joints[0]);
-
-            for (int segment = 0; segment < tips.Length; segment++)
-            {
-                Vector3 rest = chain.Joints[segment + 1] - chain.Joints[segment];
-                float length = rest.Length() * scale;
-                Vector3 ideal = (turned * rest).Normalized();
-
-                if (!isSettled)
-                {
-                    tips[segment] = before[segment] = joint + (ideal * length);
-                }
-                else if (Stillness > 0)
-                {
-                    tips[segment] += along;
-                    before[segment] += along;
-                }
-
-                Vector3 next = tips[segment] + ((tips[segment] - before[segment]) * MathF.Pow(1 - chain.Drag, step)) + (ideal * chain.Stiffness * 0.02f * scale * step) + (Vector3.Down * chain.Weight * 0.008f * scale * step);
-                Vector3 heading = (next - joint).Normalized();
-                float swing = ideal.AngleTo(heading);
-
-                if (swing > widestSwing)
-                {
-                    heading = ideal.Slerp(heading, widestSwing / swing).Normalized();
-                }
-
-                before[segment] = tips[segment];
-                tips[segment] = joint + (heading * length);
-                Quaternion bent = (new Quaternion(ideal, heading) * turned).Normalized();
-                frame.SetBonePoseRotation(first + segment, (carried.Inverse() * bent).Normalized());
-                carried = bent;
-                turned = bent;
-                joint = tips[segment];
-            }
+            return;
         }
 
-        isSettled = true;
+        Transform3D whole = pivot.GlobalTransform;
+
+        for (int bone = 0; bone < BodyRig.Count; bone++)
+        {
+            world[bone] = (rig.Parents[bone] < 0 ? whole : world[rig.Parents[bone]]) * posed[bone];
+        }
+
+        Vector3 stands = GlobalPosition;
+        dangle.Swing(world, (stands - stood) * Stillness, stands.Y + 0.01f, owed, 4 / pictures);
+        stood = stands;
+        owed = 0;
+        rested = 0;
+
+        for (int bone = 0; bone < dangle.Turns.Length; bone++)
+        {
+            frame.SetBonePoseRotation(BodyRig.Count + bone, dangle.Turns[bone]);
+        }
     }
 
     /// <summary>Hangs an empty node on a bone, for a model to be hung on.</summary>
@@ -294,16 +279,11 @@ internal sealed partial class Puppet : Node3D
                 BodyBone.RightUpperArm => Aside(bone, pose.Rotations[bone], -Spread * ease),
                 _ => pose.Rotations[bone]
             };
-            bones[bone].Transform = new Transform3D(new Basis(turn), bone == 0 ? pose.Hips + raised : rests[bone].Origin);
+            bones[bone].Transform = posed[bone] = new Transform3D(new Basis(turn), bone == 0 ? pose.Hips + raised : rests[bone].Origin);
             frame?.SetBonePoseRotation(bone, turn);
         }
 
         frame?.SetBonePosePosition(0, pose.Hips + raised);
-
-        foreach ((int bone, BodyBone over) in laps)
-        {
-            frame?.SetBonePoseRotation(bone, Lap(pose, over));
-        }
     }
 
     /// <summary>Turns the whole body about its middle, for flips and spins that no animation holds.</summary>
@@ -372,23 +352,6 @@ internal sealed partial class Puppet : Node3D
         }
     }
 
-    // Cloth over the legs is lifted by the one that is further ahead. On the other side it hangs somewhat lower, the more so the further the legs are apart, but never behind the hips.
-    private Quaternion Lap(BodyPose pose, BodyBone over)
-    {
-        Quaternion hips = globalRests[0].Basis.GetRotationQuaternion();
-        Vector3 Way(BodyBone leg)
-            => (hips * pose.Rotations[(int)leg] * globalRests[(int)leg].Basis.GetRotationQuaternion().Inverse()) * Vector3.Down;
-        float Lift(Vector3 way)
-            => MathF.Max(MathF.Atan2(way.Z, -way.Y), 0);
-        Vector3 own = Way(over);
-        float other = Lift(Way(over == BodyBone.LeftUpperLeg ? BodyBone.RightUpperLeg : BodyBone.LeftUpperLeg));
-        float lift = Lift(own);
-        float behind = MathF.Max(other - lift, 0);
-        float raise = MathF.Max(lift, other - (0.45f * behind * behind));
-        float ahead = MathF.Sqrt(1 - (own.X * own.X));
-        return (hips.Inverse() * new Quaternion(Vector3.Down, new Vector3(own.X, -MathF.Cos(raise) * ahead, MathF.Sin(raise) * ahead))).Normalized();
-    }
-
     private Vector3 Palm(BodyBone hand)
     {
         Transform3D place = Transform3D.Identity;
@@ -418,6 +381,7 @@ internal sealed partial class Puppet : Node3D
             globalRests[bone] = joints is null ? rig.GlobalRests[bone] : new Transform3D(rig.GlobalRests[bone].Basis, joints[bone]);
             rests[bone] = rig.Parents[bone] < 0 ? globalRests[bone] : globalRests[rig.Parents[bone]].AffineInverse() * globalRests[bone];
             bones[bone].Position = rests[bone].Origin;
+            posed[bone] = bones[bone].Transform;
         }
 
         raised = globalRests[0].Origin - rig.GlobalRests[0].Origin;

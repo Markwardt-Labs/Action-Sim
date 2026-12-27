@@ -25,6 +25,10 @@ internal sealed class Physique
 
         Trunk = new Limb(TrunkAt, TrunkBind);
         Neck = new Limb(NeckAt, NeckBind);
+        Legs = [.. new[] { 1, -1 }.SelectMany(Shanks)];
+        Arms = [.. new[] { 1, -1 }.SelectMany(Sleeves)];
+        Back = [Round(BodyBone.Hips, Joint(BodyBone.Hips, 1).Y, Measures.Waist), Round(BodyBone.UpperChest, Measures.Waist, Measures.Collar - 0.07f)];
+        Shoulders = new Bulk(BodyBone.UpperChest, Joint(BodyBone.LeftUpperArm, 1), Joint(BodyBone.LeftUpperArm, -1), Measures.Arm[0], Measures.Arm[0]);
     }
 
     private readonly BodyRig rig;
@@ -53,6 +57,18 @@ internal sealed class Physique
 
     /// <summary>The neck. Places along it are heights above the ground.</summary>
     public Limb Neck { get; }
+
+    /// <summary>The legs, for what hangs around them.</summary>
+    public IReadOnlyList<Bulk> Legs { get; }
+
+    /// <summary>The arms, for what hangs beside them.</summary>
+    public IReadOnlyList<Bulk> Arms { get; }
+
+    /// <summary>The hips and the chest, for what hangs before or behind them. They are as thick as the trunk is wide, which counts only as far as what hangs there leaves room at rest.</summary>
+    public IReadOnlyList<Bulk> Back { get; }
+
+    /// <summary>The shoulders, for what falls over them.</summary>
+    public Bulk Shoulders { get; }
 
     /// <summary>How high the point of the chin is above the ground.</summary>
     public float Chin => Measures.Face.Chin;
@@ -195,6 +211,15 @@ internal sealed class Physique
     /// <returns>The place.</returns>
     public Vector3 Joint(BodyBone left, int side)
         => joints[Bone(left, side)];
+
+    private IEnumerable<Bulk> Shanks(int side)
+        => [new Bulk((BodyBone)Bone(BodyBone.LeftUpperLeg, side), Joint(BodyBone.LeftUpperLeg, side), Joint(BodyBone.LeftLowerLeg, side), Measures.Leg[0.1f], Measures.Leg[0.45f] + 0.012f) { Reach = 6 }, new Bulk((BodyBone)Bone(BodyBone.LeftLowerLeg, side), Joint(BodyBone.LeftLowerLeg, side), Joint(BodyBone.LeftFoot, side), Measures.Leg[0.6f], Measures.Leg[0.9f])];
+
+    private IEnumerable<Bulk> Sleeves(int side)
+        => [new Bulk((BodyBone)Bone(BodyBone.LeftUpperArm, side), Joint(BodyBone.LeftUpperArm, side), Joint(BodyBone.LeftLowerArm, side), Measures.Arm[0.1f], Measures.Arm[0.45f]), new Bulk((BodyBone)Bone(BodyBone.LeftLowerArm, side), Joint(BodyBone.LeftLowerArm, side), Joint(BodyBone.LeftHand, side), Measures.Arm[0.6f], Measures.Arm[1])];
+
+    private Bulk Round(BodyBone bone, float low, float high)
+        => new(bone, new Vector3(0, low, Measures.TrunkMiddle[low]), new Vector3(0, high, Measures.TrunkMiddle[high]), Measures.TrunkWide[low], Measures.TrunkWide[high]);
 
     private float Share(BodyBone from, BodyBone over, BodyBone to)
     {

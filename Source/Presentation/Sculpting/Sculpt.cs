@@ -66,10 +66,15 @@ internal sealed class Sculpt(Canvas canvas)
     /// <param name="weight">How strongly it is pulled down.</param>
     /// <returns>Gets the bones a place follows at a share of the length of the tail.</returns>
     public Func<float, Bind> Tail(BodyBone root, IReadOnlyList<Vector3> joints, float stiffness = 0.6f, float drag = 0.25f, float weight = 0.25f)
+        => Tail(new SpringChain(root, joints, stiffness, drag, weight));
+
+    /// <inheritdoc cref="Tail(BodyBone, IReadOnlyList{Vector3}, float, float, float)" />
+    /// <param name="chain">The tail.</param>
+    public Func<float, Bind> Tail(SpringChain chain)
     {
         int first = Free;
-        int segments = joints.Count - 1;
-        chains.Add(new SpringChain(root, joints, stiffness, drag, weight));
+        int segments = chain.Joints.Count - 1;
+        chains.Add(chain);
         return along =>
         {
             float place = Math.Clamp(along, 0, 1) * segments;
@@ -79,23 +84,27 @@ internal sealed class Sculpt(Canvas canvas)
 
             if (within < 0.35f)
             {
-                return (segment == 0 ? Bind.To(root) : Bind.To(first + segment - 1)).Mix(here, 0.5f + (within / 0.7f));
+                return (segment == 0 ? Bind.To(chain.Root) : Bind.To(first + segment - 1)).Mix(here, 0.5f + (within / 0.7f));
             }
 
             return within > 0.65f && segment < segments - 1 ? here.Mix(Bind.To(first + segment + 1), (within - 0.65f) / 0.7f) : here;
         };
     }
 
-    /// <summary>Adds a bone of cloth that lies on an upper leg and hangs down in front of it when the leg goes back.</summary>
-    /// <param name="over">The upper leg.</param>
-    /// <param name="hip">Where its joint is at rest.</param>
-    /// <param name="knee">Where the joint of the knee is at rest.</param>
-    /// <returns>What a place on that cloth follows.</returns>
-    public Bind Lap(BodyBone over, Vector3 hip, Vector3 knee)
+    /// <summary>Adds a cloth that swings: tails side by side, each sewn to the next.</summary>
+    /// <param name="tails">The tails in order, each with as many joints as the others.</param>
+    /// <param name="isClosed">Whether the last one is sewn to the first, for a cloth that goes all the way around.</param>
+    /// <returns>Gets the bones a place follows from where it is across the cloth, counted in tails from the first one, and at a share of their length.</returns>
+    public Func<float, float, Bind> Drape(IReadOnlyList<SpringChain> tails, bool isClosed = false)
     {
-        Bind lap = Bind.To(Free);
-        chains.Add(new SpringChain(BodyBone.Hips, [hip, knee], 1, 0.5f, 0, over));
-        return lap;
+        int first = chains.Count;
+        Func<float, Bind>[] strips = [.. tails.Select((tail, index) => Tail(tail with { Beside = index > 0 ? first + index - 1 : isClosed ? first + tails.Count - 1 : -1 }))];
+        return (across, along) =>
+        {
+            float place = isClosed ? Mathf.PosMod(across, strips.Length) : Math.Clamp(across, 0, strips.Length - 1);
+            int strip = Math.Min((int)place, strips.Length - 1);
+            return strips[strip](along).Mix(strips[(strip + 1) % strips.Length](along), place - strip);
+        };
     }
 
     /// <summary>Gets a sheet of nothing but one paint, for what needs no picture: linings, soles, the backs of things.</summary>
