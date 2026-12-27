@@ -351,9 +351,49 @@ internal sealed class CharacterTests(Node testScene) : TestClass(testScene)
                     float top = fit!.Ruff.ShouldNotBeNull().Top;
                     Vector3[] through = [.. probe.Crossings([.. faces[cloth..].Where(face => face.Any(corner => corner.Y < top))], faces[..cloth]).Where(place => place.Y < top - 0.012f)];
 
-                    // The cheek guards of a helmet do not give way to a tall collar as hair does.
-                    through.Length.ShouldBeLessThanOrEqualTo(style.Name == "Knight helm" ? 30 : 6, $"{style.Name} over a {worn} on {(body.IsFemale ? "a woman" : "a man")}");
+                    through.Length.ShouldBeLessThanOrEqualTo(6, $"{style.Name} over a {worn} on {(body.IsFemale ? "a woman" : "a man")}");
                 }
+            }
+        }
+
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Smooth hair follows the head from the brow up instead of standing around it like a helmet, and the strap of the goggles lies on the hair all the way around.</summary>
+    [Test]
+    public void HairLiesCloseToTheHead()
+    {
+        Profile strap = new((0, 0.775f), (0.12f, 0.75f), (0.25f, 0.675f), (0.38f, 0.6f), (0.5f, 0.57f));
+
+        foreach (Physique body in new[] { Man, Woman })
+        {
+            foreach (string name in new[] { "Parted", "Bob", "Long", "Curls", "Circlet" })
+            {
+                (Fitting fit, ArrayMesh mesh) = Cut(name);
+                Vector3[] corners = mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+
+                foreach (float height in new[] { 0.6f, 0.7f, 0.8f, 0.9f, 0.97f })
+                {
+                    (Vector3 From, Vector3 Way)[] rays = [.. Enumerable.Range(0, 96).Select(step => (step + 0.37f) / 96).Select(turn => (body.Skull(turn, height, 0.6f), -body.SkullFacing(turn, height)))];
+                    int[] hits = probe.Hits(mesh, rays);
+                    float[] off = [.. Enumerable.Range(0, rays.Length).Where(ray => hits[ray] >= 0).Select(ray => 0.6f - (corners[hits[ray]] - rays[ray].From).Dot(rays[ray].Way))];
+                    string where = $"{name} on {(body.IsFemale ? "a woman" : "a man")} at {height}";
+                    off.Max().ShouldBeLessThan(name == "Curls" ? 0.05f : 0.038f, where);
+                }
+            }
+
+            (Fitting goggles, ArrayMesh strapped) = Cut("Goggles");
+            Color[] seen = paints.Seen(strapped, goggles.Sculpt.Canvas.Develop().Texture);
+
+            // A single lock may fall over it.
+            (Vector3 From, Vector3 Way)[] around = [.. Enumerable.Range(0, 60).Select(step => Mathf.Lerp(0.2f, 0.8f, (step + 0.37f) / 60)).Select(turn => (turn, height: strap[MathF.Min(turn, 1 - turn)])).Select(at => (body.Skull(at.turn, at.height, 0.6f), -body.SkullFacing(at.turn, at.height)))];
+            probe.Hits(strapped, around).Count(hit => hit >= 0 && MathF.Abs(seen[hit].H - goggles.Hair.Color.H) < 0.05f && seen[hit].S > 0.3f).ShouldBeLessThan(3, body.IsFemale ? "a woman" : "a man");
+
+            (Fitting Fit, ArrayMesh Mesh) Cut(string name)
+            {
+                Fitting fit = new(body, new Sculpt(new Canvas()), red, new Paint(new Color(0.9f, 0.85f, 0.1f)), [blue], [blue], new HashSet<int>());
+                wardrobe.Hairs.Single(style => style.Name == name).Cut(new Hairdresser(fit));
+                return (fit, fit.Sculpt.Commit().Value);
             }
         }
 

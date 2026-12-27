@@ -218,11 +218,11 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         // A hat has parts of its own, each with a line for its color, and the line that brought them keeps the focus.
         LookPicker hairs = Line(page, "Hair and headwear");
         hairs.GrabFocus();
-        hairs.Pick(Wardrobe.Hairs.Where(hair => hair is { IsOffered: true, Fashion: Fashion.Feminine }).ToList().FindIndex(hair => hair.Name == "Pointed hat"));
+        hairs.Pick(Wardrobe.Hairs.Where(hair => hair is { IsOffered: true, Outfit: null, Fashion: Fashion.Feminine }).ToList().FindIndex(hair => hair.Name == "Beret"));
         await driver.Frames(3);
         GodotObject.IsInstanceValid(hairs).ShouldBeFalse();
         HairStyle hat = Wardrobe.Hair(page.Look);
-        hat.Name.ShouldBe("Pointed hat");
+        hat.Name.ShouldBe("Beret");
         Labels(page).ShouldBe([.. usualLines[..6], .. hat.Parts.Select(part => part.Name), "Outfit", .. Wardrobe.Outfit(page.Look).Parts.Select(part => part.Name)]);
         Line(page, "Hair and headwear").HasFocus().ShouldBeTrue();
         LookPicker band = Line(page, hat.Parts[1].Name);
@@ -268,7 +268,7 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         await driver.Frames(2);
         driver.Below(page).OfType<CheckButton>().Single().Text.ShouldEndWith("on");
         (await Shown(Line(page, "Outfit"))).ShouldContain("1 / 6");
-        (await Shown(Line(page, "Hair and headwear"))).ShouldContain($"1 / {Wardrobe.Offered(LookPart.Hair).Count}");
+        (await Shown(Line(page, "Hair and headwear"))).ShouldContain($"1 / {Wardrobe.Hairs.Count(hair => hair is { IsOffered: true, Outfit: null })}");
         Line(page, "Outfit").Pick(5);
         await driver.Frames(2);
         Wardrobe.Outfit(page.Look).Fashion.ShouldBe(Fashion.Feminine);
@@ -347,7 +347,7 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         page.Open(Wardrobe.Starter, true);
         driver.Below(page).OfType<CheckButton>().Single().ButtonPressed = true;
 
-        foreach ((string label, int choices) in new[] { ("Outfit", 6), ("Hair and headwear", Wardrobe.Offered(LookPart.Hair).Count) })
+        foreach ((string label, int choices) in new[] { ("Outfit", 6), ("Hair and headwear", Wardrobe.Hairs.Count(hair => hair is { IsOffered: true, Outfit: null })) })
         {
             for (int choice = 0; choice < choices; choice++)
             {

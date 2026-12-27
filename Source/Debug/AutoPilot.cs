@@ -44,6 +44,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowPortrait();
                     break;
 
+                case "heads":
+                    await ShowHeads();
+                    break;
+
                 case "moves":
                     await ShowMoves();
                     break;
@@ -336,6 +340,55 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             showing.Clear();
             stage.RemoveChild(line);
             line.QueueFree();
+        }
+    }
+
+    // Every way to wear the hair from close by, on the body it is made for: once around it, and then from above and from below.
+    private async Task ShowHeads()
+    {
+        (Node3D stage, Camera3D camera) = Backdrop();
+        IWardrobe wardrobe = main.Wardrobe;
+        float gap = 0.44f;
+        camera.Size = 0.5f;
+
+        for (int hair = 0; hair < wardrobe.Hairs.Count; hair++)
+        {
+            string name = $"heads_{wardrobe.Hairs[hair].Name}";
+
+            if (Skips(name))
+            {
+                continue;
+            }
+
+            Node3D row = new();
+            stage.AddChild(row);
+            Appearance look = wardrobe.Pick((options.Look ?? wardrobe.Starter).With(LookPart.Body, (int)wardrobe.Hairs[hair].Fashion), LookPart.Hair, hair);
+            PlayerState state = new() { Grounded = true };
+            float[] turns = [0, 0.7f, MathF.PI * 0.5f, MathF.PI * 0.75f, MathF.PI];
+            PlayerView[] views = [.. turns.Select(_ => main.Views.Player(true))];
+
+            for (int index = 0; index < turns.Length; index++)
+            {
+                PlayerView view = views[index];
+                Vector3 place = new((index - 2) * gap, 0, 0);
+                float turn = turns[index];
+                row.AddChild(view);
+                view.Show(state, place, turn, 0, look, "", 4);
+                showing.Add(delta => view.Show(state, place, turn, 0, look, "", delta));
+            }
+
+            Vector3 middle = new(0, look[LookPart.Body] == 0 ? 1.52f : 1.48f, 0);
+
+            foreach ((string side, float above) in new[] { ("", 0), ("_above", 11), ("_below", -7) })
+            {
+                camera.LookAtFromPosition(middle + new Vector3(0, above, 20), middle, Vector3.Up);
+                await Wait(0.3);
+                await Shoot($"{name}{side}");
+            }
+
+            showing.Clear();
+            stage.RemoveChild(row);
+            row.QueueFree();
         }
     }
 

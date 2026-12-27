@@ -9,4 +9,7 @@ internal sealed record HairStyle(string Name, Fashion Fashion, IReadOnlyList<Gar
 {
     /// <summary>Whether players are offered it, rather than it being kept for people of the story.</summary>
     public bool IsOffered { get; init; } = true;
+
+    /// <summary>The name of the outfit it comes with, or null for hair and simple headwear that a hero can begin a journey with.</summary>
+    public string? Outfit { get; init; }
 }

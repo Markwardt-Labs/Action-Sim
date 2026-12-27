@@ -1,8 +1,8 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>
-/// Helps a player to design a hero for a journey: knows what may be picked, which is one of the basic outfits and any way to wear the hair, both
-/// made for the body the hero has unless the player wants them mixed.
+/// Helps a player to design a hero for a journey: knows what may be picked, which is one of the basic outfits and any way to wear the hair but the
+/// headwear that comes with another outfit, both made for the body the hero has unless the player wants them mixed.
 /// </summary>
 internal sealed class Outfitter
 {
@@ -42,7 +42,7 @@ internal sealed class Outfitter
     /// <param name="part">The part.</param>
     /// <returns>The numbers of the choices, in order.</returns>
     public IReadOnlyList<int> Choices(LookPart part)
-        => [.. wardrobe.Offered(part).Where(choice => IsKept(part, choice) || part != LookPart.Outfit || wardrobe.Outfits[choice].IsBasic).Where(choice => IsMixed || Suits(Look, part, choice))];
+        => [.. wardrobe.Offered(part).Where(choice => IsKept(part, choice) || IsOwned(part, choice)).Where(choice => IsMixed || Suits(Look, part, choice))];
 
     /// <summary>Makes a choice. With another body the hero also changes into hair and an outfit made for it, those it had last when there are any.</summary>
     /// <param name="part">The part chosen for.</param>
@@ -129,6 +129,15 @@ internal sealed class Outfitter
 
     private bool IsKept(LookPart part, int choice)
         => kept is not null && kept[part] % wardrobe.Count(part) == choice;
+
+    // Headwear that belongs to an outfit is had by whoever has that outfit.
+    private bool IsOwned(LookPart part, int choice)
+        => part switch
+        {
+            LookPart.Outfit => wardrobe.Outfits[choice].IsBasic,
+            LookPart.Hair => wardrobe.Hairs[choice].Outfit is not { } outfit || (kept is not null && wardrobe.Outfit(kept).Name == outfit),
+            _ => true
+        };
 
     private bool Suits(Appearance look, LookPart part, int choice)
         => wardrobe.MadeFor(part, choice) is not { } fashion || fashion == wardrobe.BodyOf(look);

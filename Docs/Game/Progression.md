@@ -74,11 +74,11 @@ A hero helping in an earlier part of the story holds only as much echo energy as
 
 ### Earned looks
 
-Body, face, skin, eyes and a few ways to wear the hair are free from the start, since they are who the hero is. The rest is earned:
+Body, face, skin, eyes, all hair and simple headwear (a cap, a bandana, goggles, a bow) are free from the start, since they are who the hero is. The rest is earned:
 
-- **Costly skills** bring outfits that show what a hero has mastered.
-- **Bosses** give hats and helmets as trophies.
-- **Exploring** turns up hairstyles and new colors to dye with.
+- **Costly skills** bring outfits that show what a hero has mastered, each with the hat, helmet or circlet that belongs to it.
+- **Bosses** give outfits and headwear of their own as trophies.
+- **Exploring** turns up more headwear and new colors to dye with.
 - **Feats,** such as beating a boss without falling, give effects: blade trails, spell colors, victory poses.
 
 Looks stay without effect on the fight. A novice should look plain and a master should be recognized at a glance.

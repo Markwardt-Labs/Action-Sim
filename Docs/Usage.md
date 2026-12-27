@@ -6,7 +6,7 @@ Choose **Story Mode** on the title screen and one of your three journeys. A new 
 
 ### Your hero
 
-Each journey has a hero of its own, which you design when it begins and lock in before the story starts: a masculine or a feminine body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and one of six basic outfits. Three outfits and half of the hair are made for each body, and only those are offered. **Any hair and outfit on either body** lifts that. Each part of the outfit, and of a hat or helmet, has a line of its own for its color.
+Each journey has a hero of its own, which you design when it begins and lock in before the story starts: a masculine or a feminine body, a face, the color of the eyes and of the skin, how the hair is worn (simple headwear, such as a cap or goggles, is among the choices) and its color, and one of six basic outfits. The grander hats and helmets come with the outfit they belong to. Three outfits and half of the hair are made for each body, and only those are offered. **Any hair and outfit on either body** lifts that. Each part of the outfit, and of a hat or helmet, has a line of its own for its color.
 
 Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. Drag beside the page, or push the right stick, to turn it. **Surprise me** makes every choice by chance and **Start over** returns to the look a hero begins with.
 
