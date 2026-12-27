@@ -22,7 +22,7 @@ Everyone is always in the same scene, which saves the host from running several 
 
 `Rescue` looks after whoever is lost. A hero in the water or below the edge comes back to where they last stood; a fallen one is raised by a friend who stays beside them, or comes round alone, slowly, once no foe is left. `Stage.Enclose` keeps a fight inside its stretch of ground and fetches whoever was left outside, or a party could be split by its own fence. It works the other way too: a monster is not knocked over an edge or down a shore, and one that has all the same ended up in deep water, on another level or out of sight for some seconds is set down in the stretch again, or a fight could never be won. When all have fallen the beat begins again from its mark, unless the loss is meant (`IsLossMeant`).
 
-A `Talk` can be one that all hear, which stops everybody, or one hero's own, which leaves the others free. Any hero can cut a shot short by holding a button.
+A `Talk` can be one that all hear, which stops everybody, or one hero's own, which leaves the others free. Any hero can cut a shot short by holding a button. What has to happen while a shot runs is given to `Stage.Shot`; it is left out when the shot is cut short, so the script makes up for whatever has to be so afterward.
 
 ## People with a day of their own
 

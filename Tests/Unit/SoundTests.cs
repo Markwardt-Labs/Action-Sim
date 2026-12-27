@@ -40,6 +40,7 @@ internal sealed class SoundTests(Node testScene) : TestClass(testScene)
                 SoundKind.VoiceLow or SoundKind.VoiceMiddle or SoundKind.VoiceHigh or SoundKind.VoiceMask => (0.09f, 0.165f),
                 SoundKind.SkyBreak or SoundKind.Fold => (2, 4),
                 SoundKind.FerrySong => (6, 9),
+                SoundKind.Earthquake => (4, 7),
                 _ => (0.04f, 3.5f)
             };
 

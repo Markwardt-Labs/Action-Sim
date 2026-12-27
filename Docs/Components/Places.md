@@ -55,3 +55,9 @@ The land folds, the border mist rises and the world ends in `Place.gdshaderinc`,
 ## Light of the day
 
 `DayBook` turns the hour, mood and signs of the story into a `DayLight`, and `DayTrack` goes from one to the next over a few seconds, or at once when a scene begins. Seen from the void the town is no longer drawn at all, only the glow that the sky has for it.
+
+## The sky breaks
+
+The airship rams the cracked sky three times from outside and bursts through it at the next blow. Everything about that goes by one moment, the `Reveal` of its shot, or the ship would be there before the hole is. The host sets the signs, the mood and the start of the ship in that tick and sounds the crash; `SkyBreak` works out the rest from the seconds before and after it: how far the sky is pressed in, how wide it stands open, the flash and the quake. `DayTrack` lays what lasts only for the moment over the light of the day, from which the sky, the lamps, the leaves and the water take it. `ShardFall` lets each piece of glass come loose when the hole in the sky has grown to its place, and `CameraRig` shakes with the quake, which dies away by itself when the shot is cut short.
+
+The hole is painted on the sky and has no place of its own, only a direction. The ship and the glass therefore start on the line from the camera to it, and only what is through that plane is drawn of the ship.

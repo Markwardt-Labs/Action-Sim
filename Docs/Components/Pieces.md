@@ -9,7 +9,7 @@ A set piece is one of the large things a place is known by: the windmill, the hu
 Whoever shows a prop sets its place and its turn from the state and then has it show itself. A view keeps no time of its own: it works out its picture from the stage, the tick it got there and the tick that is shown, so that whoever joins late sees the same as everyone else. Three of them need to be known:
 
 - The parts of the moving train take their place in the world by themselves, from `TrainRun`, so their parent has to stand at the origin. Their `Place` tells a camera where they are.
-- The airship moves within its prop, whose own place is where it hovers. Its first stage may be set without a new start, as its arrival goes on from when it appeared.
+- The airship moves within its prop, whose own place is where it hovers. Its first stage may be set without a new start, as its arrival goes on from when it appeared. It is larger than itself as it breaks through the sky, far away, and has its own size by the time it is near.
 - The light that is shed is drawn to the heroes who stand near, whose places `ShedView.Near` has to be given every frame.
 
 What somebody could use is told by its shape and by a `Glimmer`: every few seconds a gleam runs up over it and a star or two flash where it leaves. Nothing floats above it.

@@ -30,7 +30,9 @@ internal sealed class SkipTests(Node testScene) : TestClass(testScene)
             story.State.Objective.ShouldBe(loaded.World.Story.State.Objective, name);
             story.State.Shot.ShouldBe(loaded.World.Story.State.Shot, name);
             story.Props.Select(prop => prop.State.Kind).Order().ShouldBe(loaded.World.Story.Props.Select(prop => prop.State.Kind).Order(), name);
-            story.Folk.Select(somebody => somebody.State.Who).Order().ShouldBe(loaded.World.Story.Folk.Select(somebody => somebody.State.Who).Order(), name);
+
+            // Who was out of doors when the sky broke, and runs for one now, is left to chance.
+            Staying(story).ShouldBe(Staying(loaded.World.Story), name);
 
             foreach (Player player in skipped.World.Players)
             {
@@ -45,6 +47,9 @@ internal sealed class SkipTests(Node testScene) : TestClass(testScene)
                 skipped.World.Ground.IsDeep(player.State.Position).ShouldBeFalse(name);
             }
         }
+
+        IEnumerable<Townsfolk> Staying(StoryDirector story)
+            => story.Folk.Where(somebody => somebody.LeavesAt == 0).Select(somebody => somebody.State.Who).Order();
     }
 
     /// <summary>A jump out of the middle of a fight leaves no monster and no fence behind, and gets the fallen up.</summary>

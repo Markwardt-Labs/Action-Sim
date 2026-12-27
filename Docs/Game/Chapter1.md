@@ -66,7 +66,7 @@ The third day is the day of the evening fair, strung with lanterns from the Croo
 
 ## The breach
 
-The knocking of the days before was the airship, which has no engine, battering through a doubled veil and holing its own hull in the doing. The windmill stops. At dusk a hero winds the box, as on the first day, and crosses back to the fair while it plays. The sky breaks like a window over the inlet, the mist pours upward, and the prow of an airship slides through. Lines drop to the Halt.
+The knocking of the days before was the airship, which has no engine, battering through a doubled veil and holing its own hull in the doing. The windmill stops. At dusk a hero winds the box, as on the first day, and crosses back to the fair while it plays. Something dark rams the cracked sky over the inlet from outside, three times, each harder than the last. Then the airship smashes through: the sky bursts like a window, its pieces rain over the town and the water, the ground quakes, and the mist pours upward. Lines drop to the Halt.
 
 ## Defeat
 

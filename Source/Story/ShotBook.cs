@@ -22,11 +22,11 @@ internal sealed class ShotBook
         [
             new(0, new Vector3(-43, 9.2f, -33), new Vector3(-26, 6.4f, -16), 48), new(170, new Vector3(-41, 10.4f, -31), new Vector3(4, 22, 0), 52), new(420, new Vector3(-38, 12, -28), new Vector3(70, 66, -30), 54)
         ]),
-        [ShotId.SkyBreaks] = new(560,
+        [ShotId.SkyBreaks] = new(610,
         [
-            new(0, new Vector3(30, 5, 14), new Vector3(82, 50, -76), 52), new(150, new Vector3(32, 5, 13), new Vector3(83, 54, -80), 44), new(150, new Vector3(52, 4, 14), new Vector3(86, 46, -70), 60), new(560, new Vector3(62, 6, 20), new Vector3(104, 30, -36), 52)
+            new(0, new Vector3(30, 5, 14), new Vector3(82, 46, -76), 54), new(196, new Vector3(32, 5, 13), new Vector3(83, 53, -80), 44), new(230, new Vector3(32.4f, 4.9f, 13.2f), new Vector3(82, 48, -72), 60), new(330, new Vector3(36, 9.4f, 15), new Vector3(83, 35, -46), 62), new(610, new Vector3(52, 13.5f, 19), new Vector3(105, 28, -34), 52)
         ])
-        { Reveal = 140 },
+        { Reveal = 200, Blows = [46, 106, 158] },
         [ShotId.Descent] = new(330,
         [
             new(0, new Vector3(78, 9, 20), new Vector3(108, 20, -26), 50), new(330, new Vector3(84, 6, 14), new Vector3(108, 9, -16), 46)

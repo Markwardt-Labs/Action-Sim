@@ -7,6 +7,7 @@ namespace Markwardt.ActionSim;
 internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Node
 {
     private readonly PlaceBook places = new();
+    private readonly string breakName = "break_";
     private readonly PlaceView[] views =
     [
         new("town_crook", SceneId.Town, 9, new Vector3(-37, 6.6f, -14), new Vector3(-36, 6, -34)) { Hero = new Vector3(-36.6f, 4.7f, -19) },
@@ -74,7 +75,9 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
         Camera3D camera = new() { Current = true, Far = 1400 };
         AddChild(camera);
 
-        foreach (IGrouping<SceneId, PlaceView> group in views.Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
+        PlaceView opening = new(breakName, SceneId.Town, 18.8f, new Vector3(30, 5, 14), new Vector3(82, 46, -76)) { Mood = TownMood.Fair, Signs = Signs.Cracks, Fov = 54 };
+
+        foreach (IGrouping<SceneId, PlaceView> group in views.Append(opening).Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
         {
             ScenePlan plan = places.Plan(group.Key)!;
             long start = Stopwatch.GetTimestamp();
@@ -102,6 +105,12 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
                 await Take(view, visit, scene, sky, camera);
             }
 
+            if (group.Key == SceneId.Town && (options.Name ?? breakName).StartsWith(breakName, StringComparison.Ordinal))
+            {
+                await Break(scene, sky);
+                camera.MakeCurrent();
+            }
+
             scene.QueueFree();
             await Frame();
         }
@@ -113,6 +122,48 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
         GC.Collect();
         GC.WaitForPendingFinalizers();
         await Frame();
+    }
+
+    // The airship breaking through the sky, tick by tick as in the story, with a picture every few of them around the moment it does.
+    private async Task Break(SceneView scene, StorySky sky)
+    {
+        ShotCourse course = new ShotBook()[ShotId.SkyBreaks];
+        SkyBreak breaking = new();
+        CameraRig rig = new(main.Keys, main.Settings);
+        AddChild(rig);
+        PropView ship = main.Views.Prop(PropKind.Airship);
+        AddChild(ship);
+        PropState prop = new() { Kind = PropKind.Airship, Position = new Vector3(107, 27, -30), Yaw = 0.25f, Since = course.Reveal };
+        (ship.Position, ship.Rotation) = (prop.Position, new Vector3(0, prop.Yaw, 0));
+        StoryState state = new() { Scene = SceneId.Town, SceneStart = 1000, Hour = 18.8f, Mood = TownMood.Fair, Signs = Signs.Cracks | Signs.Rings | Signs.LateReflections, Shot = ShotId.SkyBreaks };
+        float step = SimTime.Delta;
+
+        for (int tick = 0; tick < course.Length; tick++)
+        {
+            if (tick == course.Reveal)
+            {
+                (state.Hour, state.Mood, state.Signs) = (18.9f, TownMood.Broken, Signs.Cracks | Signs.Break);
+            }
+
+            rig.Quake = breaking.Quake(breaking.Age(state, tick) ?? 0);
+            rig.Take(course.At(tick), step);
+            rig.Lens.MakeCurrent();
+            scene.Show(state, tick, step, rig.Lens.GlobalPosition);
+            sky.Show(state, tick, step, rig.Lens.GlobalPosition);
+            ship.Show(prop, state, tick, step);
+            await Frame();
+            int off = tick - course.Reveal;
+
+            if (off is >= -6 and < 60 ? off % 6 == 0 : tick % 40 == 8)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
+                GetViewport().GetTexture().GetImage().SavePng($"{options.Out}/{breakName}{tick:000}.png");
+                GD.Print($"{breakName}{tick:000}: {RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()):0.0} ms on the graphics card");
+            }
+        }
+
+        ship.QueueFree();
+        rig.QueueFree();
     }
 
     // What the camera sees on the courses it takes by itself, at the beginning, at every turn and at the end. Those that follow a thing are left to a story that is played.
@@ -194,7 +245,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
             float step = (float)GetProcessDeltaTime();
             tick += step * SimTime.TicksPerSecond;
             scene.Show(state, tick, step, view.Eye);
-            sky.Show(state, step, view.Eye);
+            sky.Show(state, tick, step, view.Eye);
             hero?.Show(new PlayerState { Grounded = true }, view.Hero ?? Vector3.Zero, Heading.Of(view.Target - (view.Hero ?? Vector3.Zero)), tick, main.Wardrobe.Starter, "", step);
             await Frame();
             frames += frame >= 10 ? 1 : 0;

@@ -16,6 +16,10 @@ uniform float stars = 0.0;
 uniform float clouds = 0.5;
 uniform float cracks = 0.0;
 uniform float broken = 0.0;
+// How far it is pressed in by what is behind it, the seconds since it was struck or has burst, and how brightly it flashes.
+uniform float strain = 0.0;
+uniform float struck = -1.0;
+uniform float flash = 0.0;
 uniform float shimmer = 0.0;
 uniform float hollow = 0.0;
 uniform float emptiness = 0.0;
@@ -225,7 +229,10 @@ void sky() {
 		float run = cracks * 5.2 * (0.6 + 0.8 * chance);
 		float front = ahead > 0.05 ? smoothstep(run, run * 0.6, reach) : 0.0;
 		float fine = piece.z * (reach + 0.22);
-		float width = 0.0045 + 0.004 * smoothstep(3.0, 0.5, reach);
+		// A blow runs out along the cracks, and what presses from behind shines through them.
+		float running = struck >= 0.0 && ahead > 0.05 ? exp(-pow((reach - struck * (broken > 0.0 ? 5.5 : 3.2)) / 0.34, 2.0)) * exp(-struck * 1.3) * max(strain, step(0.001, broken)) : 0.0;
+		float lit = strain * exp(-reach * 1.5) + running;
+		float width = (0.0045 + 0.004 * smoothstep(3.0, 0.5, reach)) * (1.0 + 2.4 * lit);
 		float line = smoothstep(width * 2.2, width * 0.5, fine) * front * max(cracks, broken);
 		vec2 ignored;
 		vec4 frost = pieces(web * 3.0, SPOKES * 3.0, ignored);
@@ -234,6 +241,15 @@ void sky() {
 		// Pieces near the middle have fallen out, and those at the rim hang askew and catch the light differently.
 		float gone = ahead > 0.05 ? lost(piece.xy) : 0.0;
 		float rim = ahead > 0.05 ? abs(gone - lost(beside)) : 0.0;
+		// Something dark and round comes up behind the sky, with something long below it.
+		if (strain > 0.0 && ahead > 0.05) {
+			vec2 low = at / (0.16 + 0.5 * strain * strain);
+			float shade = smoothstep(1.12, 0.86, length(low - vec2(0.0, 0.3))) + smoothstep(0.5, 0.36, length((low - vec2(0.0, -1.05)) * vec2(1.0, 1.3)));
+			color = mix(color, color * vec3(0.2, 0.13, 0.32), clamp(shade, 0.0, 1.0) * smoothstep(0.0, 0.7, strain) * 0.85 * front);
+			// The pieces are pushed out of line and catch the light each in its own way.
+			color *= 1.0 + (chance - 0.5) * 1.1 * strain * exp(-reach * 1.1) * front;
+		}
+
 		float askew = smoothstep(broken * 2.3, broken * 0.8, reach) * broken * (1.0 - gone);
 		color = mix(color, color * (0.72 + 0.6 * chance) + vec3(0.09, 0.05, 0.16) * askew, askew * 0.75);
 		vec3 behind = gone > 0.5 ? void_color(normalize(look + side * 0.2)) * 0.72 + vec3(0.05, 0.018, 0.09) * smoothstep(0.2, 1.2, reach) : vec3(0.0);
@@ -252,6 +268,8 @@ void sky() {
 		color = mix(color, behind, gone);
 		color = mix(color, vec3(0.93, 0.95, 1.0), line * (1.0 - gone) * mix(0.85, 1.0, rim));
 		color = mix(color, vec3(1.0, 0.94, 1.0), smoothstep(0.022, 0.012, fine) * rim * (1.0 - gone) * 0.9);
+		color += vec3(1.0, 0.82, 0.95) * exp(-fine * 34.0 / (1.0 + reach)) * front * lit * (1.0 - gone) * 0.8;
+		color = mix(color, vec3(1.0, 0.95, 1.0), clamp(flash * 1.15 * exp(-reach * (0.9 + 1.4 * (1.0 - flash))), 0.0, 1.0) * step(0.05, ahead));
 		color += vec3(0.5, 0.42, 0.8) * exp(-max(reach - broken, 0.0) * 2.4) * broken * (1.0 - gone) * 0.3 * step(0.05, ahead);
 	}
 

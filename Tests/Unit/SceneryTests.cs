@@ -163,16 +163,61 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         DayTrack track = new(new DayBook());
         StoryState noon = new() { Hour = 12, SceneStart = 1 };
         StoryState night = new() { Hour = 23, SceneStart = 1 };
-        track.Follow(noon, 0.1f).Lamps.ShouldBe(0);
-        track.Follow(night, 0.1f).Lamps.ShouldBeInRange(0.001f, 0.5f);
+        track.Follow(noon, 0, 0.1f).Lamps.ShouldBe(0);
+        track.Follow(night, 0, 0.1f).Lamps.ShouldBeInRange(0.001f, 0.5f);
 
         for (int step = 0; step < 300; step++)
         {
-            track.Follow(night, 0.1f);
+            track.Follow(night, 0, 0.1f);
         }
 
         track.Light.Lamps.ShouldBeGreaterThan(0.95f);
-        track.Follow(new StoryState { Hour = 12, SceneStart = 2 }, 0.1f).Lamps.ShouldBe(0);
+        track.Follow(new StoryState { Hour = 12, SceneStart = 2 }, 0, 0.1f).Lamps.ShouldBe(0);
+    }
+
+    /// <summary>The sky gives a little with every blow, bursts at the very tick the ship comes, and stays as open as it is when the shot is over.</summary>
+    [Test]
+    public void TheSkyBurstsAtOnce()
+    {
+        SkyBreak breaking = new();
+        ShotCourse course = new ShotBook()[ShotId.SkyBreaks];
+        StoryState state = new() { Scene = SceneId.Town, Hour = 18.8f, Mood = TownMood.Fair, Signs = Signs.Cracks, Shot = ShotId.SkyBreaks, ShotStart = 100, SceneStart = 1 };
+        breaking.Age(new StoryState(), 100).ShouldBeNull();
+        breaking.Age(state, 100 + course.Reveal).ShouldBe(0);
+        course.Blows.ShouldBe(course.Blows.Order());
+        course.Blows.ShouldAllBe(blow => blow > 0 && blow < course.Reveal);
+        float[] jolts = [.. course.Blows.Select(blow => breaking.Quake((blow - course.Reveal) * SimTime.Delta))];
+        jolts.ShouldBe(jolts.Order());
+        jolts[0].ShouldBeGreaterThan(0.1f);
+        breaking.Quake(0).ShouldBeGreaterThan(jolts[^1] * 1.5f);
+        breaking.Quake(2).ShouldBeInRange(0.2f, 0.5f);
+        breaking.Quake(6).ShouldBe(0);
+
+        foreach (float share in new[] { 0.1f, 0.5f, 0.8f, 1 })
+        {
+            breaking.Open(breaking.Falls(share)).ShouldBe(share, 0.001f);
+        }
+
+        DayTrack track = new(new DayBook());
+        float frame = SimTime.Delta;
+
+        for (int tick = 0; tick < course.Reveal; tick++)
+        {
+            DayLight before = track.Follow(state, 100 + tick, frame);
+            before.Break.ShouldBe(0);
+            before.Flash.ShouldBe(0);
+        }
+
+        track.Light.Strain.ShouldBeGreaterThan(0.4f);
+        (state.Mood, state.Signs) = (TownMood.Broken, Signs.Cracks | Signs.Break);
+        track.Follow(state, 100 + course.Reveal, frame).Flash.ShouldBe(1);
+        track.Follow(state, 100 + course.Reveal + 15, frame).Break.ShouldBeGreaterThan(0.7f);
+        float open = track.Follow(state, 100 + course.Length - 1, frame).Break;
+        open.ShouldBe(1);
+        state.Shot = ShotId.None;
+        DayLight after = track.Follow(state, 100 + course.Length, frame);
+        after.Break.ShouldBe(open);
+        (after.Strain, after.Tremor, after.Flash).ShouldBe((0, 0, 0));
     }
 
     /// <summary>The sky takes every state of the story without an error.</summary>
@@ -186,7 +231,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
 
         foreach (TownMood mood in Enum.GetValues<TownMood>())
         {
-            sky.Show(new StoryState { Hour = 9, Mood = mood, Signs = Signs.Break, SceneStart = (int)mood + 1 }, 0.1f, new Vector3(30, 5, 14));
+            sky.Show(new StoryState { Hour = 9, Mood = mood, Signs = Signs.Break, SceneStart = (int)mood + 1 }, 0, 0.1f, new Vector3(30, 5, 14));
             await driver.Frames();
             sky.Light.Void.ShouldBe(mood == TownMood.Void ? 1 : 0);
         }

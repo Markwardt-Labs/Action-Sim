@@ -176,6 +176,40 @@ internal sealed class PieceTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>The airship is not there before the sky bursts, comes out of the hole with glass flying ahead of it, and ends where it hovers without a jump.</summary>
+    [Test]
+    public void TheAirshipBurstsThroughTheSky()
+    {
+        AirshipView ship = Props.Make(PropKind.Airship).ShouldBeOfType<AirshipView>();
+        Stage.AddChild(ship);
+        PropState state = new() { Kind = PropKind.Airship, Position = new Vector3(107, 27, -30), Yaw = 0.25f, Since = 200 };
+        (ship.Position, ship.Rotation) = (state.Position, new Vector3(0, state.Yaw, 0));
+        ShardFall glass = Nodes(ship).OfType<ShardFall>().ShouldHaveSingleItem();
+        StoryState story = new();
+        ship.Show(state, story, 199, frame);
+        ship.Visible.ShouldBeFalse();
+        glass.Visible.ShouldBeFalse();
+        ship.Show(state, story, 200, frame);
+        ship.Visible.ShouldBeTrue();
+        glass.Visible.ShouldBeTrue();
+        ship.Place.DistanceTo(state.Position).ShouldBeGreaterThan(50);
+        Vector3 last = ship.Place;
+
+        for (int tick = 201; tick < 620; tick++)
+        {
+            ship.Show(state, story, tick, frame);
+            ship.Place.DistanceTo(last).ShouldBeLessThan(2.5f, tick.ToString());
+            last = ship.Place;
+        }
+
+        glass.Visible.ShouldBeFalse();
+        state.Stage = 1;
+        ship.Show(state, story, 620, frame);
+        ship.Place.DistanceTo(last).ShouldBeLessThan(0.1f);
+        ship.Place.DistanceTo(state.Position).ShouldBeLessThan(1);
+        watch.Found.ShouldBeEmpty();
+    }
+
     /// <summary>What somebody could use shimmers now and then, and what nobody can does not.</summary>
     [Test]
     public void WhatCanBeUsedShimmers()

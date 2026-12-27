@@ -102,6 +102,18 @@ internal sealed record DayLight
     /// <summary>How much one is below the surface of the mere, though there is air.</summary>
     public float Drowned { get; init; }
 
+    /// <summary>How far the sky is pressed in by what is about to break it. This and what follows is of the moment, and never gone over to.</summary>
+    public float Strain { get; init; }
+
+    /// <summary>The seconds since the sky was last struck or has burst, or less than zero.</summary>
+    public float Wave { get; init; } = -1;
+
+    /// <summary>How brightly the sky flashes as it bursts.</summary>
+    public float Flash { get; init; }
+
+    /// <summary>How hard the ground shakes.</summary>
+    public float Tremor { get; init; }
+
     /// <summary>Goes over to another light.</summary>
     /// <param name="to">The other one.</param>
     /// <param name="share">How much of the way.</param>

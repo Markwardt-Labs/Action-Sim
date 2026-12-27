@@ -90,6 +90,8 @@ void fragment() {
 	vec2 outward = normalize(world.xz - rings.xy + 0.001);
 	// Far away the waves are too small to be told apart.
 	slope *= mix(1.0, 0.35, smoothstep(24.0, 110.0, length(world - CAMERA_POSITION_WORLD)));
+	// While the ground shakes the water shivers.
+	slope += tremor * 0.16 * vec2(sin(world.x * 5.3 + TIME * 41.0) * cos(world.z * 4.1 - TIME * 33.0), cos(world.x * 4.6 - TIME * 37.0) * sin(world.z * 5.7 + TIME * 45.0)) * smoothstep(90.0, 8.0, length(world - CAMERA_POSITION_WORLD));
 	vec3 up = normalize(vec3(-slope.x * 2.2 - outward.x * ring * 0.12, 1.0, -slope.y * 2.2 - outward.y * ring * 0.12));
 	vec3 path = world - CAMERA_POSITION_WORLD;
 	vec3 look = normalize(path);

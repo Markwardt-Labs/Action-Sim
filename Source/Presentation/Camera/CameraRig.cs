@@ -56,6 +56,7 @@ internal sealed partial class CameraRig : Node3D
     private float heading;
     private int end = 1;
     private Vector3? inner;
+    private float clock;
 
     /// <summary>The camera itself.</summary>
     public Camera3D Lens { get; }
@@ -74,6 +75,9 @@ internal sealed partial class CameraRig : Node3D
 
     /// <summary>Whether moving the mouse turns the camera.</summary>
     public bool IsLooking { get; set; }
+
+    /// <summary>How hard the ground shakes under the camera, where one is the hardest. It goes on shaking until this is set to zero again.</summary>
+    public float Quake { get; set; }
 
     /// <summary>Shakes the camera.</summary>
     /// <param name="amount">How hard, where one is the hardest.</param>
@@ -171,6 +175,7 @@ internal sealed partial class CameraRig : Node3D
         Vector3 eye = place.Lerp(talkEye, share) + jolt;
         Lens.LookAtFromPosition(eye, focus.Lerp(talkLook, share) + (jolt * 0.5f), Vector3.Up);
         Lens.Fov = Mathf.Lerp(settings.FieldOfView + (shake * 9) + (rush * sprintFov), talkFov, share);
+        Tremble(delta);
         Soften(settings.Graphics.HasSoftFocus ? share : 0, eye.DistanceTo(talkLook));
         Vector3 seen = pivot.Lerp(talkLook, share);
         Focus = new Vector4(seen.X, seen.Y, seen.Z, Mathf.Lerp(0.8f, 1.2f, share));
@@ -217,11 +222,13 @@ internal sealed partial class CameraRig : Node3D
 
     /// <summary>Takes a place on a course of its own, whatever the player does.</summary>
     /// <param name="key">Where to be and what to look at.</param>
-    public void Take(ShotKey key)
+    /// <param name="delta">The seconds since the last frame.</param>
+    public void Take(ShotKey key, float delta)
     {
         talk = 0;
         Lens.LookAtFromPosition(key.Eye, key.Look, Vector3.Up);
         Lens.Fov = key.Angle;
+        Tremble(delta);
         Soften(0, 0);
         Focus = Vector4.Zero;
     }
@@ -237,6 +244,24 @@ internal sealed partial class CameraRig : Node3D
             elevation = Math.Clamp(elevation + (moved.Y * 0.0022f * settings.MouseSensitivity * (settings.InvertsLook ? -1 : 1)), lowest, highest);
         }
     }
+
+    // What the camera is on in a quake is far away, where only a turn of the camera can be seen, so it is turned more than moved: in long lurches with a rattle on top.
+    private void Tremble(float delta)
+    {
+        float force = Quake * settings.CameraShake;
+
+        if (force <= 0)
+        {
+            return;
+        }
+
+        clock += delta;
+        Lens.Basis *= Basis.FromEuler(new Vector3(Sway(0, 7.3f), Sway(2.1f, 6.1f), Sway(4.4f, 4.7f) * 1.3f) * 0.021f * force);
+        Lens.Position += new Vector3(Sway(1.3f, 5.9f), Sway(3.2f, 8.3f), Sway(5.1f, 6.7f)) * 0.09f * force;
+    }
+
+    private float Sway(float phase, float rate)
+        => (0.65f * MathF.Sin((clock * rate * MathF.Tau * 0.55f) + phase)) + (0.45f * MathF.Sin((clock * rate * MathF.Tau * 1.45f) + (phase * 3)));
 
     // What lies behind the two who talk goes soft, as much as the camera has come to them.
     private void Soften(float share, float gap)

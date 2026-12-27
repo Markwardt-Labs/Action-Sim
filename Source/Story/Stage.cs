@@ -106,12 +106,13 @@ internal sealed class Stage(World world, StoryDirector story)
 
     /// <summary>Shows a course of the camera to the whole party, which a button cuts short when somebody keeps it pressed.</summary>
     /// <param name="id">Which one.</param>
+    /// <param name="passes">What happens on the way, given the ticks since it began, or null for nothing. When the course is cut short, the rest of it does not happen.</param>
     /// <returns>The step.</returns>
-    public Cue Shot(ShotId id)
-        => Shot(id, false);
+    public Cue Shot(ShotId id, Action<int>? passes = null)
+        => Shot(id, false, passes);
 
     // A shot that is on already goes on from where it is.
-    private Cue Shot(ShotId id, bool isOn)
+    private Cue Shot(ShotId id, bool isOn, Action<int>? passes)
     {
         int length = world.Content.Shots[id].Length;
         int held = 0;
@@ -125,6 +126,7 @@ internal sealed class Stage(World world, StoryDirector story)
             }
 
             Freeze();
+            passes?.Invoke(Tick - State.ShotStart);
             held = Party.Any(player => (player.Input.Sanitize().Buttons & (InputButtons.Attack | InputButtons.Jump | InputButtons.Reaction)) != 0) ? held + 1 : 0;
 
             if (Tick - State.ShotStart < length && held < skipTicks)
@@ -147,7 +149,7 @@ internal sealed class Stage(World world, StoryDirector story)
         State.Shot = shot;
         State.ShotStart = Tick;
         yield return Talk(talk);
-        yield return Shot(shot, true);
+        yield return Shot(shot, true, null);
     }
 
     /// <summary>Lets the picture go dark, changes something and lets it come back.</summary>

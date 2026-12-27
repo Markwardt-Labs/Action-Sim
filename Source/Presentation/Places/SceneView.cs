@@ -90,7 +90,7 @@ internal sealed partial class SceneView : Node3D
     /// <param name="eye">Where the camera is.</param>
     public void Show(StoryState state, float tick, float step, Vector3 eye)
     {
-        DayLight light = track.Follow(state, step);
+        DayLight light = track.Follow(state, tick, step);
 
         // Seen from the void, the town is no more than the glow that the sky has for it.
         Visible = plan.Id == SceneId.Train || light.Void < 0.9f;
@@ -106,8 +106,11 @@ internal sealed partial class SceneView : Node3D
         ringsFrom = light.Rings < 0.01f ? tick : ringsFrom;
         paints.Mere.SetShaderParameter("late_eye", lateEye);
         paints.Mere.SetShaderParameter("lateness", light.Lateness);
-        paints.Mere.SetShaderParameter("rings", new Vector3(78, -22, light.Rings));
-        paints.Mere.SetShaderParameter("ring_age", Mathf.PosMod((tick - ringsFrom) / (float)SimTime.TicksPerSecond, 11));
+
+        // What breaks the sky sends one great ring over the water, from the moment it is through.
+        bool isStruck = light.Tremor > 0 && light.Break > 0;
+        paints.Mere.SetShaderParameter("rings", new Vector3(78, -22, isStruck ? 2.6f * MathF.Exp(-light.Wave * 0.2f) : light.Rings));
+        paints.Mere.SetShaderParameter("ring_age", isStruck ? light.Wave : Mathf.PosMod((tick - ringsFrom) / (float)SimTime.TicksPerSecond, 11));
 
         foreach ((Node3D piece, Fixture fixture) in pieces)
         {

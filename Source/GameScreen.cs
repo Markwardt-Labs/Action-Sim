@@ -116,6 +116,7 @@ internal sealed partial class GameScreen : Node
     private readonly Node3D stage;
     private readonly FrameClock clock = new();
     private readonly Backdrop backdrop;
+    private readonly SkyBreak breaking = new();
     private readonly HeroMenu pack;
     private readonly LobbyScreen lobby;
     private readonly FittingScreen fitting;
@@ -337,11 +338,14 @@ internal sealed partial class GameScreen : Node
     // Brings the picture, the camera and the music up to where the story is.
     private void Tell(StoryState story, PlayerState self, float step)
     {
+        // When the shot is over, or is cut short, the ground comes to rest by itself.
+        Camera.Quake = breaking.Age(story, (float)World.Tick) is { } age ? breaking.Quake(age) : Mathf.MoveToward(Camera.Quake, 0, step * 0.5f);
+
         if (story.Shot != ShotId.None && content.Shots[story.Shot] is { } course)
         {
             float tick = MathF.Max(0, (float)(World.Tick - story.ShotStart));
             ShotKey key = course.At(tick);
-            Camera.Take(course.Follows != PropKind.None && tick >= course.FollowsFrom ? Along(key, course.Follows) : key);
+            Camera.Take(course.Follows != PropKind.None && tick >= course.FollowsFrom ? Along(key, course.Follows) : key, step);
         }
         else if (self is { Action: PlayerAction.Talk, Param: not 0 })
         {

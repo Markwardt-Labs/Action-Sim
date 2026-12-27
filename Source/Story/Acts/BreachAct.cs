@@ -113,10 +113,31 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             Stage.Hear(MusicTrack.None, AmbienceKind.Evening);
             Stage.Sound(SoundKind.SkyCrack);
             Prop airship = Stage.Put(PropKind.Airship, Hover, HoverYaw);
-            airship.State.Since = Stage.Tick + Stage.World.Content.Shots[ShotId.SkyBreaks].Reveal;
-            yield return Stage.Shot(ShotId.SkyBreaks);
-            Stage.Weather(18.9f, TownMood.Broken, broken);
-            Stage.Hear(MusicTrack.Breach, AmbienceKind.Airship);
+            ShotCourse course = Stage.World.Content.Shots[ShotId.SkyBreaks];
+            airship.State.Since = Stage.Tick + course.Reveal;
+            yield return Stage.Shot(ShotId.SkyBreaks, passed =>
+            {
+                if (course.Blows.Contains(passed))
+                {
+                    Stage.Sound(SoundKind.SkyRam);
+                }
+                else if (passed == course.Reveal)
+                {
+                    Burst(airship);
+                }
+                else if (passed == course.Reveal + SimTime.Ticks(2.5f))
+                {
+                    Stage.State.Track = MusicTrack.Breach;
+                }
+            });
+
+            // Whoever cuts it short before has not seen the sky break yet.
+            if (!Stage.State.Signs.HasFlag(Signs.Break))
+            {
+                Burst(airship);
+            }
+
+            Stage.State.Track = MusicTrack.Breach;
             Flee();
             airship.State.Stage = 1;
             yield return Stage.Shot(ShotId.Descent);
@@ -168,6 +189,16 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         Stage.Point(null);
         yield return Stage.Run(Stage.Fight("Landing", [EnemyKind.Mote, EnemyKind.Mote, EnemyKind.Mote, EnemyKind.Darter], [EnemyKind.Brood, EnemyKind.Mote, EnemyKind.Mote]));
         Stage.Done();
+    }
+
+    // The sky, the ship, the noise and the evening all change in the same tick.
+    private void Burst(Prop airship)
+    {
+        airship.State.Since = Stage.Tick;
+        Stage.Sound(SoundKind.SkyBreak);
+        Stage.Sound(SoundKind.Earthquake);
+        Stage.Weather(18.9f, TownMood.Broken, broken);
+        Stage.Hear(MusicTrack.None, AmbienceKind.Airship);
     }
 
     // What a hero has in hand when it begins: whatever one catches up. Everyone picks, and two may well pick the same.

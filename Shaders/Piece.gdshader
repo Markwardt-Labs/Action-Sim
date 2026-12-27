@@ -15,6 +15,8 @@ instance uniform float lamps : instance_index(0) = 1.0;
 instance uniform float fade : instance_index(1) = 1.0;
 instance uniform float gleam : instance_index(2) = -1000.0;
 instance uniform float sway : instance_index(3) = 0.0;
+// What lies behind this plane of the world is not through the sky yet.
+instance uniform vec4 veil : instance_index(4) = vec4(0.0);
 
 varying float gloss;
 varying float shelter;
@@ -43,7 +45,9 @@ float uneven(float pitch) {
 }
 
 void fragment() {
-	if ((fade < 0.995 && grain(FRAGCOORD.xy) > fade) || (!IN_SHADOW_PASS && parted(world, FRAGCOORD.xy, 0.0))) {
+	float through = dot(world, veil.xyz) - veil.w;
+
+	if (through < 0.0 || (fade < 0.995 && grain(FRAGCOORD.xy) > fade) || (!IN_SHADOW_PASS && parted(world, FRAGCOORD.xy, 0.0))) {
 		discard;
 	}
 
@@ -68,7 +72,7 @@ void fragment() {
 	color = mix(color, color * 0.2 + vec3(0.02, 0.034, 0.05), shining * (1.0 - clamp(lamps, 0.0, 1.0)));
 	color = mix(color, vec3(1.0, 0.93, 0.76), shine * 0.55);
 	ALBEDO = color;
-	EMISSION = ALBEDO * (shining * lamps * 1.5 + shine * 0.5);
+	EMISSION = ALBEDO * (shining * lamps * 1.5 + shine * 0.5) + vec3(0.9, 0.75, 1.0) * dot(veil.xyz, veil.xyz) * exp(-through * 0.8);
 	ROUGHNESS = 1.0 - clamp(gloss, 0.0, 1.0) * 0.5;
 	SPECULAR = 0.0;
 }

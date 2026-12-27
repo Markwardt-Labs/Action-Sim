@@ -63,16 +63,17 @@ internal sealed partial class StorySky : Node3D
 
     /// <summary>Brings the sky up to a moment of the story. To be called each frame.</summary>
     /// <param name="state">How far the story is.</param>
+    /// <param name="tick">The tick that is shown, with its fraction.</param>
     /// <param name="step">The seconds since the last frame.</param>
     /// <param name="eye">Where the camera is.</param>
-    public void Show(StoryState state, float step, Vector3 eye)
+    public void Show(StoryState state, float tick, float step, Vector3 eye)
     {
         if (dressed != graphics.Revision)
         {
             Dress();
         }
 
-        DayLight light = track.Follow(state, step);
+        DayLight light = track.Follow(state, tick, step);
         Paint(light, eye);
         environment.FogLightColor = light.Mist;
         environment.FogDensity = 1;
@@ -117,6 +118,9 @@ internal sealed partial class StorySky : Node3D
         sky.SetShaderParameter("clouds", light.Clouds);
         sky.SetShaderParameter("cracks", light.Cracks);
         sky.SetShaderParameter("broken", light.Break);
+        sky.SetShaderParameter("strain", light.Strain);
+        sky.SetShaderParameter("struck", light.Wave);
+        sky.SetShaderParameter("flash", light.Flash);
         sky.SetShaderParameter("shimmer", light.Shimmer);
         sky.SetShaderParameter("hollow", light.Hollow);
         sky.SetShaderParameter("emptiness", light.Void);

@@ -103,6 +103,18 @@ internal sealed class StoryFoley(int seed) : Foley(seed)
                 (Scatter(0.25f, 26, _ => Shard(), _ => 1), 0, 0.7f),
                 (Scatter(2.3f, 90, _ => Shard(), time => Fade(time, 0.9f)), 0.05f, 0.62f),
                 (Hiss(3, 1.1f, time => 260 + (1300 * Fade(time, 1.3f)), time => MathF.Pow(Hump(time, 3), 0.7f), true), 0.15f, 0.55f)),
+            SoundKind.SkyRam => Cut(2.4f, 0.72f, 2.4f, 0.4f,
+                (Glide(1.3f, time => 38 + (70 * Fade(time, 12)), time => Pluck(time, 0.003f, 3.6f)), 0, 1.2f),
+                (Knock(8, 0, 92, 141, 233, 377), 0, 1),
+                (Hiss(0.6f, 0.7f, time => 240 + (900 * Fade(time, 18)), time => Pluck(time, 0.002f, 7), true), 0, 1.3f),
+                (Scatter(0.7f, 24, _ => Shard(), time => Fade(time, 3)), 0.04f, 0.34f),
+                (Creak(1.1f, time => 34 - (14 * time), time => Hump(time, 1.1f), 310, 720, 1480), 0.2f, 0.5f)),
+            SoundKind.Earthquake => Cut(6, 0.7f,
+                (Hiss(5.8f, 0.7f, time => 70 + (50 * Fade(time, 0.8f)), time => Swell(time) * (0.75f + (0.25f * Tone(time, 6.3f))), true), 0, 2.6f),
+                (Glide(5.6f, time => 31 + (7 * Tone(time, 1.7f)), time => Swell(time) * (0.7f + (0.3f * Tone(time, 4.1f)))), 0, 0.8f),
+                (Hiss(5, 0.6f, time => 420 + (160 * Tone(time, 2.3f)), time => Swell(time) * MathF.Pow(MathF.Abs(Tone(time, 5.7f)), 2)), 0.1f, 0.35f),
+                (Scatter(4.6f, 130, _ => Grain(500, 2600), Swell), 0.1f, 0.4f),
+                (Creak(3.6f, time => 26 + (9 * Tone(time, 0.9f)), time => Hump(time, 3.6f), 190, 420, 760), 0.4f, 0.7f)),
             SoundKind.Line => Cut(1.2f, 0.46f,
                 (Hiss(0.5f, 2.2f, time => 2300 - (2900 * time), time => Hump(time, 0.5f)), 0, 0.4f),
                 (Play(rope, 82, 0.6f), 0.47f, 1.3f),
@@ -325,6 +337,10 @@ internal sealed class StoryFoley(int seed) : Foley(seed)
         float seconds = Between(0.008f, 0.024f);
         return Hiss(seconds, 1.2f, _ => height, time => Hump(time, seconds));
     }
+
+    // Comes at once and rolls off over some seconds.
+    private float Swell(float time)
+        => MathF.Min(1, time * 14) * Fade(time, 0.55f) * Math.Clamp((5.6f - time) / 1.6f, 0, 1);
 
     private float[] Shard()
         => Play(glass, Between(1500, 5600), 0.25f);

@@ -29,6 +29,35 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         world.Story!.State.Signs.HasFlag(Signs.Gauges).ShouldBeTrue();
     }
 
+    /// <summary>The sky breaks in the very tick the airship comes through it, with all of its noise, also for whoever cuts the shot short before.</summary>
+    [Test]
+    public void TheSkyBreaksAsTheShipComesThrough()
+    {
+        foreach (bool isCut in new[] { false, true })
+        {
+            TestWorld test = Begin(StoryBeat.Breach, WeaponId.Knife);
+            World world = test.World;
+            StoryState state = world.Story!.State;
+            ShotCourse course = world.Content.Shots[ShotId.SkyBreaks];
+            test.RunUntil(() => state.Shot == ShotId.SkyBreaks, SimTime.Ticks(40)).ShouldBeTrue();
+            int start = state.ShotStart;
+            test.RunUntil(() => state.Signs.HasFlag(Signs.Break), course.Length, () => world.Players[0].Input = PlayerInput.From(isCut ? InputButtons.Jump : InputButtons.None, default)).ShouldBeTrue();
+            Prop ship = world.Story.Props.Single(prop => prop.State.Kind == PropKind.Airship);
+            ship.State.Since.ShouldBe(world.Tick);
+            (world.Tick - start).ShouldBeInRange(isCut ? 1 : course.Reveal, isCut ? course.Reveal - 1 : course.Reveal);
+            state.Mood.ShouldBe(TownMood.Broken);
+            SoundKind[] heard = [.. test.Events.Where(happened => happened.Kind == GameEventKind.Sounded).Select(happened => (SoundKind)happened.Value)];
+            heard.Count(sound => sound == SoundKind.SkyBreak).ShouldBe(1);
+            heard.Count(sound => sound == SoundKind.Earthquake).ShouldBe(1);
+            heard.Count(sound => sound == SoundKind.SkyRam).ShouldBe(isCut ? 0 : course.Blows.Count);
+            world.Players[0].Input = default;
+            test.RunUntil(() => state.Shot == ShotId.Descent, course.Length).ShouldBeTrue();
+            ship.State.Stage.ShouldBe(1);
+            state.Track.ShouldBe(MusicTrack.Breach);
+            test.Events.Count(happened => happened.Kind == GameEventKind.Sounded && happened.Value == (int)SoundKind.SkyBreak).ShouldBe(1);
+        }
+    }
+
     /// <summary>Three friends run the errands of the changed town, beat the Magpie, leave on the train and learn a skill each.</summary>
     [Test]
     public void ThreeFriendsFinishTheChapter()

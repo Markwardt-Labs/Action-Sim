@@ -8,6 +8,9 @@ internal sealed record ShotCourse(int Length, IReadOnlyList<ShotKey> Keys)
     /// <summary>When what is to be seen begins, in ticks after the camera sets out.</summary>
     public int Reveal { get; init; }
 
+    /// <summary>When something strikes at what is to be seen before it gives way, in ticks after the camera sets out.</summary>
+    public IReadOnlyList<int> Blows { get; init; } = [];
+
     /// <summary>What the course is measured from: a thing that moves, or none for the place itself.</summary>
     public PropKind Follows { get; init; }
 

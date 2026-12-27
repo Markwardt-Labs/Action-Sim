@@ -22,6 +22,8 @@ uniform vec3 air_low : source_color = vec3(0.92, 0.9, 0.84);
 uniform float lamps = 0.0;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.72, 0.36);
 uniform float wind = 1.0;
+// How hard the ground shakes, which makes leaves tremble.
+uniform float tremor = 0.0;
 // How brightly the sun shines, and whether the player wants to see clouds pass before it.
 uniform float sunshine = 0.0;
 global uniform float weather_life;
@@ -91,5 +93,5 @@ vec4 mist(vec3 world, vec3 eye) {
 vec3 blown(vec3 world, float reach, float phase) {
 	float gust = 0.55 + 0.45 * sin(TIME * 0.37 + world.x * 0.045 + world.z * 0.03);
 	float swing = sin(TIME * 1.7 + world.x * 0.42 + world.z * 0.33 + phase * 6.0) * 0.7 + sin(TIME * 3.9 + world.x * 1.3 + phase * 11.0) * 0.3;
-	return world + vec3(swing + gust * 0.6, -0.22 * abs(swing), swing * 0.5 + cos(TIME * 1.3 + world.z * 0.5) * 0.3) * reach * wind * gust;
+	return world + vec3(swing + gust * 0.6, -0.22 * abs(swing), swing * 0.5 + cos(TIME * 1.3 + world.z * 0.5) * 0.3) * reach * wind * gust + vec3(sin(TIME * 43.0 + phase * 31.0 + world.x), 0.4 * sin(TIME * 57.0 + phase * 17.0), cos(TIME * 37.0 + phase * 23.0 + world.z)) * min(reach, 0.5) * tremor * 0.55;
 }

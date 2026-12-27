@@ -238,5 +238,11 @@ internal enum SoundKind
     Spill,
 
     /// <summary>A guard breaking.</summary>
-    GuardBreak
+    GuardBreak,
+
+    /// <summary>Something huge ramming the sky from outside, which rings and cracks.</summary>
+    SkyRam,
+
+    /// <summary>The ground quaking, with everything on it rattling.</summary>
+    Earthquake
 }

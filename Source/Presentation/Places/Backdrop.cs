@@ -95,7 +95,7 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
             view.Visible = id == shown;
         }
 
-        sky.Show(story, step, eye);
+        sky.Show(story, tick, step, eye);
         SceneView scene = Find(shown);
         scene.Show(story, tick, step, eye);
         Part(eye, focus);

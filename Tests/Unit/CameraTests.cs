@@ -267,6 +267,35 @@ internal sealed class CameraTests(Node testScene) : TestClass(testScene)
         course.At(999).Eye.ShouldBe(new Vector3(56, 0, 0));
     }
 
+    /// <summary>A quake shakes the picture on a course of the camera and off it, as much as the player wants, and leaves nothing behind.</summary>
+    [Test]
+    public void AQuakeShakesThePicture()
+    {
+        ShotKey key = new(0, new Vector3(3, 4, 5), new Vector3(60, 40, -80), 50);
+        Rig.Take(key, frame);
+        Vector3 still = -Rig.Lens.GlobalBasis.Z;
+        Swing(1).ShouldBeInRange(0.01f, 0.06f);
+        Swing(0.2f).ShouldBeInRange(0.001f, 0.012f);
+        settings.CameraShake = 0;
+        Swing(1).ShouldBe(0, 0.0001f);
+        settings.CameraShake = 1;
+        Swing(0).ShouldBe(0, 0.0001f);
+
+        float Swing(float quake)
+        {
+            float most = 0;
+            Rig.Quake = quake;
+
+            for (int time = 0; time < 60; time++)
+            {
+                Rig.Take(key, frame);
+                most = MathF.Max(most, still.AngleTo(-Rig.Lens.GlobalBasis.Z));
+            }
+
+            return most;
+        }
+    }
+
     /// <summary>No shot of the story jerks: between its cuts the camera never changes its pace from one tick to the next by more than a little.</summary>
     [Test]
     public void NoShotJerks()
