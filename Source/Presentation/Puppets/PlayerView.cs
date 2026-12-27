@@ -82,6 +82,9 @@ internal sealed partial class PlayerView : Node3D
         set => animator.IsAtEase = value;
     }
 
+    /// <summary>What the hero does while somebody speaks.</summary>
+    public HeroPart Part { get; set; }
+
     /// <summary>The color the hero's blade leaves in the air.</summary>
     public Color Edge => gear?.Edge ?? Colors.White;
 
@@ -96,6 +99,9 @@ internal sealed partial class PlayerView : Node3D
 
     /// <summary>The middle of the body.</summary>
     public Vector3 Chest => GlobalPosition + new Vector3(0, 0.95f, 0);
+
+    /// <summary>The top of the head, for what is said or thought above it.</summary>
+    public Vector3 Crown => puppet.Bone(BodyBone.Head).GlobalPosition + new Vector3(0, 0.34f, 0);
 
     /// <summary>Where the point of the blade is, or the hand when there is none.</summary>
     public Vector3 BladeTip => gear?.Blade is { } blade ? blade.GlobalTransform * new Vector3(0, gear.BladeLength, 0) : puppet.Bone(BodyBone.RightHand).GlobalPosition;
@@ -117,6 +123,7 @@ internal sealed partial class PlayerView : Node3D
     public void Show(PlayerState state, Vector3 position, float yaw, double tick, Appearance appearance, string name, float delta)
     {
         clock += delta;
+        animator.Part = Part with { Look = Part.Look is { } seen ? ((new Transform3D(new Basis(Vector3.Up, yaw), position).AffineInverse() * seen) / puppet.Scale) - puppet.Rise : null };
         (Appearance Look, FormId Form, WeaponId Weapon, bool IsEating) wanted = (appearance, state.Form, animator.Held(state), animator.IsEating(state));
 
         if (worn != wanted && (IsPrompt || IsReady(appearance)))

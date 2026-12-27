@@ -24,6 +24,14 @@ Everyone is always in the same scene, which saves the host from running several 
 
 A `Talk` can be one that all hear, which stops everybody, or one hero's own, which leaves the others free. Any hero can cut a shot short by holding a button. What has to happen while a shot runs is given to `Stage.Shot`; it is left out when the shot is cut short, so the script makes up for whatever has to be so afterward.
 
+## Dramas
+
+A talk of the whole party that has a `Drama` is played instead of only told: `Stage.Talk` looks for one in `DramaBook` and no script has to know. A drama is data, one method for each in the `DramaScript` of its act: a stage (its middle and the way ahead, from which everything in it is measured in meters and degrees), the marks of the heroes and the people, what somebody does so many seconds into a line (`Blocking`), and what the camera shows from which moment on (`Take`).
+
+`DramaRun` plays it on the host. It sets everybody on their marks in the dark, or at a cut when a shot has just ended, walks and turns them, goes on from line to line once there has been time to read, or at once when somebody presses a button, and puts whoever only played a part back where they were, so a script finds the people where it left them. Whoever still walks when the picture cuts to the next line has arrived. Heroes stay on their last marks. What needs no authority is worked out by every client from the same data and the start of the line: the camera (`Viewfinder`) and what a hero does besides walking. A late player is therefore in step with the others at once.
+
+A drama has marks for a full party, but its takes only name the first hero, since nobody else has to be there. `DramaTests` plays each for one and for three and fails for a camera in a wall or in somebody, a face hidden by another, a mark that is no firm ground and somebody who is not back. It knows only what bodies walk against: whether a lamp hangs before the lens is seen in the pictures of the `dramas` scenario (`StoryDirector.Rehearse`).
+
 ## People with a day of their own
 
 `TownLife` keeps the 48 people going who live in the numbered houses and have no part in the story (`Townsfolk.IsResident`). It is stepped by the director but knows no script and none knows it: whether they are about, and which round they make, follows from the scene, the beat, the hour and the mood alone, so that any beat can be begun by itself and a scene never has to clear them away. They are there until the sky breaks, run for the nearest doors then, and never come back.

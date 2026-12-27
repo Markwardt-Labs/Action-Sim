@@ -70,7 +70,40 @@ internal enum FolkGesture
     Climb,
 
     /// <summary>Blowing a whistle.</summary>
-    Whistle
+    Whistle,
+
+    /// <summary>Nodding.</summary>
+    Nod,
+
+    /// <summary>Shaking the head.</summary>
+    Shake,
+
+    /// <summary>Shrugging, with both palms up.</summary>
+    Shrug,
+
+    /// <summary>Holding something out to somebody, or a hand to take it.</summary>
+    Give,
+
+    /// <summary>Standing with both hands on the hips.</summary>
+    Hips,
+
+    /// <summary>Thinking, with a hand at the chin.</summary>
+    Think,
+
+    /// <summary>Throwing both arms up for joy.</summary>
+    Cheer,
+
+    /// <summary>Crouching low.</summary>
+    Crouch,
+
+    /// <summary>Starting back.</summary>
+    Startle,
+
+    /// <summary>Holding a hand to the chest.</summary>
+    Heart,
+
+    /// <summary>Calling somebody closer with a hand.</summary>
+    Beckon
 }
 
 /// <summary>What a gesture means for whoever makes it.</summary>

@@ -40,6 +40,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private readonly float farthestLook = 90;
     private readonly int fittings = 2;
 
+    // Nobody who only passes by walks through a drama.
+    private readonly float clearing = 7;
+
     /// <summary>An orb reached whoever gathered it. The place is where.</summary>
     public event Action<Vector3>? Gathered;
 
@@ -103,6 +106,18 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     /// <summary>Whether everyone near the own player is dressed, so that nobody appears out of nothing. Nobody waits for those who only live in the town.</summary>
     public bool IsSettled => players.Values.All(view => view.IsDressed) && people.All(entry => entry.Value.IsDressed || !entry.Value.Visible || entry.Value.Person.Who.IsResident || folk[entry.Key].Position.DistanceTo(SelfPosition) > settledReach);
 
+    /// <summary>Whether the camera goes its own way, in a shot or in a staged talk, and the picture has bars above and below.</summary>
+    public bool IsStaged => Drama is not null || Story is { Shot: not ShotId.None };
+
+    /// <summary>The drama the own hero has a part in, or null.</summary>
+    public Drama? Drama { get; private set; }
+
+    /// <summary>The line of it that is said, where the one after the last stands for every answer, or a negative number once everything has been.</summary>
+    public int DramaLine { get; private set; } = -1;
+
+    /// <summary>The seconds since that line began.</summary>
+    public float DramaSeconds { get; private set; }
+
     /// <summary>Who of the people of the story is speaking, or null.</summary>
     public Townsfolk? Speaker { get; set; }
 
@@ -111,6 +126,12 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     /// <returns>The body, or null when there is none.</returns>
     public PlayerView? Player(int id)
         => players.GetValueOrDefault(id);
+
+    /// <summary>Gets the body of a hero by its place in the party.</summary>
+    /// <param name="place">The place, counted from zero for the one who has been in the party longest.</param>
+    /// <returns>The body, or null when there are not so many.</returns>
+    public PlayerView? HeroAt(int place)
+        => players.OrderBy(entry => entry.Key).Select(entry => entry.Value).ElementAtOrDefault(place);
 
     /// <summary>Gets the body of a monster.</summary>
     /// <param name="id">The entity.</param>
@@ -204,13 +225,19 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         bool isCrowded = to.Players.Count > crowd && Story is null;
         Side side = Side.Of(to.Players.GetValueOrDefault(client.PlayerId)?.Side ?? 0);
 
+        Follow(from.Players.GetValueOrDefault(client.PlayerId), to.Players.GetValueOrDefault(client.PlayerId), weight, tick);
+        int[] party = [.. to.Players.Keys.Order()];
+
         foreach ((int id, PlayerState newest) in to.Players)
         {
             RosterName roster = client.Roster.GetValueOrDefault(id, new RosterName("Player", Appearance.Plain));
             PlayerView view = Find(players, id, () => views.Player());
             scores.Add(new ScoreLine(id, roster.Name, roster.Look, newest));
 
-            if (id == client.PlayerId && client.Prediction is { } prediction)
+            view.Part = PartOf(Array.IndexOf(party, id), newest);
+
+            // In a drama the host leads the own hero like everybody else, and all of them are shown at the same moment.
+            if (id == client.PlayerId && client.Prediction is { } prediction && Drama is null)
             {
                 double now = client.PredictedTick;
                 float share = Math.Clamp((float)(now - (prediction.Tick - 1)), 0, 1);
@@ -240,8 +267,15 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             position = isCrowded ? Glide(view, position, focus, delta) : position;
             view.Badge = ColorOf(state);
             view.Closeness = isCrowded ? Math.Clamp((readable - position.DistanceTo(focus)) / (readable * 0.4f), 0, 1) : 1;
-            view.Show(state, position, facing, tick, Wear(roster.Look, state.Dress), roster.Name, delta);
+            view.Show(state, position, facing, tick, Wear(roster.Look, state.Dress), Drama is null ? roster.Name : "", delta);
             view.Visible = isShown && !state.IsWatching;
+
+            if (id == client.PlayerId)
+            {
+                Self = state;
+                SelfPosition = position;
+            }
+
             Fill(view.Hands, state.Carry);
             centers[id] = view.Chest;
             Ride(id, state, position, facing);
@@ -255,6 +289,43 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         Drop(players, to.Players, null);
     }
 
+    // Tells whether the own hero has a part in a drama, and how far that is.
+    private void Follow(PlayerState? before, PlayerState? newest, float weight, double tick)
+    {
+        PlayerState? self = newest is null ? null : Blend(before, newest, weight, tick, state => state.Position, state => state.Yaw, state => state.ActionStart).State;
+
+        if (self is not { Action: PlayerAction.Talk } || Story is null)
+        {
+            Drama = null;
+            DramaLine = -1;
+        }
+        else if (self.Param != 0)
+        {
+            Drama = content.Dramas.Find((TalkId)self.Param);
+            DramaLine = Math.Min(self.TalkLine, content.Talks.Find((TalkId)self.Param)?.Lines.Count ?? 0);
+            DramaSeconds = MathF.Max((float)(tick - self.ActionStart) * SimTime.Delta, 0);
+        }
+        else
+        {
+            // Everything has been said, and the picture goes dark. A shot that follows has a camera of its own.
+            Drama = Story.Shot == ShotId.None ? Drama : null;
+            DramaLine = -1;
+        }
+    }
+
+    // What a hero does in a talk: looks at whoever speaks, unless a drama says otherwise.
+    private HeroPart PartOf(int place, PlayerState state)
+    {
+        if (Story is null || state.Action != PlayerAction.Talk)
+        {
+            return default;
+        }
+
+        (FolkGesture gesture, Actor? look) = Drama is { } drama && DramaLine >= 0 ? drama.PartOf(place, DramaLine, DramaSeconds) : default;
+        Vector3? crown = look is { } other ? other.Who is { } who ? Person(who)?.Crown : HeroAt(other.Hero)?.Crown : Speaker is { } speaker ? Person(speaker)?.Crown : null;
+        return new HeroPart(crown - new Vector3(0, 0.17f, 0), gesture, Drama is { IsArmed: false });
+    }
+
     private void ShowFolk(DecodedFrame from, DecodedFrame to, float weight, double tick, float delta)
     {
         folk.Clear();
@@ -266,6 +337,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             position = newest.Who.IsResident ? Stroll(view, position, delta) : position;
             view.IsTalking = Speaker == newest.Who;
             view.Show(state, position, facing, state.Look != 0 && centers.TryGetValue(state.Look, out Vector3 seen) ? seen + new Vector3(0, chestToEyes, 0) : null, delta);
+            view.Visible &= !newest.Who.IsResident || Drama is not { } drama || Heading.FlatDistance(position, drama.At) > clearing;
             Fill(view.Hands, state.Holds);
             folk[id] = newest;
             centers[id] = view.Chest;

@@ -23,7 +23,7 @@ For testing. With **Dev mode** switched on under **Settings**, **Gameplay**, the
 ### In town
 
 - **Where to go.** The task stands at the top left, and a mark shows the place, or at the edge of the picture the side it lies on. There is no hurry: neighbors have something to say, and small things lie in corners off the way.
-- **Talk, take, look.** Stand close and press the reaction button. The attack button goes on with a talk and gives the answer the cursor is on. Holding it cuts short a scene the camera shows by itself.
+- **Talk, take, look.** Stand close and press the reaction button. The attack button goes on with a talk and gives the answer the cursor is on. What people say floats beside them. In a scene that is played out the talk goes on by itself, a press goes on sooner, and holding the button skips the rest of it.
 - **Punts.** Step in with the reaction button and pole with the movement keys the way you look.
 - **Tools.** When things become serious, you choose one of three that stand on barrels before you. A card over each shows its damage, speed, reach and block beside the others; step up to one to read more and take it with the reaction button. With friends, everyone chooses, two may take the same, and you can change your mind until the last has chosen. You get the other two later. The **reed knife** cuts quickly, three times in a row. The **punt pole** reaches far, and lunges as its third blow or at a foe further off. The **boat mallet** is slow and heavy: keep the attack button pressed until it shakes, then let go.
 - **Sprinting.** Hold Shift while you walk, whenever nobody is out to fight you.

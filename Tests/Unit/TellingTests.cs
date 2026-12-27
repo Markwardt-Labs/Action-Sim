@@ -103,6 +103,56 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>A drama goes on by itself and cuts from take to take, what is said floats beside the face of whoever says it and never over it, its question is answered beside the hero, and a button that is held skips the rest.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ADramaIsFilmed()
+    {
+        GameScreen screen = await Enter(StoryBeat.Sharing);
+        DialogPanel dialog = Find<DialogPanel>(screen);
+        PlayerState hero = matchmaker.Game.PlayerOf(screen.Client).State;
+        (await driver.Until(() => Find<VeilPanel>(screen).Darkness < 0.05f, 90)).ShouldBeTrue();
+        Told.Rehearse(TalkId.DotSharing);
+        (await driver.Until(() => screen.World.Drama?.Talk == TalkId.DotSharing && screen.World.DramaLine == 0 && screen.World.DramaSeconds > 1, 90)).ShouldBeTrue();
+        screen.World.IsStaged.ShouldBeTrue();
+        Drama drama = screen.World.Drama.ShouldNotBeNull();
+        screen.Camera.Lens.GlobalPosition.DistanceTo(drama.Place(drama.Takes[0].From.Eye)).ShouldBeLessThan(2.5f);
+        Beside(Townsfolk.Dot);
+        Vector3 wide = screen.Camera.Lens.GlobalPosition;
+        (await driver.Until(() => screen.World.DramaLine == 1 && screen.World.DramaSeconds > 0.6f, 20)).ShouldBeTrue("nobody has to press anything");
+        screen.Take.ShouldBe(1);
+        screen.Camera.Lens.GlobalPosition.DistanceTo(wide).ShouldBeGreaterThan(1);
+        Beside(Townsfolk.Dot);
+        driver.Hold(Key.J);
+        (await driver.Until(() => hero.Action != PlayerAction.Talk && screen.World.Drama is null)).ShouldBeTrue();
+        driver.Release(Key.J);
+        (await driver.Until(() => Find<VeilPanel>(screen).Darkness < 0.05f)).ShouldBeTrue();
+
+        Told.Rehearse(TalkId.PosyKnock);
+        (await driver.Until(() => dialog.IsAsking && screen.World.DramaSeconds > 5, 90)).ShouldBeTrue();
+        Beside(Townsfolk.Posy);
+        Rect2 picture = new(Vector2.Zero, dialog.Size);
+        picture.Encloses(dialog.Replies).ShouldBeTrue();
+        dialog.Replies.Intersects(dialog.Box).ShouldBeFalse();
+        dialog.Replies.HasPoint(screen.Camera.Lens.UnprojectPosition(Head(screen.World.HeroAt(0).ShouldNotBeNull().Crown))).ShouldBeFalse();
+        await driver.Click(MouseButton.Left);
+        (await driver.Until(() => dialog.Line == "There's no cloud.")).ShouldBeTrue();
+        (await driver.Until(() => screen.World.Drama is null, 15)).ShouldBeTrue();
+        watch.Found.ShouldBeEmpty();
+
+        void Beside(Townsfolk who)
+        {
+            dialog.Who.ShouldBe(who);
+            Vector2 face = screen.Camera.Lens.UnprojectPosition(Head(screen.World.Person(who).ShouldNotBeNull().Crown));
+            new Rect2(Vector2.Zero, dialog.Size).Encloses(dialog.Box).ShouldBeTrue($"{dialog.Box}");
+            dialog.Box.HasPoint(face).ShouldBeFalse($"{dialog.Box} covers {face}");
+            dialog.Tip.ShouldNotBeNull().DistanceTo(face).ShouldBeLessThan(dialog.Size.Y * 0.2f);
+        }
+
+        Vector3 Head(Vector3 crown)
+            => crown - new Vector3(0, 0.17f, 0);
+    }
+
     /// <summary>The three tools to choose from each have a card over them that says what sets it apart. The cards never cover each other, that of the tool in reach offers it, and all are gone once it is taken. No other mark or prompt gets in between.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]

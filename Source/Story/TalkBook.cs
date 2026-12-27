@@ -394,6 +394,9 @@ internal sealed class TalkBook
         Ask(TalkId.NameTrain,
             [new("The Tomorrow"), new("The Long Way Round"), new("The Lamplighter"), new("The Gray Heron"), new("The Thirteenth Turn"), new("The Warm Loaf"), new("Decide later")],
             Say(Townsfolk.Posy, "It wants a name on the side. What do we call it?"));
+        Ask(TalkId.RenameTrain,
+            [new("The Tomorrow"), new("The Long Way Round"), new("The Lamplighter"), new("The Gray Heron"), new("The Thirteenth Turn"), new("The Warm Loaf"), new("Decide later")],
+            Say(Townsfolk.Posy, "Another one? It's only paint. What do we call it?"));
     }
 
     // Those who only live in the town know nothing of the story, and are not to sound as if they did.

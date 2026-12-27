@@ -19,6 +19,7 @@ internal sealed class Stage(World world, StoryDirector story)
     private readonly Dictionary<int, int> lost = [];
     private WeaponId? tool;
     private int barkedAt = -1000;
+    private int cutAt = -1;
 
     /// <summary>The world the story happens in.</summary>
     public World World => world;
@@ -47,6 +48,12 @@ internal sealed class Stage(World world, StoryDirector story)
     /// <summary>Everything on the stage.</summary>
     public IReadOnlyList<Prop> Props => story.Props;
 
+    /// <summary>Whether a scene has ended in this very tick with a cut to whatever comes next.</summary>
+    public bool IsCut => cutAt == Tick;
+
+    /// <summary>Whether nothing is to be seen of the picture right now.</summary>
+    public bool IsDark => State.DarkFrom != 0 && Tick - State.DarkFrom >= fadeTicks && (State.DarkUntil == 0 || Tick <= State.DarkUntil);
+
     private Signs ErrandSigns => (Errands.HasFlag(Errands.Planks) ? Signs.ToolsBack : Signs.None) | (Errands.HasFlag(Errands.Mere) ? Signs.GlassBack : Signs.None) | (Errands.HasFlag(Errands.Rise) ? Signs.KeyBack : Signs.None);
 
     /// <summary>Forgets what the scripts have lent out and kept track of, when the story jumps to another part.</summary>
@@ -54,6 +61,7 @@ internal sealed class Stage(World world, StoryDirector story)
     {
         tool = null;
         barkedAt = -1000;
+        cutAt = -1;
         trails.Clear();
         lost.Clear();
     }
@@ -79,12 +87,18 @@ internal sealed class Stage(World world, StoryDirector story)
     public Cue Run(IEnumerable<Cue> scenes)
         => new(null, scenes);
 
-    /// <summary>Has the whole party listen to a talk.</summary>
+    /// <summary>Has the whole party listen to a talk, which is played as a drama when there is one of it.</summary>
     /// <param name="id">Which one.</param>
     /// <param name="done">What comes of the answer, or null.</param>
     /// <returns>The step.</returns>
     public Cue Talk(TalkId id, Action<int>? done = null)
     {
+        if (world.Content.Dramas.Find(id) is { } drama)
+        {
+            DramaRun run = new(this, story.Talks, drama, done);
+            return new Cue(run.Step);
+        }
+
         bool isOver = false;
         bool isBegun = false;
         return new Cue(() =>
@@ -136,6 +150,7 @@ internal sealed class Stage(World world, StoryDirector story)
 
             State.Shot = ShotId.None;
             Thaw();
+            Cut();
             return true;
         });
     }
@@ -158,11 +173,10 @@ internal sealed class Stage(World world, StoryDirector story)
     public IEnumerable<Cue> Fade(Action change)
     {
         Darken();
-        int until = Tick + fadeTicks;
         yield return Until(() =>
         {
             Freeze();
-            return Tick >= until;
+            return IsDark;
         });
         change();
         Thaw();
@@ -170,10 +184,30 @@ internal sealed class Stage(World world, StoryDirector story)
         yield return Seconds(0.3f);
     }
 
-    /// <summary>Lets the picture go dark.</summary>
+    /// <summary>Lets the picture go dark and changes something, for a drama that begins in the dark afterwards.</summary>
+    /// <param name="change">What changes in the dark.</param>
+    /// <returns>The script.</returns>
+    public IEnumerable<Cue> Dim(Action change)
+    {
+        Darken();
+        yield return Until(() =>
+        {
+            Freeze();
+            return IsDark;
+        });
+        change();
+        Thaw();
+        Darken();
+    }
+
+    /// <summary>Lets whatever comes next begin with a cut.</summary>
+    public void Cut()
+        => cutAt = Tick;
+
+    /// <summary>Lets the picture go dark. One that is dark already stays so.</summary>
     public void Darken()
     {
-        State.DarkFrom = Tick;
+        State.DarkFrom = IsDark ? State.DarkFrom : Tick;
         State.DarkUntil = 0;
     }
 

@@ -334,7 +334,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         Stage.Heal();
         Vector3 vell = Town.Along(20, -0.4f);
         Vector3 cas = Town.Along(23.5f, 0.6f);
-        yield return Stage.Run(Stage.Fade(() =>
+        yield return Stage.Run(Stage.Dim(() =>
         {
             Stage.Set(() =>
             {
@@ -367,7 +367,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         int start = Stage.Tick;
         yield return Stage.Until(() => Stage.Tick - start > longestStand || Stage.Party.All(player => !player.State.IsAlive));
         yield return Stage.Seconds(1.2f);
-        yield return Stage.Run(Stage.Fade(() =>
+        yield return Stage.Run(Stage.Dim(() =>
         {
             Stage.World.Clear();
             Stage.World.Enclose(0);

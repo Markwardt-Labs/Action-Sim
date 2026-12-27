@@ -88,7 +88,7 @@ internal sealed partial class ObjectivePanel(HudContext hud, SoundStage sounds) 
             goal = story.Goal;
         }
 
-        bool isQuiet = story is null || story.Shot != ShotId.None;
+        bool isQuiet = story is null || Hud.World.IsStaged;
         enter = Math.Clamp(enter + (delta * ((now != ObjectiveId.None || done > 0) && !isQuiet ? 5 : -5)), 0, 1);
 
         if (now == ObjectiveId.None && enter <= 0)

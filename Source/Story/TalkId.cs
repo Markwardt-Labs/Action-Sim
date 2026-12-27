@@ -616,5 +616,8 @@ internal enum TalkId
     DunstanFair,
 
     /// <summary>Posy sends everybody to the tools on the barrels.</summary>
-    PickTool
+    PickTool,
+
+    /// <summary>Another name for the train, asked of whoever goes back to it.</summary>
+    RenameTrain
 }

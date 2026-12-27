@@ -110,7 +110,7 @@ internal sealed class HollowAct(Stage stage) : Act(stage)
         if (Trips > 1)
         {
             Prop name = Stage.Put(PropKind.Paint, Town.Along(31, -1.4f), 0.8f, Verb.Paint, null, 1);
-            name.Use = player => Stage.Tell(player, TalkId.NameTrain, null, Name);
+            name.Use = player => Stage.Tell(player, TalkId.RenameTrain, null, Name);
         }
     }
 

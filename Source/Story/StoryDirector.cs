@@ -222,6 +222,23 @@ internal sealed class StoryDirector
         Begin(beat, 0);
     }
 
+    /// <summary>Jumps to the part of the story a drama belongs to, puts its place together and plays nothing but the drama, to look at it.</summary>
+    /// <param name="talk">What is said in it.</param>
+    public void Rehearse(TalkId talk)
+    {
+        if (State.IsGathering || world.Content.Dramas.Find(talk) is not { } drama)
+        {
+            return;
+        }
+
+        Skip(drama.Beat);
+
+        if (scripts.TryPop(out IEnumerator<Cue>? act))
+        {
+            scripts.Push(Rehearsal(talk, act).GetEnumerator());
+        }
+    }
+
     /// <summary>Lets a player into the story.</summary>
     /// <param name="player">The player.</param>
     /// <param name="hero">What the player's hero brings.</param>
@@ -678,6 +695,40 @@ internal sealed class StoryDirector
                 cue = script.Current;
             }
         }
+    }
+
+    // Plays the script of a part only until everybody and everything is in place.
+    private IEnumerable<Cue> Rehearsal(TalkId talk, IEnumerator<Cue> act)
+    {
+        Stack<IEnumerator<Cue>> open = new([act]);
+
+        while (folk.Count + props.Count == 0 && open.TryPeek(out IEnumerator<Cue>? script))
+        {
+            if (!script.MoveNext())
+            {
+                open.Pop().Dispose();
+            }
+            else if (script.Current.Scenes is { } scenes)
+            {
+                open.Push(scenes.GetEnumerator());
+            }
+            else if (folk.Count + props.Count == 0)
+            {
+                yield return script.Current;
+            }
+        }
+
+        foreach (IEnumerator<Cue> script in open)
+        {
+            script.Dispose();
+        }
+
+        State.Shot = ShotId.None;
+        State.Title = TitleId.None;
+        State.Objective = ObjectiveId.None;
+        yield return Stage.Talk(talk);
+        Stage.Lighten();
+        yield return Stage.Until(() => false);
     }
 
     // When all have fallen the picture goes dark, and the party finds itself where the fight began.

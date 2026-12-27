@@ -7,6 +7,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 {
     private readonly int planTicks = 45;
     private readonly int stuckTicks = 70;
+    private readonly int patience = SimTime.Ticks(5);
     private readonly float corner = 0.55f;
     private readonly Dictionary<SceneId, PathFinder> finders = [];
     private readonly HashSet<int> greeted = [];
@@ -32,6 +33,9 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 
     /// <summary>The skill it learns.</summary>
     public SkillId Skill { get; init; } = SkillId.Roll;
+
+    /// <summary>Whether it watches the dramas to their end, and only answers when it is asked.</summary>
+    public bool IsPatient { get; init; }
 
     /// <summary>What it is up to, for a test that wants to say where it got stuck.</summary>
     public string Aim { get; private set; } = "";
@@ -103,7 +107,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 
         if (content.Talks.Find(id) is { HasChoice: true } talk && self.TalkLine == talk.Lines.Count - 1)
         {
-            if (tick - askedAt > 20)
+            if (tick - askedAt > 20 && (!IsPatient || tick - self.ActionStart > patience))
             {
                 askedAt = tick;
                 ask(RequestKind.Choose, id == TalkId.ChooseMemory ? (int)Skill - 1 : id == TalkId.PaintTrain ? 1 : 0);
@@ -112,7 +116,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
             return default;
         }
 
-        return PlayerInput.From(tick % 16 < 2 ? InputButtons.Attack : InputButtons.None, Vector3.Zero);
+        return PlayerInput.From(!(IsPatient && content.Dramas.Find(id) is not null) && tick % 16 < 2 ? InputButtons.Attack : InputButtons.None, Vector3.Zero);
     }
 
     private PlayerInput Fight(StorySight sight, bool isOdd)

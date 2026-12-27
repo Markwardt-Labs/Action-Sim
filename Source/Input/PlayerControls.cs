@@ -11,6 +11,7 @@ namespace Markwardt.ActionSim;
 internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu menu, WorldView world, CameraRig camera) : Node, IInputSource
 {
     private readonly float lockRange = 30;
+    private readonly int skipFrom = 22;
     private readonly PlayerState nobody = new();
     private readonly Spectator spectator = new(world);
     private InputButtons latched;
@@ -18,6 +19,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     private bool isAttackKept;
     private bool isPressKept;
     private bool isSprinting;
+    private int heldFor;
     private bool wasWatching;
 
     /// <summary>The cursor of the command menu moved or a page opened or closed.</summary>
@@ -95,6 +97,15 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         InputButtons buttons = latched;
         latched = InputButtons.None;
         isAttackKept &= Input.IsActionPressed(keys.Attack);
+
+        heldFor = Input.IsActionPressed(keys.Attack) || Input.IsActionPressed(keys.Jump) || Input.IsActionPressed(keys.Reaction) ? heldFor + 1 : 0;
+
+        // Whoever keeps the button pressed does not want to see the scene, which the host is told with a button that means nothing else in a talk.
+        if (world.Drama is not null && heldFor > skipFrom && !IsAsked)
+        {
+            queued = CommandCode.None;
+            return PlayerInput.From(InputButtons.Guard, Vector3.Zero, Target);
+        }
 
         if (IsListening && (IsAsked || IsReading))
         {

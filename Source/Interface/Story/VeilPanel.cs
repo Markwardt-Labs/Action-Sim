@@ -50,8 +50,8 @@ internal sealed partial class VeilPanel(HudContext hud) : HudPanel(hud)
             DrawRect(new Rect2(0, Size.Y - tall, Size.X, tall), new Color(0.03f, 0.02f, 0.06f));
             float told = Math.Clamp((watched - 1.2f) * 1.5f, 0, 1) * ease;
 
-            // Only a shot that nobody speaks in is skipped this way: a talk has its own button.
-            if (told > 0 && Hud.World.Self is not { Action: PlayerAction.Talk, Param: not 0 })
+            // A shot in which somebody speaks goes on with the talk, and nothing is skipped while an answer is waited for.
+            if (told > 0 && !Hud.Controls.IsAsked && (Hud.World.Drama is not null || Hud.World.Self is not { Action: PlayerAction.Talk, Param: not 0 }))
             {
                 Hud.Ui.Write(this, Hud.Ui.Text, new Vector2(0, Size.Y - (tall * 0.38f)), $"Hold {Hud.Keys.Name("attack")} to skip", 20, Hud.Ui.Dim with { A = 0.8f * told }, HorizontalAlignment.Right, Size.X - 48, 0);
             }
@@ -66,7 +66,7 @@ internal sealed partial class VeilPanel(HudContext hud) : HudPanel(hud)
         dark = !IsReady ? MathF.Max(told, MathF.Min(1, dark + (delta * 6))) : MathF.Max(told, dark - (delta * 2.4f));
         waited = IsReady ? 0 : waited + delta;
         mist = MathF.Max(0, mist - (delta * 1.7f));
-        watched = story is { Shot: not ShotId.None } ? watched + delta : 0;
-        bars = Math.Clamp(bars + (delta * (story is { Shot: not ShotId.None } ? 3 : -3)), 0, 1);
+        watched = Hud.World.IsStaged ? watched + delta : 0;
+        bars = Math.Clamp(bars + (delta * (Hud.World.IsStaged ? 3 : -3)), 0, 1);
     }
 }

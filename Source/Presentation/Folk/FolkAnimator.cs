@@ -33,6 +33,7 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
     private float stride;
     private float moving;
     private float talk;
+    private float since;
     private float attention;
     private Vector2 gaze;
     private float apart;
@@ -55,6 +56,8 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
 
     /// <summary>Where a fiddle is held, in the space the body stands in.</summary>
     public Transform3D Fiddle { get; private set; } = Transform3D.Identity;
+
+    private Mime Gestures => field ??= new Mime(clips, bender);
 
     /// <summary>Tells what somebody has in the hands for what they are busy with. Whoever carries something that the story knows has them full.</summary>
     /// <param name="state">What they are busy with.</param>
@@ -98,6 +101,7 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
         bool isBound = state.Gesture is FolkGesture.Lie or FolkGesture.Climb;
         moving = isBound ? 0 : Mathf.MoveToward(moving, Math.Clamp((quick - 0.12f) / 0.4f, 0, 1), key is null ? 1 : delta * 5);
         talk = Mathf.MoveToward(talk, isTalking ? 1 : 0, delta * 4);
+        since += delta;
 
         if (key != (state.Gesture, state.Holds))
         {
@@ -105,6 +109,7 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
             fromBoth = Both;
             fromSlide = Slide;
             blendLeft = key is null ? 0 : blendTime;
+            since = 0;
             key = (state.Gesture, state.Holds);
         }
 
@@ -183,6 +188,13 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
 
             default:
                 Loop("UAL1/Idle", target);
+
+                if (talk > 0)
+                {
+                    Loop("UAL1/Idle_Talking", scratch);
+                    target.Blend(scratch, 0.6f * Ease(talk));
+                }
+
                 break;
         }
     }
@@ -374,6 +386,7 @@ internal sealed class FolkAnimator(IClipLibrary clips, FolkDefinition person)
                 return null;
 
             default:
+                Gestures.Act(target, state.Gesture, since, clock, still);
                 return null;
         }
 

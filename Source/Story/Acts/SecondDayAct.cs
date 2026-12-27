@@ -76,12 +76,6 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
         yield return Stage.Until(() => Stage.Party.All(player => player.State.Grounded));
         yield return Stage.Seconds(1);
 
-        if (Stage.Find(Townsfolk.Posy) is { } posy && Stage.Party.FirstOrDefault() is { } hero)
-        {
-            Vector3 below = Town.On(hero.State.Position.X, hero.State.Position.Z);
-            Stage.Cast(Townsfolk.Posy, posy.State.Position.DistanceTo(below) > 14 ? Town.On(-15.4f, 18.4f) : posy.State.Position, 0);
-        }
-
         yield return Stage.Talk(TalkId.LanternCaught);
         Stage.FeedAll(1);
     }
@@ -120,7 +114,7 @@ internal sealed class SecondDayAct(Stage stage) : Act(stage)
         Stage.State.IsDuel = false;
         Stage.Done();
         yield return Stage.Seconds(1.6f);
-        yield return Stage.Run(Stage.Fade(() =>
+        yield return Stage.Run(Stage.Dim(() =>
         {
             bout.End();
             Stage.Lend(null);

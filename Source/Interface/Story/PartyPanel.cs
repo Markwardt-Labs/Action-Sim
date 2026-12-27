@@ -10,7 +10,7 @@ internal sealed partial class PartyPanel(HudContext hud) : HudPanel(hud)
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Hud.World.Story is not { Shot: ShotId.None } story || Hud.World.Self is not { } self)
+        if (Hud.World.IsStaged || Hud.World.Story is not { } story || Hud.World.Self is not { } self)
         {
             return;
         }

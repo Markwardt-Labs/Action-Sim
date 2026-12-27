@@ -49,7 +49,10 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         new(100, new(new(-0.2f, -0.16f, 0.32f), new(0.2f, 1, -0.14f), new(0.1f, 0, 1), 0.3f, 1, 0.05f, 0.3f)));
     private readonly float shortBlend = 4;
     private readonly float longBlend = 8;
+    private readonly float strollPace = 1.9f;
     private readonly float jogPace = 3.6f;
+    private readonly float farthestTurn = 1.15f;
+    private readonly float outOfSight = 2.2f;
     private readonly float sprintPace = 6.8f;
     private readonly float strokeSeconds = 2.3f;
     private ToolArt? tool;
@@ -71,6 +74,11 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     private float clock;
     private float calm;
     private float landing;
+    private float since;
+    private float gesturing;
+    private float attention;
+    private FolkGesture gesture;
+    private Vector2 gaze;
     private float glide;
     private float aloft;
     private float yaw;
@@ -113,14 +121,19 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
     /// <summary>How far a hero who sprints leans into its turn, in radians, to the left when greater than zero.</summary>
     public float Bank { get; set; }
 
+    /// <summary>What the hero does while somebody speaks. The place it looks at is given in the space the body stands in.</summary>
+    public HeroPart Part { get; set; }
+
     /// <summary>Whether the hero stands at ease from the start, where nothing can happen to them.</summary>
     public bool IsAtEase { get; set; }
+
+    private Mime Gestures => field ??= new Mime(clips, bender);
 
     /// <summary>Tells what a hero has in its hands, which is not its weapon while they are busy with something else.</summary>
     /// <param name="state">What the hero does.</param>
     /// <returns>The weapon.</returns>
     public WeaponId Held(PlayerState state)
-        => state.Riding != 0 ? WeaponId.Pole : state.Carry != PropKind.None ? WeaponId.Bare : state.Wielded;
+        => state.Riding != 0 ? WeaponId.Pole : state.Carry != PropKind.None || Part.IsUnarmed ? WeaponId.Bare : state.Wielded;
 
     /// <summary>Tells whether a hero eats, which is what one does with an item who does not hold the blade.</summary>
     /// <param name="state">What the hero does.</param>
@@ -196,8 +209,7 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
                 break;
 
             case PlayerAction.Talk:
-                calm = 10;
-                Stand(state, tick, 0, rise, delta, target);
+                Listen(state, tick, pace, rise, delta);
                 break;
 
             case PlayerAction.Slide:
@@ -288,6 +300,79 @@ internal sealed class HeroAnimator(IClipLibrary clips, IMoveArtBook arts, IGameC
         {
             bender.Join(Pose, apart, Both);
         }
+    }
+
+    // Whoever is spoken to stands at ease, walks without haste where the story leads them, looks at whoever speaks and answers without words.
+    private void Listen(PlayerState state, double tick, float pace, float rise, float delta)
+    {
+        calm = 10;
+        Stand(state, tick, 0, rise, delta, target);
+        float going = Ease((pace - 0.12f) / 0.5f);
+
+        if (going > 0)
+        {
+            float hurry = Math.Clamp((pace - strollPace) / (jogPace - strollPace), 0, 1);
+            stride = Mathf.PosMod(stride + (pace * delta / Mathf.Lerp(1.6f, 3.35f, hurry)), 1);
+            BodyClip walk = clips.Clip("UAL1/Walk");
+            walk.Sample(stride * walk.Length, scratch, true);
+
+            if (hurry > 0)
+            {
+                BodyClip jog = clips.Clip("UAL1/Jog_Fwd");
+                jog.Sample(stride * jog.Length, other, true);
+                scratch.Blend(other, hurry);
+            }
+
+            target.Blend(scratch, going);
+        }
+
+        since += delta;
+
+        // One gesture is put aside before the next is made.
+        if (gesture != Part.Gesture)
+        {
+            gesturing = Mathf.MoveToward(gesturing, 0, delta * 6);
+
+            if (gesturing <= 0)
+            {
+                (gesture, since) = (Part.Gesture, 0);
+            }
+        }
+        else
+        {
+            gesturing = Mathf.MoveToward(gesturing, gesture == FolkGesture.Stand ? 0 : 1, delta * 3.6f);
+        }
+
+        if (tool is null && state.Carry == PropKind.None)
+        {
+            Gestures.Copy(target, gesture, since, clock, Ease(gesturing) * (1 - going));
+        }
+
+        Bear(state);
+        Heed(delta);
+    }
+
+    // The head turns to what is looked at, as far as a neck does, and the chest goes a little of the way.
+    private void Heed(float delta)
+    {
+        Vector3 eyes = bender.At(target, BodyBone.Head).Origin + new Vector3(0, 0.09f, 0);
+        Vector3 way = (Part.Look ?? eyes) - eyes;
+        float around = MathF.Atan2(way.X, way.Z);
+        bool isSeen = Part.Look is not null && Heading.Flat(way).Length() > 0.05f && MathF.Abs(around) < outOfSight && gesture != FolkGesture.LookUp;
+
+        if (isSeen)
+        {
+            Vector2 wanted = new(Math.Clamp(around, -farthestTurn, farthestTurn), Math.Clamp(-MathF.Atan2(way.Y, Heading.Flat(way).Length()), -0.55f, 0.55f));
+            gaze = attention <= 0.01f ? wanted : gaze.Lerp(wanted, Math.Clamp(delta * 7, 0, 1));
+        }
+
+        attention = Mathf.MoveToward(attention, isSeen ? 1 : 0, delta * 2.6f);
+        Quaternion by = Quaternion.Identity.Slerp(new Quaternion(Vector3.Up, gaze.X) * new Quaternion(Vector3.Right, gaze.Y), Ease(attention));
+        Quaternion trunk = Quaternion.Identity.Slerp(by, 0.22f);
+        Quaternion neck = Quaternion.Identity.Slerp(by * trunk.Inverse(), 0.4f);
+        bender.Twist(target, BodyBone.UpperChest, trunk);
+        bender.Twist(target, BodyBone.Neck, neck);
+        bender.Twist(target, BodyBone.Head, by * trunk.Inverse() * neck.Inverse());
     }
 
     private float BlendFor(PlayerState state, PlayerAction before)

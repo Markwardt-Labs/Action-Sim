@@ -96,6 +96,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await PlayStory();
                     break;
 
+                case "dramas":
+                    await ShowDramas();
+                    break;
+
                 case "choice":
                     await ShowChoice();
                     break;
@@ -1762,7 +1766,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     // The story from one of its parts on, with a picture every few seconds and one more of every conversation, every shot of the camera and every new part.
     private async Task PlayStory()
     {
-        StoryInput player = new(main.Content, options.Tool ?? WeaponId.Knife, SkillId.Roll);
+        StoryInput player = new(main.Content, options.Tool ?? WeaponId.Knife, SkillId.Roll) { IsPatient = true };
         Shortcut shortcut = new();
         int port = options.Port ?? 27985;
         main.Tell(shortcut.To(options.Beat ?? StoryBeat.BreadRound, options.Tool ?? WeaponId.Knife), null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, player);
@@ -1771,7 +1775,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
         for (int index = 0; index < Math.Clamp(options.Bots ?? 0, 0, 2); index++)
         {
-            StoryInput input = new(main.Content, friends[index].Tool, friends[index].Skill);
+            StoryInput input = new(main.Content, friends[index].Tool, friends[index].Skill) { IsPatient = true };
             GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), friends[index].Name, main.Wardrobe.Shuffle(new Random(index + 30)), null, shortcut.To(options.Beat ?? StoryBeat.BreadRound, friends[index].Tool).Hero), input);
             input.Client = guest;
             guests.Add(guest);
@@ -1795,7 +1799,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                 continue;
             }
 
-            string moment = story.Shot != ShotId.None ? $"{story.Beat}_shot_{story.Shot}" : self.Action == PlayerAction.Talk ? $"{story.Beat}_talk_{(TalkId)self.Param}" : $"{story.Beat}_{story.Objective}";
+            string moment = story.Shot != ShotId.None ? $"{story.Beat}_shot_{story.Shot}" : self.Action == PlayerAction.Talk ? $"{story.Beat}_talk_{(TalkId)self.Param}{(game.Take < 0 ? "" : $"_{game.Take}")}" : $"{story.Beat}_{story.Objective}";
 
             if (moment != last || sincePicture >= pause)
             {
@@ -1806,6 +1810,54 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                 GD.Print($"{time:0} s: {moment}, {player.Aim}, at {self.Position:0.0}, {Performance.GetMonitor(Performance.Monitor.TimeFps)} pictures a second, {RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen):0.0} ms to draw, {RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen):0.0} ms to order, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms to think, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} calls");
                 await Shoot($"story_{shot++:000}_{moment}");
             }
+        }
+    }
+
+    // Every drama whose name begins with one of those that are asked for, by itself, with a picture of each line and of each take.
+    private async Task ShowDramas()
+    {
+        int port = options.Port ?? 27983;
+        Shortcut shortcut = new();
+        StoryInput player = new(main.Content, WeaponId.Knife, SkillId.Roll) { Instead = _ => default(PlayerInput), IsPatient = true };
+        main.Tell(shortcut.To(StoryBeat.Breach, WeaponId.Knife), null, "Ava", options.Look ?? main.Wardrobe.Starter, port, player);
+        await Wait(1);
+
+        for (int index = 0; index < Math.Clamp(options.Bots ?? 0, 0, 2); index++)
+        {
+            StoryInput input = new(main.Content, WeaponId.Pole, SkillId.Riposte) { Instead = _ => default(PlayerInput), IsPatient = true };
+            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), index == 0 ? "Ben" : "Cyd", main.Wardrobe.Shuffle(new Random(index + 30)), null, shortcut.To(StoryBeat.Breach, WeaponId.Pole).Hero), input);
+            input.Client = guest;
+            guests.Add(guest);
+        }
+
+        await Wait(2);
+
+        foreach (TalkId talk in main.Content.Dramas.All.Keys.Where(talk => (options.Name ?? "").Split(',').Any(name => $"{talk}".StartsWith(name, StringComparison.Ordinal))))
+        {
+            main.Game?.Host?.Change(server => server.World.Story?.Rehearse(talk));
+            await Wait(2);
+
+            for (double waited = 0; waited < 20 && main.Game is { World.Drama: null }; waited += 0.1)
+            {
+                await Wait(0.1);
+            }
+
+            (int Line, int Take) shown = (-1, -1);
+
+            while (main.Game is { World: { Drama: { } drama } world } game && drama.Talk == talk)
+            {
+                // A take is seen best a moment after it has cut in, by the clock of the drama itself.
+                if (world.DramaLine >= 0 && (world.DramaLine, game.Take) != shown && world.DramaSeconds >= (drama.Takes[game.Take] is { } take && take.Line == world.DramaLine ? take.After : 0) + 1.4f)
+                {
+                    shown = (world.DramaLine, game.Take);
+                    await Shoot($"drama_{talk}_{shown.Line}_{shown.Take}");
+                }
+
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+
+            await Wait(1);
+            await Shoot($"drama_{talk}_z");
         }
     }
 

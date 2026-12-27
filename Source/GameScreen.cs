@@ -117,6 +117,7 @@ internal sealed partial class GameScreen : Node
     private readonly FrameClock clock = new();
     private readonly Backdrop backdrop;
     private readonly SkyBreak breaking = new();
+    private readonly DramaCamera filming = new();
     private readonly HeroMenu pack;
     private readonly LobbyScreen lobby;
     private readonly FittingScreen fitting;
@@ -129,6 +130,7 @@ internal sealed partial class GameScreen : Node
     private double waited;
     private bool isBehind;
     private ShotId lastShot;
+    private bool wasPlayed;
     private (MatchPhase Phase, int Stage, int Number, BoutPhase Fight) mark;
     private bool isSeen = true;
     private (Vector3 Head, float? Facing)? partner;
@@ -148,6 +150,9 @@ internal sealed partial class GameScreen : Node
 
     /// <summary>The camera.</summary>
     public CameraRig Camera { get; }
+
+    /// <summary>The take of a drama that is shown, counted from zero, or a negative number while none is.</summary>
+    public int Take => filming.Take;
 
     /// <summary>The player's controls.</summary>
     public PlayerControls Controls { get; }
@@ -296,6 +301,8 @@ internal sealed partial class GameScreen : Node
         ShotId shot = World.Story?.Shot ?? ShotId.None;
         isBehind |= shot != lastShot && content.Shots[lastShot].EndsBehind;
         lastShot = shot;
+        isBehind |= wasPlayed && World.Drama is null;
+        wasPlayed = World.Drama is not null;
 
         if (isBehind)
         {
@@ -352,6 +359,10 @@ internal sealed partial class GameScreen : Node
             float tick = MathF.Max(0, (float)(World.Tick - story.ShotStart));
             ShotKey key = course.At(tick);
             Camera.Take(course.Follows != PropKind.None && tick >= course.FollowsFrom ? Along(key, course.Follows) : key, step);
+        }
+        else if (filming.Follow(World, step) is { } filmed)
+        {
+            Camera.Take(filmed.Key, step, filmed.Soft);
         }
         else if (self is { Action: PlayerAction.Talk, Param: not 0 })
         {
@@ -502,7 +513,7 @@ internal sealed partial class GameScreen : Node
         }
 
         // While a shot runs nobody sees the hero move.
-        if (World.Story.Shot == ShotId.None && hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
+        if (!World.IsStaged && hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
         {
             hud.Story.Veil.Mist();
         }

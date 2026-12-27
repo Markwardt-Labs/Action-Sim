@@ -20,6 +20,9 @@ internal sealed class StoryInput(IGameContent content, WeaponId tool, SkillId sk
     /// <summary>What it presses instead of what it would, given its hero, for as long as this gives something, or null to leave it alone.</summary>
     public Func<PlayerState, PlayerInput?>? Instead { get; set; }
 
+    /// <summary>Whether it watches the dramas to their end.</summary>
+    public bool IsPatient { get; init; }
+
     /// <summary>What it is up to.</summary>
     public string Aim => pilot?.Aim ?? "";
 
@@ -43,7 +46,7 @@ internal sealed class StoryInput(IGameContent content, WeaponId tool, SkillId sk
             return input;
         }
 
-        pilot ??= new StoryPilot(content, client.Ask) { Tool = tool, Skill = skill };
+        pilot ??= new StoryPilot(content, client.Ask) { Tool = tool, Skill = skill, IsPatient = IsPatient };
         return pilot.Decide(new StorySight(self, story, folk, props, foes, friends, client.Prediction.Tick));
     }
 

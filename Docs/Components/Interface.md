@@ -44,7 +44,9 @@ The panels of `StoryHud` read the same context and `StoryState`. They show one t
 
 Over the tools to choose from after the breach `ToolPanel` hangs a card each, with bars that compare them with one another rather than with anything else, as a number would tell nothing to somebody who has not fought yet. The cards share one height and push each other aside, a line leads from each to its tool, and the one in reach unfolds and offers itself, in place of the marker and the prompt.
 
-A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike.
+Whatever anybody says floats beside their head (`Interface/Bubbles/`): a bubble with their name and color in a talk (`DialogPanel`), a small one for a call in passing (`BarkPanel`), a jagged one for a shout. What nobody says, the narration of a talk and what there is to see at a door, is a cloud over the hero who thinks it, and answers hang beside the hero, the chosen one by a tail. `BubbleSight` finds the heads in the picture and `BubbleSeat` a place that covers no face, keeps to it while the picture moves and gives it up where the picture cuts. A bubble of somebody out of the picture stands at the edge they are beyond.
+
+A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike. In a drama only the bubbles and the bars above and below the picture are left of the display, and holding the button, rather than pressing it, asks the host to skip.
 
 ## The pages of the hero
 

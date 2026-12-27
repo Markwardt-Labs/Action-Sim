@@ -47,11 +47,18 @@ internal interface IGameContent
 
     /// <summary>The courses the camera takes by itself.</summary>
     ShotBook Shots { get; }
+
+    /// <summary>How the talks of the whole party are played.</summary>
+    DramaBook Dramas { get; }
 }
 
 /// <summary>The content of the game as it ships.</summary>
 internal sealed class GameContent : IGameContent
 {
+    /// <summary>Puts the content together.</summary>
+    public GameContent()
+        => Dramas = new DramaBook(Places);
+
     /// <inheritdoc />
     public MoveBook Moves { get; } = new();
 
@@ -96,4 +103,7 @@ internal sealed class GameContent : IGameContent
 
     /// <inheritdoc />
     public ShotBook Shots { get; } = new();
+
+    /// <inheritdoc />
+    public DramaBook Dramas { get; }
 }

@@ -18,11 +18,37 @@ internal sealed class Conversation(World world, StoryDirector story)
     /// <param name="partner">Whom the listeners look at while nobody in particular speaks, or zero.</param>
     /// <param name="done">What happens once it is over, given the answer or a negative number.</param>
     public void Begin(TalkId id, Player? player = null, int partner = 0, Action<int>? done = null)
+        => Begin(id, player, partner, done, false);
+
+    /// <summary>Begins a talk of the whole party that is played as a drama.</summary>
+    /// <param name="id">Which one.</param>
+    /// <param name="done">What happens once it is over, given the answer or a negative number.</param>
+    /// <returns>The talk.</returns>
+    public OpenTalk Perform(TalkId id, Action<int> done)
+        => Begin(id, null, 0, done, true) ?? throw new InvalidOperationException($"Nothing is said in {id}.");
+
+    /// <summary>Goes on to the next line of a talk without anybody having pressed a button.</summary>
+    /// <param name="talk">The talk.</param>
+    public void Advance(OpenTalk talk)
+    {
+        talk.Advance(world.Tick);
+        Settle(talk);
+    }
+
+    /// <summary>Leaves out the rest of a talk, up to the question it may end with.</summary>
+    /// <param name="talk">The talk.</param>
+    public void Skip(OpenTalk talk)
+    {
+        talk.Skip(world.Tick);
+        Settle(talk);
+    }
+
+    private OpenTalk? Begin(TalkId id, Player? player, int partner, Action<int>? done, bool isStaged)
     {
         if (world.Content.Talks.Find(id) is not { } definition)
         {
             done?.Invoke(-1);
-            return;
+            return null;
         }
 
         if (player is null)
@@ -32,13 +58,14 @@ internal sealed class Conversation(World world, StoryDirector story)
         }
         else if (IsTalking(player.Id))
         {
-            return;
+            return null;
         }
 
-        OpenTalk talk = new(id, definition, player?.Id ?? 0, partner) { Done = done };
+        OpenTalk talk = new(id, definition, player?.Id ?? 0, partner) { Done = done, IsStaged = isStaged };
         talk.Begin(world.Tick);
         open.Add(talk);
         Tell(talk);
+        return talk;
     }
 
     /// <summary>Answers the talk a player is in.</summary>
@@ -97,16 +124,24 @@ internal sealed class Conversation(World world, StoryDirector story)
                 talk.Advance(world.Tick);
             }
 
-            if (talk.IsOver)
+            Settle(talk);
+        }
+    }
+
+    // Ends a talk in which everything has been said, or tells everybody where it is.
+    private void Settle(OpenTalk talk)
+    {
+        if (talk.IsOver)
+        {
+            if (open.Remove(talk))
             {
-                open.Remove(talk);
                 Release(talk);
                 talk.Done?.Invoke(talk.Choice);
             }
-            else
-            {
-                Tell(talk);
-            }
+        }
+        else
+        {
+            Tell(talk);
         }
     }
 
@@ -128,18 +163,19 @@ internal sealed class Conversation(World world, StoryDirector story)
             {
                 state.Action = PlayerAction.Talk;
                 state.Param = (int)talk.Id;
-                state.ActionStart = world.Tick;
                 state.ActionEnd = world.Tick;
                 state.ComboStep = 0;
                 state.Focus = 0;
             }
 
+            // The pictures of everybody's own game are timed by when the line began.
+            state.ActionStart = talk.Since;
             state.TalkLine = talk.Line;
             state.Target = partner;
             state.SafeUntil = Math.Max(state.SafeUntil, world.Tick + 30);
 
             // While the camera shows something else, everybody goes on looking where they were told to.
-            if (story.State.Shot == ShotId.None && story.PlaceOf(partner) is { } place && Heading.FlatDistance(place, state.Position) > 0.4f)
+            if (!talk.IsStaged && story.State.Shot == ShotId.None && story.PlaceOf(partner) is { } place && Heading.FlatDistance(place, state.Position) > 0.4f)
             {
                 state.Yaw = Heading.Turn(state.Yaw, Heading.Of(place - state.Position), turnRate * SimTime.Delta);
             }
@@ -152,7 +188,7 @@ internal sealed class Conversation(World world, StoryDirector story)
             StateCodec<PlayerState>.Round(state);
         }
 
-        if (speaker is null || line is null)
+        if (speaker is null || line is null || talk.IsStaged)
         {
             return;
         }

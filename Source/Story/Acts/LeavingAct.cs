@@ -139,7 +139,7 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
 
     private IEnumerable<Cue> Departure()
     {
-        yield return Stage.Run(Stage.Fade(() =>
+        yield return Stage.Run(Stage.Dim(() =>
         {
             Stage.Go(SceneId.Town, Town.Along(18, 0.4f), Town.PlatformYaw + MathF.PI);
             Stage.Weather(13, TownMood.Hollow, changed | Signs.EngineLit);

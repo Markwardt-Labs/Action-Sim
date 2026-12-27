@@ -223,13 +223,14 @@ internal sealed partial class CameraRig : Node3D
     /// <summary>Takes a place on a course of its own, whatever the player does.</summary>
     /// <param name="key">Where to be and what to look at.</param>
     /// <param name="delta">The seconds since the last frame.</param>
-    public void Take(ShotKey key, float delta)
+    /// <param name="soft">How soft everything behind what it looks at gets, from not at all at zero to one.</param>
+    public void Take(ShotKey key, float delta, float soft = 0)
     {
         talk = 0;
         Lens.LookAtFromPosition(key.Eye, key.Look, Vector3.Up);
         Lens.Fov = key.Angle;
         Tremble(delta);
-        Soften(0, 0);
+        Soften(settings.Graphics.HasSoftFocus ? soft : 0, key.Eye.DistanceTo(key.Look));
         Focus = Vector4.Zero;
     }
 

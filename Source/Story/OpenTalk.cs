@@ -31,6 +31,9 @@ internal sealed class OpenTalk(TalkId id, TalkDefinition definition, int player,
     /// <summary>Whether everything has been said.</summary>
     public bool IsOver { get; private set; }
 
+    /// <summary>Whether it is played as a drama, which says itself who turns where and does what.</summary>
+    public bool IsStaged { get; init; }
+
     /// <summary>What happens once it is over, given the answer.</summary>
     public Action<int>? Done { get; init; }
 
@@ -61,6 +64,20 @@ internal sealed class OpenTalk(TalkId id, TalkDefinition definition, int player,
         {
             IsOver = true;
         }
+    }
+
+    /// <summary>Leaves out everything up to the question it ends with, or up to its end when it asks nothing.</summary>
+    /// <param name="tick">The tick.</param>
+    public void Skip(int tick)
+    {
+        if (IsAsking)
+        {
+            return;
+        }
+
+        Since = tick;
+        IsOver = !definition.HasChoice || Choice >= 0;
+        Line = IsOver ? Line : definition.Lines.Count - 1;
     }
 
     /// <summary>Answers it.</summary>
