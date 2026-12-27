@@ -78,7 +78,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = [.. driver.Below(menu).OfType<Button>()];
         choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Settings", "Quit"]);
-        driver.Below(menu).OfType<PlayerView>().Count().ShouldBe(1);
+        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is ArenaView);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
         choices[2].HasFocus().ShouldBeTrue();
@@ -201,6 +201,31 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         journeys.Read(1).ShouldBe(new JourneyRecord());
         await driver.Frames(3);
         driver.Below(menu).OfType<Button>().Count(button => button.Text == "Erase").ShouldBe(1);
+        await Strike(menu);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The title screen can be used while the town behind it is still being built, which then comes out of the dark with nobody in it, and it can be left at any moment.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheTownLiesBehindTheTitleScreen()
+    {
+        watch.Found.Clear();
+        MenuScreen hasty = Show(Made.Menu(""));
+        await driver.Frames(4);
+        await Strike(hasty);
+        MenuScreen menu = Show(Made.Menu(""));
+        TitleScene scene = driver.Below(menu).OfType<TitleScene>().Single();
+        ColorRect veil = driver.Below(menu).OfType<ColorRect>().Single();
+        scene.Clearness.ShouldBe(0);
+        driver.Below(menu).OfType<Button>().First().HasFocus().ShouldBeTrue();
+        (await driver.Until(() => scene.Clearness >= 1, 60)).ShouldBeTrue();
+        await driver.Frames(2);
+        veil.Visible.ShouldBeFalse();
+        SceneView town = driver.Below(menu).OfType<SceneView>().Single();
+        town.Visible.ShouldBeTrue();
+        town.Failure.ShouldBeNull();
+        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is FolkView || node is ArenaView);
         await Strike(menu);
         watch.Found.ShouldBeEmpty();
     }
@@ -584,9 +609,8 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         driver.Press(game, "Leave the story");
         (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
 
-        // The hero of the journey stands beside the title.
-        PlayerView hero = driver.Below(main.Menu.ShouldNotBeNull()).OfType<PlayerView>().Single();
-        (await driver.Until(() => hero.Tint == wardrobe.Tint(made))).ShouldBeTrue();
+        // Nobody stands behind the title, whoever was played.
+        driver.Below(main.Menu.ShouldNotBeNull()).ShouldNotContain(node => node is PlayerView);
         driver.EachFrame = null;
         own.Sounds.Hush();
         await driver.Wait(0.2);

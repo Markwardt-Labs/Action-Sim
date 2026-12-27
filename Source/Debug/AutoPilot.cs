@@ -1292,7 +1292,13 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         using ServerRunner? other = main.Matchmaker.Serve("Mira's match", main.Settings.Port, 7, out string _);
         main.ShowMenu("");
-        await Wait(1.2);
+        await Shoot("menu_first");
+
+        for (double waited = 0; waited < 30 && Nodes(main).OfType<TitleScene>().Any(scene => scene.Clearness < 1); waited += 0.1)
+        {
+            await Wait(0.1);
+        }
+
         await Shoot("menu_title");
 
         foreach (MenuTab tab in Enum.GetValues<MenuTab>())

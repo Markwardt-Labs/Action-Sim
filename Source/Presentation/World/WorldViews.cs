@@ -56,11 +56,6 @@ internal interface IWorldViews
     /// <returns>What is seen of it.</returns>
     SceneView Scene(ScenePlan plan);
 
-    /// <summary>Makes an arena.</summary>
-    /// <param name="definition">Which one.</param>
-    /// <returns>What is seen of it.</returns>
-    ArenaView Arena(ArenaDefinition definition);
-
     /// <summary>Makes the sky over the arenas.</summary>
     /// <returns>The sky, with its light.</returns>
     Atmosphere Dusk();
@@ -174,10 +169,6 @@ internal sealed class WorldViews(IGameContent content, IModelKit kit, IClipLibra
     /// <inheritdoc />
     public SceneView Scene(ScenePlan plan)
         => new(plan, kit, makers, graphics);
-
-    /// <inheritdoc />
-    public ArenaView Arena(ArenaDefinition definition)
-        => new(kit, definition);
 
     /// <inheritdoc />
     public Atmosphere Dusk()

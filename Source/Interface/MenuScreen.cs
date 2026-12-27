@@ -5,7 +5,9 @@ internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
     /// <param name="notice">Something to tell the player, such as why the last match ended, or nothing.</param>
-    /// <param name="views">Makes the bodies.</param>
+    /// <param name="content">The game content.</param>
+    /// <param name="kit">The shapes and materials.</param>
+    /// <param name="views">Makes the places.</param>
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="keys">The input actions.</param>
     /// <param name="settings">What the player has set.</param>
@@ -13,7 +15,7 @@ internal sealed partial class MenuScreen : Node
     /// <param name="matchmaker">Finds the matches of others.</param>
     /// <param name="journeys">The player's journeys through the story.</param>
     /// <param name="graphics">Draws the picture.</param>
-    public MenuScreen(string notice, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys, IGraphics graphics)
+    public MenuScreen(string notice, IGameContent content, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys, IGraphics graphics)
     {
         this.ui = ui;
         this.keys = keys;
@@ -22,21 +24,21 @@ internal sealed partial class MenuScreen : Node
         this.sounds = sounds;
         this.matchmaker = matchmaker;
         this.journeys = journeys;
-        Node3D stage = new();
-        AddChild(stage);
-        stage.AddChild(views.Dusk());
-        stage.AddChild(views.Arena(new ArenaBook().All[0]));
-        hero = views.Player();
-        stage.AddChild(hero);
-        lens = new Camera3D { Fov = 40, Current = true };
-        stage.AddChild(lens);
+        scene = new TitleScene(kit, views, content.Places);
+        AddChild(scene);
         CanvasLayer layer = new();
         AddChild(layer);
         root = new Control { Theme = ui.Theme };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(root);
-        root.AddChild(Words("ACTION SIM", ui.Title, 104, ui.Gold, new Vector2(76, 56), 14));
-        root.AddChild(Words("A town on the water, and what is under the sky of it", ui.Text, 26, ui.Paper, new Vector2(84, 182), 6));
+        veil = new ColorRect { Color = new Color(0.1f, 0.08f, 0.21f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(veil);
+        root.AddChild(Shade(new Vector2(0.62f, 0), 0.72f));
+        root.AddChild(Shade(new Vector2(0, -0.3f), 0.6f));
+        root.AddChild(Words("ACTION SIM", ui.Title, 104, ui.Gold, new Vector2(76, 42), 8));
+        root.AddChild(Rule(new Vector2(84, 168), 600));
+        root.AddChild(Words("A town on the water, and what is under the sky of it", ui.Text, 26, ui.Paper, new Vector2(84, 175), 4));
         VBoxContainer buttons = new() { Position = new Vector2(84, 290) };
         buttons.AddThemeConstantOverride("separation", 14);
         root.AddChild(buttons);
@@ -53,7 +55,6 @@ internal sealed partial class MenuScreen : Node
             root.AddChild(told);
         }
 
-        Meet();
         panel = new PanelContainer { Position = new Vector2(500, 250), CustomMinimumSize = new Vector2(690, 0), Visible = false };
         root.AddChild(panel);
         root.AddChild(Words("An original game. Animations: Universal Animation Library by Quaternius (CC0). Fonts: Cinzel, Alegreya Sans (OFL).", ui.Text, 15, ui.Dim, new Vector2(84, 862), 4));
@@ -68,21 +69,15 @@ internal sealed partial class MenuScreen : Node
     private readonly IJourneyStore journeys;
     private readonly StoryWords words = new();
     private readonly BattleBook battles = new();
-    private readonly PlayerView hero;
-    private readonly Camera3D lens;
+    private readonly TitleScene scene;
+    private readonly ColorRect veil;
     private readonly Control root;
     private readonly PanelContainer panel;
     private readonly Button first;
-    private readonly PlayerState standing = new();
-    private readonly float distance = 6.6f;
-    private readonly float level = 1.05f;
-    private Appearance look = Appearance.Plain;
     private LanBrowser? browser;
     private ItemList? found;
     private LineEdit? address;
     private string listed = "";
-    private float clock;
-    private float aside = 0.31f;
     private bool isStory;
     private BattleKind battle;
     private int? erasing;
@@ -198,16 +193,8 @@ internal sealed partial class MenuScreen : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        clock += (float)delta;
-        float ease = 1 - MathF.Exp(-6 * (float)delta);
-        float angle = 0.5f + (MathF.Sin(clock * 0.11f) * 0.45f);
-
-        // The hero stands to the right of the buttons and steps further aside while a page is open.
-        aside = Mathf.Lerp(aside, panel.Visible ? 0.49f : 0.31f, ease);
-        Vector3 eye = new(MathF.Sin(angle) * distance, level + (0.12f * distance), MathF.Cos(angle) * distance);
-        Vector3 side = new Vector3(eye.Z, 0, -eye.X).Normalized();
-        lens.LookAtFromPosition(eye - (side * 0.06f * distance), new Vector3(0, level, 0) - (side * aside * distance), Vector3.Up);
-        hero.Show(standing, Vector3.Zero, angle + 0.5f, clock * SimTime.TicksPerSecond, look, "", (float)delta);
+        veil.Modulate = Colors.White with { A = 1 - scene.Clearness };
+        veil.Visible = scene.Clearness < 1;
 
         if (browser is not null && found is not null)
         {
@@ -269,15 +256,7 @@ internal sealed partial class MenuScreen : Node
 
     // Which of the player's heroes comes along, each with what it has found on its journey.
     private void Bring(Container page)
-        => Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot =>
-        {
-            journeys.Last = slot;
-            Meet();
-        });
-
-    // The hero beside the pages is that of the journey picked last, which also fights the player's battles.
-    private void Meet()
-        => look = journeys.Read(journeys.Last).Look ?? settings.Look;
+        => Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot => journeys.Last = slot);
 
     // One of the player's journeys: how far it is, and what is left of the room for it once it is given up.
     private void Journey(Container page, int slot)
@@ -311,7 +290,6 @@ internal sealed partial class MenuScreen : Node
                 if (erasing == slot)
                 {
                     journeys.Write(slot, new JourneyRecord());
-                    Meet();
                     Open(MenuTab.Story);
                     return;
                 }
@@ -402,6 +380,34 @@ internal sealed partial class MenuScreen : Node
         column.AddChild(button);
         return button;
     }
+
+    // Darkens the picture from one edge on, so that what is written there can be read over any sky and water.
+    private TextureRect Shade(Vector2 reach, float strength)
+    {
+        Gradient fade = new() { Offsets = [0, 0.45f, 1], Colors = [ui.Ink with { A = strength }, ui.Ink with { A = strength * 0.55f }, ui.Ink with { A = 0 }] };
+        Vector2 from = new(0, reach.Y < 0 ? 1 : 0);
+        TextureRect shade = new()
+        {
+            Texture = new GradientTexture2D { Gradient = fade, Width = 256, Height = 256, FillFrom = from, FillTo = from + reach },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return shade;
+    }
+
+    // The line beneath the name of the game, which fades out toward its end.
+    private TextureRect Rule(Vector2 at, float length)
+        => new()
+        {
+            Texture = new GradientTexture2D { Gradient = new Gradient { Offsets = [0, 0.55f, 1], Colors = [ui.Gold, ui.Gold with { A = 0.7f }, ui.Gold with { A = 0 }] }, Width = 256, Height = 1 },
+            Position = at,
+            Size = new Vector2(length, 2),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
 
     private Label Small(string text, Color color)
     {
