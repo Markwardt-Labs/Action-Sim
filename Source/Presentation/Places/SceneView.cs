@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything one sees of a place, made from the same plan as the ground one walks on.</summary>
 internal sealed partial class SceneView : Node3D

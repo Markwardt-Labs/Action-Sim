@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Plays a client's own player ahead of the host, so that the player answers the buttons at once, and puts it right when the host

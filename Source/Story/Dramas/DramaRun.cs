@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Plays a drama on the host: puts everybody on their marks while the picture is dark, has them walk, turn and move as its lines go

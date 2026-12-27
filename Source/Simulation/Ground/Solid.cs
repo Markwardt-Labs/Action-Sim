@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something upright that stands in the way and can be stood on: a wall, a roof, a deck, a crate.</summary>
 internal sealed record Solid

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The player's gauges in the lower right corner: health, magic, surge and what is left of the items.</summary>
 /// <param name="hud">What the display reads from.</param>

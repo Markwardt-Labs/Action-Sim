@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Every move a player can perform.</summary>
 internal sealed class MoveBook

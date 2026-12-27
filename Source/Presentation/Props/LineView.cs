@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A line let down from the airship, with a hook at its end. Its place is where it reaches the ground. At stage zero it runs down and hangs, at stage one it is drawn up again.</summary>
 internal sealed partial class LineView : PropView

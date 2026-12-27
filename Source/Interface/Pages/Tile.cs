@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something on a page that the cursor rests on and that can be chosen. The mouse takes the cursor along.</summary>
 internal abstract partial class Tile : Button

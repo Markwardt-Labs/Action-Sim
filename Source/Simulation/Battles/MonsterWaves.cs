@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Draws the monsters that enter a battle, and the places they enter at.</summary>
 internal sealed class MonsterWaves(World world)

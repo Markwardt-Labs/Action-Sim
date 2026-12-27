@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Reads out of a frame everything that has a body, as a player's motor wants to be told of it.</summary>
 internal sealed class BodyReader(IGameContent content)

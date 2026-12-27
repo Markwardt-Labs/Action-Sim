@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A party that makes its heroes before the story begins, over a network that only exists in memory: who comes meanwhile, who is ready, and who comes too late.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

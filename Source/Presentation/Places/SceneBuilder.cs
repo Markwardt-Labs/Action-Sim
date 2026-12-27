@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds everything one sees of a place beside the game, in squares, and hands it over part by part.</summary>
 /// <param name="plan">The place.</param>

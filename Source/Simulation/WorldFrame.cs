@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything in the world at one tick. A frame never changes once made, so frames can be kept and compared.</summary>
 /// <param name="Tick">The tick.</param>

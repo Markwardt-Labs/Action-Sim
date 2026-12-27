@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a hero of the story is shown: with the tool it holds in its hands, or with none while they are busy with something else.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

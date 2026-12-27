@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Helps a player to design a hero for a journey: knows what may be picked, which is one of the basic outfits and any way to wear the hair but the

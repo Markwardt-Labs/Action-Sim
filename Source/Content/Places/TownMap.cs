@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Lullmere as it was drawn on its map, in meters: X runs east and Z south, with the middle of the map's lower half at zero.

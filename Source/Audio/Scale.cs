@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the steps of a tune are measured on.</summary>
 /// <param name="First">Its first note, counted in half steps, sixty being the middle C.</param>

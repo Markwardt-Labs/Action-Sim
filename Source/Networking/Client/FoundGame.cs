@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A match found on the local network.</summary>
 /// <param name="Address">Where its host is reached.</param>

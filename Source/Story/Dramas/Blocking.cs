@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something somebody does at one moment of a drama.</summary>
 /// <param name="Line">The line of the talk it belongs to. The one after the last is whatever is answered to a choice.</param>

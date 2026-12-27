@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the things are made that somebody needs for what they do, or has because of it: kettles, hives, looms, buoys, organ pipes.</summary>
 internal sealed class TradeBook

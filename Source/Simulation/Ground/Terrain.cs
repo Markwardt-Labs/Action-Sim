@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The lie of the land: heights on a grid with even slopes in between.</summary>
 /// <param name="corner">The corner of the grid with the least X and Z.</param>

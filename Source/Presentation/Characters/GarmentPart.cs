@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of an outfit, or of what is worn on the head, that a player gives a color of their own.</summary>
 /// <param name="Name">What the part is called.</param>

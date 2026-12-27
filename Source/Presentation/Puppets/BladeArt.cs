@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How a blade is led in the combos a hero fights on the ground and begins in the air. It is long, so it goes out wide around the

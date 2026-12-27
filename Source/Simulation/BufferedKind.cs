@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A press that waits for its chance.</summary>
 internal enum BufferedKind

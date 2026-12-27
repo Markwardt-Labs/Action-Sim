@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The pixels of a sheet while it is painted.</summary>
 /// <param name="columns">How many there are across.</param>

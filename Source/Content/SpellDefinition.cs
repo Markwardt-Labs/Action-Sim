@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A spell: what it costs and the ticks of its casting.</summary>
 internal sealed record SpellDefinition

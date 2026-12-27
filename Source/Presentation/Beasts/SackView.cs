@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A heavy sack on its rope: a pendulum with a will of its own. It is drawn back a long way before it comes, swings on by its own weight

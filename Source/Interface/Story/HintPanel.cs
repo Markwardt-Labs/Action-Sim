@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Teaches the player one thing at a time, naming the buttons of whatever is in use.</summary>
 /// <param name="hud">What the panels share.</param>

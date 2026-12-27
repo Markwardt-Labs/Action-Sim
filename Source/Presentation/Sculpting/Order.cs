@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that takes long to make. It is made beside the game once somebody orders it ahead of time, or else on the spot when it is needed.</summary>
 /// <typeparam name="T">What is made.</typeparam>

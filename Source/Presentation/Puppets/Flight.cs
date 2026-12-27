@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How a hero carries itself through an action in the air. The animations were made on the ground, with both feet planted, so in the

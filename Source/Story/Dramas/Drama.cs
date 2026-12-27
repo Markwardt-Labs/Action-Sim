@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a talk of the whole party is played: where everybody stands, what they do at which moment of which line, and what the camera shows of it.</summary>
 /// <param name="Talk">What is said.</param>

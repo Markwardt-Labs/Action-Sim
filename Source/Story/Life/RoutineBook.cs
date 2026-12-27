@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The timetable of the people who only live in the town. Everybody makes a round of their own for each part of the day, and none

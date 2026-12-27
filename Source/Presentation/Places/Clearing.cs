@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Works out how the mist opens at the end of the rails once the camera is on it, so that everybody sees where they stop.</summary>
 /// <param name="rails">The course of the rails, as X and Z.</param>

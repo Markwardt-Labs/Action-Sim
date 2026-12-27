@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A creature that is no human, moved joint by joint. What all of them share is here: the pose goes over softly from one action to the

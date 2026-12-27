@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The picture a body is painted with, one sheet beside the other. The sheets are given their places once the first of these is asked

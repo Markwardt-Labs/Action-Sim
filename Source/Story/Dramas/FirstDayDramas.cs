@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the talks of the first day are played: in the bakery, at the slip, in the chandlery, on the boards, at the box and in the hulk.</summary>
 /// <param name="places">The places they are played in.</param>

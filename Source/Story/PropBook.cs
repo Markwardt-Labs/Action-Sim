@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the kinds of props are to the hands and feet of a hero. The host and the players' own machines both go by it.</summary>
 internal sealed class PropBook

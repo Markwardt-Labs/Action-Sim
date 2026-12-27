@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a kind of prop is to the hands and feet of a hero.</summary>
 /// <param name="Reach">How near one has to come to use it.</param>

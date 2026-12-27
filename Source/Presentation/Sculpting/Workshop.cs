@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The threads on which everything that takes long to make is made beside the game. There are never more at work than leave half of the

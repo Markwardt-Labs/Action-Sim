@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A tune, written as steps of a scale rather than as notes, so that it can be played in any key and turned from bright to dark.</summary>
 internal sealed record Melody

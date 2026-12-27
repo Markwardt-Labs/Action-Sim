@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A row of the command menu.</summary>
 /// <param name="Label">What it says.</param>

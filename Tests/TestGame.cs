@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A host and its players on a simulated network, all advanced together.</summary>
 internal sealed class TestGame

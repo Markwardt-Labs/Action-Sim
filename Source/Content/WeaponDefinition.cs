@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A weapon: the moves it gives and how its holder blocks and steps aside.</summary>
 internal sealed record WeaponDefinition

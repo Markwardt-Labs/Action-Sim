@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The pages of the hero, in the order of their tabs.</summary>
 internal enum HeroTab

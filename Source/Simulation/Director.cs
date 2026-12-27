@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Runs the match: the lobby where the leader sets up a battle, the battle itself, and the scores at the end, after which the lobby opens again.</summary>
 internal sealed class Director(World world)

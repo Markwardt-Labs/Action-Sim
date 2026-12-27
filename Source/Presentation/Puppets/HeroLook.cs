@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Dresses a puppet as the hero of a player: the body, the face, the hair and the outfit the player chose, and a weapon in its hand.</summary>
 internal interface IHeroLook

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The mere without its water, which hangs overhead in slow globes: a way on foot across the bed, past the hulk to the winter boathouse.</summary>
 internal sealed class DryMerePlan

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Shuts the eyes of a body for a moment every few seconds, and for as long as it is told to.</summary>
 /// <param name="number">A number that tells one body from another, so that not all of them blink at once.</param>

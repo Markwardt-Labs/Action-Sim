@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The real screen of a match on a network that only exists in memory, for the tests that play it with the hands of a player and

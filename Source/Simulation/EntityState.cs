@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>State the network carries as a fixed list of integers.</summary>
 internal interface IEntityState

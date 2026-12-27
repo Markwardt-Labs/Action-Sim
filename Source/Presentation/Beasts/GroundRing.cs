@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A ring of light on the ground that says where something is about to come down.</summary>
 internal sealed partial class GroundRing : MeshInstance3D

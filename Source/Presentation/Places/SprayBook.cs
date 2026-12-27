@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Paints the leaves, blades and flowers that foliage is made of, all in one picture. Its red says how light a place is, its green how

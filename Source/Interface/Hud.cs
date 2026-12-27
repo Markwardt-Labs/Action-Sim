@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything drawn over a match or over the story.</summary>
 internal sealed partial class Hud : Control

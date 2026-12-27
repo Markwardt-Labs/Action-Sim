@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The people who only live in the town: their timetable can be kept, they come and go with the parts of the story, and they are in nobody's way.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

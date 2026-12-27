@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Works out how a hero holds itself from what the simulation says it does. Nothing is remembered but the last pose, which every

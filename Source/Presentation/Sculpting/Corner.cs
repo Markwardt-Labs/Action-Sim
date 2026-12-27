@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A corner of the surface of a body, which faces can share.</summary>
 /// <param name="At">Where it is while the body stands at rest.</param>

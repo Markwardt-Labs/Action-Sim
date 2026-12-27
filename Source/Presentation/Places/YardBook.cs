@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the things are built that people leave standing in lanes, gardens and fields.</summary>
 internal sealed class YardBook

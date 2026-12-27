@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a test does to a running scene: lets frames pass, waits for something, and presses keys, buttons and sticks the way the engine reports them.</summary>
 /// <param name="scene">The scene the test runs in.</param>

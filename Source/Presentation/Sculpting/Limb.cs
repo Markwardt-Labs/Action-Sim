@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Something a surface can be wrapped around: a part of the body, a lock of hair, a tail of cloth. It tells where its surface is at

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A punt, which rocks on the water as long as there is any below it.</summary>
 internal sealed partial class PuntView : PropView

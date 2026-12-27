@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The low wall of light that stands around a court for as long as a bout is fought on it, and keeps those who fight inside.</summary>
 internal sealed partial class CourtFence : Node3D

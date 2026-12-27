@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// One line of a page of choices: what is chosen and the choice made, either one of a list of names or one of a row of colors. While the line has the focus, left and right change the choice, and so does a click on a color or beside the name.

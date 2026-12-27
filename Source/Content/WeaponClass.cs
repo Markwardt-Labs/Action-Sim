@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The classes of weapons, each named for the fighter who uses it.</summary>
 internal enum WeaponClass

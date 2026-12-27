@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The same protocol over real sockets.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

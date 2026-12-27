@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a party is asked to do. The numbers are sent.</summary>
 internal enum ObjectiveId

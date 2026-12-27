@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Two players that take turns, so that one loop fades out while the next one fades in.</summary>
 /// <typeparam name="T">What tells one loop from the other. Its first value is silence.</typeparam>

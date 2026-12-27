@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes an empty node in place of every windmill, and counts how often it is shown.</summary>
 internal sealed class FakePieces : IPieceMaker

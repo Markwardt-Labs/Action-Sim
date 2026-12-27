@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The way of one arm, and of the blade in its hand, through an action.</summary>
 /// <param name="Beats">Moments of the action, in rising order, between which the arm moves in one flowing line.</param>

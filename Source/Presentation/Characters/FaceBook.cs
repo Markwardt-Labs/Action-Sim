@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The faces a player can pick from.</summary>
 internal sealed class FaceBook

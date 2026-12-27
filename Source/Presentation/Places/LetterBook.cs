@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Paints the letters of the town, the way Elsbeth does, who paints all of its signs.</summary>
 internal sealed class LetterBook

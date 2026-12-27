@@ -4,7 +4,7 @@ config_version=5
 
 [application]
 
-config/name="ActionSim"
+config/name="Lingering Sky"
 run/main_scene="res://Scenes/Main.tscn"
 run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
@@ -22,7 +22,7 @@ window/stretch/aspect="expand"
 
 [dotnet]
 
-project/assembly_name="ActionSim"
+project/assembly_name="LingeringSky"
 
 [shader_globals]
 

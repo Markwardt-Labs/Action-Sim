@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The bones of a body that are posed, named as the humanoid profile of the engine names them.</summary>
 internal enum BodyBone

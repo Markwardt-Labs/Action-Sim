@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes what can be heard all the time in a place. Everything in it is laid around a loop, so that it never begins or ends.</summary>
 /// <param name="seed">What its noise is drawn from.</param>

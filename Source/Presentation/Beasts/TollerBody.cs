@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A toller: a tall body bent like a crook, wrapped in torn dusk, that goes on long arms and carries a cracked bell where others have a head.</summary>
 internal sealed class TollerBody : BeastBody

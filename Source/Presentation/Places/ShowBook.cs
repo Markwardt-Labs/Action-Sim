@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows what people put into their windows, and what is painted, drawn or written in the town.</summary>
 internal sealed class ShowBook

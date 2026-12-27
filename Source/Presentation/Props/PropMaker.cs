@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the bodies of the things in the story that are used, carried, struck or watched.</summary>
 internal interface IPropMaker

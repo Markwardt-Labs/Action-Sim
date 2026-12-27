@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the body of a hero from what its player chose.</summary>
 internal interface ICharacterForge

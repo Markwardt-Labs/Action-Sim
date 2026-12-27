@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The Magpie on the Long Walk, the train that leaves its rails, and what the things from the shelf remember.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

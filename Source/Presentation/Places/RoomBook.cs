@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how everything is built that stands in rooms, and the odds and ends that lie about.</summary>
 internal sealed class RoomBook

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The body of the engine or of a car, with wheels that turn, lamps that can be lit, a coat of paint and a name.</summary>
 internal sealed partial class TrainBody : Node3D

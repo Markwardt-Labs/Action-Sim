@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The places a hero can be in, each with a ground of its own. The numbers are sent, so new ones go at the end.</summary>
 internal enum SceneId

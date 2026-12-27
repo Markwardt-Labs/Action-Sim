@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where heroes stand on a page, as they are dressed at the moment: a small world of its own, seen through a window without a frame.</summary>
 internal sealed partial class HeroStage : Control

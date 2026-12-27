@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the talks of the whole party are played. Whatever is not in it is seen from beside the player's own hero.</summary>
 /// <param name="places">The places they are played in, which are only drawn once somebody asks for a drama.</param>

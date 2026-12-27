@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The look of a lancer: a lanky suit of dusk armor with a pointed helm, a buckler and a long lance.</summary>
 internal sealed class LancerLook : IFoeLook

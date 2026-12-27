@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The two sides of the bout the picture is about, at the top: their names, their health, the fights they have won, and the clock between them.</summary>
 /// <param name="hud">What the display reads from.</param>

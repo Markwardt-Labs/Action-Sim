@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A player as the host knows it over the network.</summary>
 /// <param name="address">Where the player is reached.</param>

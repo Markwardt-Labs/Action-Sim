@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The moves a player can perform. The numbers are sent, so new ones go at the end.</summary>
 internal enum MoveId

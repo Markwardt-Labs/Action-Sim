@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A network that exists only in memory, with whatever delay and loss a test asks for.</summary>
 internal sealed class SimulatedNetwork

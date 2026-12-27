@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How an attack of a humanoid monster is shown. Ticks count from the start of each of its three parts.</summary>
 /// <param name="Windup">The animations of the warning.</param>

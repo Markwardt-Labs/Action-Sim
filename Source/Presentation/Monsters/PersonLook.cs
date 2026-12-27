@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The look of somebody of the story who takes up a weapon: the person as they stand in the world, with what they fight with in their hands.</summary>
 /// <param name="look">Dresses the body.</param>

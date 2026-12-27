@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Lays roofs course by course on the very slopes one can stand on, a little crooked but never by more than a hand, and builds their chimneys.</summary>
 internal sealed class Roofer

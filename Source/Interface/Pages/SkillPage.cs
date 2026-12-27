@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the hero can do: the skills, once anything is known of them, and what comes with the tool in hand.</summary>
 /// <param name="art">What it is decorated with.</param>

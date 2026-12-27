@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The materials one place is shown with. They share their pictures with those of every other place and follow its light together.</summary>
 internal sealed class PlacePaints

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the windmill on the Rise: its tower, its sails and the works inside. Its foot is at the origin and its door looks along Z.</summary>
 internal sealed class Millwright

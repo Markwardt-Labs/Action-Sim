@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A match as the player meets it: the real screen with its display, camera and controls, on a network that only exists in memory,

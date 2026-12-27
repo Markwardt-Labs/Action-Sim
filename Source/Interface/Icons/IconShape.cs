@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A shape on an icon, which reaches from minus one to one both across and down.</summary>
 /// <param name="Depth">Gets how deep inside the shape a place is, less than zero outside of it.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Splits packets too long for one datagram and puts them back together.</summary>
 internal sealed class FragmentAssembler

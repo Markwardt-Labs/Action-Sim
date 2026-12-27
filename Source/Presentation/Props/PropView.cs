@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The body of a thing in the story that is used, carried, struck or watched. The view of the world puts it in its place and turns it.</summary>
 internal abstract partial class PropView : Node3D

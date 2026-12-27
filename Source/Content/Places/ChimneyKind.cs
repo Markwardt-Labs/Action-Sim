@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the chimney of a house is like.</summary>
 internal enum ChimneyKind

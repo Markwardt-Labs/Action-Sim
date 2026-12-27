@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the furniture is built that stands along the walls of rooms: benches, cases, desks, tables, the booth of the station and the chimneypiece. Whatever leans on a wall ends at the back of its solid.</summary>
 internal sealed class FurnitureBook

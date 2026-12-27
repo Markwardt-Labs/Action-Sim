@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a spark looks like. The numbers are what the shader tells them apart by.</summary>
 internal enum SparkShape

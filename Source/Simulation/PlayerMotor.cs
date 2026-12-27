@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Moves one player by one tick. The host runs it and so does the client that predicts its own player, so it only depends on the

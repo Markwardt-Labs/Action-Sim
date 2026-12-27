@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An animation of a body, sampled at a steady rate so that any moment of it can be read without the engine's player.</summary>
 /// <param name="name">The name it was asked for by.</param>

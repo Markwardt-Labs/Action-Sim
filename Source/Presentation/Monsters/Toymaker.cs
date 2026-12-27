@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Makes the bodies of the monsters that are no humans. Each is put together from rigid parts, every one of which has a number and is

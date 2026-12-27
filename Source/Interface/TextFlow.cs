@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Breaks a text into lines that fit a width. The lines are found from the whole text, so that nothing jumps while it is written out letter by letter.</summary>
 /// <param name="font">The typeface.</param>

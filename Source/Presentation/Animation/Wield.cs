@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The path of a long thing held in both hands through an action. The animations hold nothing like it, so the body moves as they

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the camera shows of a drama from one cut to the next. It always moves a little, and comes to rest the longer it lasts.</summary>
 /// <param name="Line">The line it cuts in at.</param>

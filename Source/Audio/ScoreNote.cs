@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One note of a piece of music.</summary>
 /// <param name="Instrument">What it is played on.</param>

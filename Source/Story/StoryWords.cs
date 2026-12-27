@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Every word of the story that is not part of a talk: tasks, titles, hints and what is said in passing.</summary>
 internal sealed class StoryWords

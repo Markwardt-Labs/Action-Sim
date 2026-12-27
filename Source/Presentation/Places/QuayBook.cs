@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the things are built that belong to boats, to fishing and to the trains.</summary>
 internal sealed class QuayBook

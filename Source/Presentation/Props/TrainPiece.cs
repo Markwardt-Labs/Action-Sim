@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of the train as it stands at the platform, until it leaves.</summary>
 internal sealed partial class TrainPiece : Node3D, IStagePiece

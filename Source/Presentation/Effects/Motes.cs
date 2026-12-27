@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A cloud of soft lights that belongs to a single thing: the motes over the music box, the mist of a passage, a sparkle. Whoever shows the thing says every frame where each of them is, so that the same moment always looks the same.</summary>
 internal sealed partial class Motes : MultiMeshInstance3D

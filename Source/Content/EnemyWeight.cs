@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How an enemy takes a blow.</summary>
 internal enum EnemyWeight

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A course the camera takes by itself.</summary>
 /// <param name="Length">How long it takes, in ticks.</param>

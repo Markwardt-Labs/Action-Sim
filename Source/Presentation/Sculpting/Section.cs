@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The outline of something that keeps its shape along its length, such as a beam, a molding or the body of a carriage. Places around it are shares of its whole length, so that paint is not stretched at its corners.</summary>
 internal sealed class Section

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Paints the tiling pictures the places are covered with. Their red, green and blue say how a color changes from place to place and

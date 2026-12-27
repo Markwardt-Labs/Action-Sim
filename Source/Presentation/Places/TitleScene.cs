@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the title screen lies over: the harbor of the town on the evening of the fair, seen from a boat that drifts before the quay, with nobody about.</summary>
 internal sealed partial class TitleScene : Node3D

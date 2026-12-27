@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The body of a hero, ready to be shown on a skeleton, which takes a while to build. It is built beside the game when it is prepared

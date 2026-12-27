@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Cuts the garments of an outfit onto a body and hands out the sheets they are painted on, with the folds already in them, so that an

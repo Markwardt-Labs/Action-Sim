@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What someone sees of a match, as a test says it is.</summary>
 /// <param name="Self">The own player, or null.</param>

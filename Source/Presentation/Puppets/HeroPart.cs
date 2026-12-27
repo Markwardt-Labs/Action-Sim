@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero does while somebody speaks, besides standing there.</summary>
 /// <param name="Look">The place it looks at, in the world, or null for straight ahead.</param>

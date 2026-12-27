@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What travels over the network is small and comes out as it went in.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

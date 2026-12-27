@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What hangs on the walls of a house or is set into them, and tells who lives there.</summary>
 internal enum TrinketKind

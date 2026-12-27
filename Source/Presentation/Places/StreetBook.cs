@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how everything is built that stands about in the lanes, on the quay and in the gardens.</summary>
 /// <param name="plan">The place it all stands in, or null when a piece is made for itself.</param>

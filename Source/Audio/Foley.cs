@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The bench at which single sounds are made. Each is made on whichever thread asks for it, so a bench is never shared.</summary>
 /// <param name="seed">What its noise is drawn from, so that a sound is the same every time it is made.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Two punts lashed together, which give a little on the water but stay level, since heroes stand and fight on them.</summary>
 internal sealed partial class RaftPiece : Node3D, IStagePiece

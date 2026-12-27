@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A globe of water that hangs in the air, with a fish in some that has not noticed.</summary>
 internal sealed partial class GlobeView : Node3D, IStagePiece

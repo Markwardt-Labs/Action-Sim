@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Draws the ground of a place as seen from straight above, to check that what stands where makes sense.</summary>
 [ExcludeFromCodeCoverage]

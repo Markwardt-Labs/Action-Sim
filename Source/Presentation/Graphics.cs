@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Draws the picture as fine as the player wants it: tells the engine and the shaders, and dresses skies and suns.</summary>
 internal interface IGraphics

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A form: which moves the attack button gives and how the player's abilities change.</summary>
 internal sealed record FormDefinition

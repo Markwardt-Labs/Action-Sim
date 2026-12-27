@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Tests what one sees of the places of the story: that all of it is built, and that it lies where one stands.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

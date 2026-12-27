@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A row of joints that swings behind the body it hangs on: a tail, a fin, a string of trinkets. It is drawn toward the way it is posed

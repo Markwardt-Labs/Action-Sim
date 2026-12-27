@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the player can set: how it comes, the levels of the picture, keys and buttons of their own, and the panel it is all set on.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

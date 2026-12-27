@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A line drawn on a sheet, straight from point to point or curved through them. All its measures are in meters.</summary>
 internal sealed class Track

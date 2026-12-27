@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything a player can pick from to make their hero their own, and what an appearance means in it.</summary>
 internal interface IWardrobe

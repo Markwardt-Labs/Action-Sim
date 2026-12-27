@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A way that leads elsewhere. For variants zero to two it is an arch of mist through which one sees where it goes, and at stage one,

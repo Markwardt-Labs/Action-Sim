@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A player as the scoreboard lists it.</summary>
 /// <param name="Id">The entity.</param>

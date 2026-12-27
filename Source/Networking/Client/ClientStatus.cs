@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How far a connection to a host has come.</summary>
 internal enum ClientStatus

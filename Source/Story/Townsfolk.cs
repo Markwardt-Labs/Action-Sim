@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The people of the story who can be met. The numbers are sent, so new ones go at the end.</summary>
 internal enum Townsfolk

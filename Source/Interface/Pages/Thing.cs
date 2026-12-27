@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something a hero can have in the bag, and all there is to show of it.</summary>
 internal sealed record Thing

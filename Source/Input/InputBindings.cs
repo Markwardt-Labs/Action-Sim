@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The names of the game's input actions and the keys and buttons they start out on.</summary>
 internal interface IInputBindings

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A player's move as a record of ticks: when it strikes, how it carries the player, and when something else may follow.</summary>
 internal sealed record MoveDefinition

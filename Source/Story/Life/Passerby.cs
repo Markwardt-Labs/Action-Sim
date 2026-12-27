@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Somebody who only lives in the town, on the round of their day: from stop to stop, in at a door and out again, and with a word for whoever turns to them.</summary>
 /// <param name="routine">How they spend their days.</param>

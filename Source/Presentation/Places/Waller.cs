@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds walls, quays, hedges and fences along the runs of the plan.</summary>
 /// <param name="gardener">Plants the hedges.</param>

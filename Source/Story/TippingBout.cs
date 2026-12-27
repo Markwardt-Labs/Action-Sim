@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A bout of tipping on a raft: whoever goes into the water has lost a point.</summary>
 /// <param name="stage">What scenes are set with.</param>

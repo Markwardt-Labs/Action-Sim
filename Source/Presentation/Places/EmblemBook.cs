@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Draws the pictures on the signs of the town, which nobody needs to read, and the numbers beside its doors. Both are laid out four by four.</summary>
 internal sealed class EmblemBook

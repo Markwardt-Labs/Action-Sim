@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What bodies stand on and run into: slopes, boxes, roofs, water and edges, and that every place of the story can be walked.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

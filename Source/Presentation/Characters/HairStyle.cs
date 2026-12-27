@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A way to wear the hair that a player can pick, with or without a hat or a helmet on it.</summary>
 /// <param name="Name">What it is called.</param>

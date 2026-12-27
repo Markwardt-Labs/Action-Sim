@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The way of a body through an action that is written by hand: hips and chest move in one flowing line, and a foot stays where it is set down until it takes a step.</summary>
 /// <param name="Beats">Moments of the action, in rising order.</param>

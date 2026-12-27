@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The courses the camera takes by itself, in the place each is seen in.</summary>
 internal sealed class ShotBook

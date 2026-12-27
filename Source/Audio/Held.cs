@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A kind of tone that is held for as long as it is blown or bowed, or sung.</summary>
 internal sealed record Held

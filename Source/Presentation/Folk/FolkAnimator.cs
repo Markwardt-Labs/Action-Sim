@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Works out how one of the townsfolk holds itself from what the simulation says it is busy with. The animations move the body, and

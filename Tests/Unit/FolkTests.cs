@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The people of the story: everybody is in the book, looks like nobody else and can be shown at whatever they are busy with.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

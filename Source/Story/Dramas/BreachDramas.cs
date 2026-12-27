@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the talks around the breach are played: at the fair, at the box, below the broken sky and before the two from outside.</summary>
 /// <param name="places">The places they are played in.</param>

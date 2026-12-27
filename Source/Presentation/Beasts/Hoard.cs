@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a magpie has picked up: broken glass, spoons, coins, keys and a cracked mirror, each of which hangs down from a place.</summary>
 /// <param name="sculpt">What they are made of. The pieces of one kind share a sheet.</param>

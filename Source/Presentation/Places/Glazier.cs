@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Sets the windows, doors, lamps and signs into the walls of houses. It works in the frame of a wall, with X to the right, Y up and Z out of it.</summary>
 internal sealed class Glazier

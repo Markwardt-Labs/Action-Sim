@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The homes along Low Street and on the Stair.</summary>
 internal sealed class ShoreHomes

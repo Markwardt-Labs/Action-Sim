@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How everybody is doing, over the whole picture: the scores of all players, or the bracket of a tournament. It comes up by itself

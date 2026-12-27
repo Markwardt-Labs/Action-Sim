@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The bodies of heroes, which are built in code from the choices of their players: the measures they are built by, the garments and

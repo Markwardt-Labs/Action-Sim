@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Bouts until one is left. They are fought at the same time on courts of their own, as many as the arena has, and the next one

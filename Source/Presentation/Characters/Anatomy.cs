@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what a body shows of itself: the head, the ears, the hands and the stretches of arm and leg that nothing covers.</summary>
 /// <param name="fit">What the body is built with.</param>

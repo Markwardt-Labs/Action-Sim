@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What one sees who stops at a door and looks, by the number beside it.</summary>
 internal sealed class DoorWords

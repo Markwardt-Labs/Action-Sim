@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Conversions between yaw angles and horizontal directions, with yaw zero looking along positive Z, the way the models face.</summary>
 internal static class Heading

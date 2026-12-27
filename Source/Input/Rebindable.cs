@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something the player can put on another key or button.</summary>
 /// <param name="Action">The input action.</param>

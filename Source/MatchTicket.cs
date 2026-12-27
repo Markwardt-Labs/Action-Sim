@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What it takes to enter a match: where its host is, who enters, and the host itself when it runs in this game.</summary>
 /// <param name="Host">Where the host is reached.</param>

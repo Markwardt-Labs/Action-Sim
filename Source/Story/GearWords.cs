@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the small things a hero comes by are called, and what they are good for.</summary>
 internal sealed class GearWords

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The inside of a car of the train under way. It rocks a little, and whatever hangs in it swings along.</summary>
 internal sealed partial class CabinPiece : Node3D, IStagePiece

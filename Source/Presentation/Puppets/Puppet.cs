@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A humanoid body on the bones of a skeleton: a surface that bends with all of them and carries tails of hair and cloth that swing by

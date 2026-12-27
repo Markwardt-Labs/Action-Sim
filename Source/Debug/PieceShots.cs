@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Takes pictures of every set piece and every prop on a plain ground, in all their stages, with a hero beside the large ones for scale and with strips of film of whatever moves.</summary>
 /// <param name="main">The game.</param>

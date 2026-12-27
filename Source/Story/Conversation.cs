@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Runs the talks: those between one player and somebody of the story, and those the whole party is in together.</summary>
 /// <param name="world">The world.</param>

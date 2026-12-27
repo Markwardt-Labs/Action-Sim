@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Paints an icon in code, shape over shape. Every shape is rounded at its edge and lit from the upper left, with a warm light side, a shade that deepens its color and a dark line around it, so that all icons are of one hand. It needs nothing of the engine but its math.

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The host of a match: it alone simulates the world, takes the inputs of the players and tells them what happens.</summary>
 internal sealed class GameServer

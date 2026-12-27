@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How a creature that is no human is built: where its joints are while it stands at rest, and the surface that is sculpted and painted

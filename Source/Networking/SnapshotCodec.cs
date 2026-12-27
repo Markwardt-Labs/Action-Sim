@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Turns frames into snapshots that only say what changed, and back.</summary>
 internal sealed class SnapshotCodec

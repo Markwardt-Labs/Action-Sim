@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a bubble is drawn, which tells how its words are meant before they are read.</summary>
 internal enum BubbleShape

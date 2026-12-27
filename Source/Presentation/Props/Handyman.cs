@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the small things of the story, those that are carried, struck, painted with, eaten or kept on a shelf.</summary>
 internal sealed class Handyman

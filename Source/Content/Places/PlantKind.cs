@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What kind of plant grows somewhere, or what lies about among them.</summary>
 internal enum PlantKind

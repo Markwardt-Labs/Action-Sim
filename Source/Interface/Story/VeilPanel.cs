@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What lies over the picture: the dark between two scenes, the bars while the camera goes its own way, and the mist when the ground folds.</summary>
 /// <param name="hud">What the panels share.</param>

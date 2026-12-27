@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Whoever goes through a tournament together: one player, or two who fight side by side.</summary>
 /// <param name="members">The players.</param>

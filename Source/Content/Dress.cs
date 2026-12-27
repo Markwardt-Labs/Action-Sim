@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero of the story wears. The numbers are sent and saved.</summary>
 internal enum Dress

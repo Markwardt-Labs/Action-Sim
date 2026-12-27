@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What kind of thing is in a hero's bag.</summary>
 internal enum ThingKind

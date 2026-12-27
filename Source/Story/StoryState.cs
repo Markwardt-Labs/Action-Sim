@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about how far the story is that the network carries.</summary>
 internal sealed class StoryState : IEntityState

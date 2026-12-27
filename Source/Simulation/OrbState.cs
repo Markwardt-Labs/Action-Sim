@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about an orb that the network carries. It never moves: where it flies is worked out from its ticks.</summary>
 internal sealed class OrbState : IEntityState

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Woods too thick to walk through. How far a place is behind their edge is kept on a grid, and what stops a body stands along one

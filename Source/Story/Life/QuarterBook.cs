@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The timetable of one quarter of the town, and what it is written with. Stops are on lanes, squares, walks and doorsteps; the ways

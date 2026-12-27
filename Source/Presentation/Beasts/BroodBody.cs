@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A brood: the paper husk of a lantern fruit on four legs like twigs, lit from within, whose lobes hang open below and let motes out.</summary>
 internal sealed class BroodBody : BeastBody

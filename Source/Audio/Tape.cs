@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// What sounds are laid onto to be mixed. On a loop, whatever rings past the end goes on at the beginning, which is what makes it seamless.

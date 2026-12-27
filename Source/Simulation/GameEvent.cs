@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that happened once, sent to every client until it is acknowledged.</summary>
 internal sealed record GameEvent

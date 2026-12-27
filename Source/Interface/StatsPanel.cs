@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The measurements of the connection, for whoever asks for them.</summary>
 /// <param name="hud">What the display reads from.</param>

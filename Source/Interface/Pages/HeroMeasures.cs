@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a tool and two charms make of a hero, in numbers a player can compare.</summary>
 internal sealed record HeroMeasures

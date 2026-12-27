@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Takes a picture of every plant of a nursery, seen level from its front, for the cards that stand in for it far away. It works out by

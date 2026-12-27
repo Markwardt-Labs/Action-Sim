@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes up a journey that stands at some part of the story, with what a hero would have found on the way.</summary>
 internal sealed class Shortcut

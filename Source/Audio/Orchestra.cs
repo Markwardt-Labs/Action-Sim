@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays what is written in a <see cref="Score" />.</summary>
 internal sealed class Orchestra

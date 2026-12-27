@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The tab of a page. It is chosen with keys of its own or the mouse, so the cursor never rests on it.</summary>
 internal sealed partial class TabTile : Tile

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a kind of humanoid monster is shown.</summary>
 /// <param name="Scale">How large it is against the skeleton.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What blows do to those they land on.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

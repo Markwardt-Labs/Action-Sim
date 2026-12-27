@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Shows where to go: a mark over the place, or at the edge of the picture on the side it lies.</summary>
 /// <param name="hud">What the panels share.</param>

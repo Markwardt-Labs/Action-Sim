@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The way a hero came lately, for whoever walks after them: a hero has found around the water and the houses already.</summary>
 internal sealed class Trail

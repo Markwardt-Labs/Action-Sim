@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a humanoid monster holds a weapon that takes both hands in everything that is not an attack.</summary>
 /// <param name="Length">How far its point is from the right hand.</param>

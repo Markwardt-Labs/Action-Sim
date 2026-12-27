@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the camera of the story does by itself: it stays inside a room, sits where two who talk are seen, and glides along its courses.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

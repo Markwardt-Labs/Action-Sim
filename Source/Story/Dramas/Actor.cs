@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Somebody with a part in a drama: one of the people of the story, or one of the heroes by their place in the party.</summary>
 /// <param name="Who">Who of the people of the story it is, or null for a hero.</param>

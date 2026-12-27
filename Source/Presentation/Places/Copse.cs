@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>All plants of a square that look alike, as crowds of each of their versions.</summary>
 /// <param name="model">What they look like.</param>

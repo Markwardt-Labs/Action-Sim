@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A line of points on the map, open like a lane or closed like a shore, that tells how far a place is from it.</summary>
 /// <param name="points">Its points, as X and Z.</param>

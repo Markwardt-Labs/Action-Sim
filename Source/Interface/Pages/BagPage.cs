@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything the hero owns, sorted by kind, with an empty compartment for whatever is still to be found.</summary>
 internal sealed partial class BagPage : HeroPage

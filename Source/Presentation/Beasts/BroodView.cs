@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A brood: it totters on its four legs, swells and tips over to spill its motes, spins with its lobes flying and falls forward with all it weighs.</summary>
 internal sealed partial class BroodView : BeastView

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a body is built with: its measures, the surface gathered so far and the paints its wearer chose.</summary>
 /// <param name="body">The measures of the body.</param>

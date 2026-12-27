@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Puts everything that belongs into a room where it stands.</summary>
 internal sealed class RoomPlan

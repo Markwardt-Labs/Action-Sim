@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Scatters what lies on a beach: pebbles in drifts, shells, sticks the water has worn smooth, and weed along the line it last reached.</summary>
 /// <param name="plan">The place.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A measure that changes along a body, given at a few places and rounded between them.</summary>
 /// <param name="keys">The places and the measure at each, in rising order of place.</param>

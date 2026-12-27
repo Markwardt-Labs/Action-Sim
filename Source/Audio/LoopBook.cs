@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Sound that goes round and round without a seam, made in code when it is first asked for.</summary>
 /// <typeparam name="T">What tells one from the other.</typeparam>

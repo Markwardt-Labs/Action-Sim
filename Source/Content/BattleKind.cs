@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The kinds of battle. The numbers are sent, so new ones go at the end.</summary>
 internal enum BattleKind

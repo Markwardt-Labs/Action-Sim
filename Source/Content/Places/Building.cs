@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A building as it stands: everything that whoever walks around it and whoever draws it have to agree on. The ridge of its roof

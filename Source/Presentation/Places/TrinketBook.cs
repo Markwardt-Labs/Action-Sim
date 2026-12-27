@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how everything is made that hangs on the walls of a home or is set into them. It works in the frame of the wall, with X to the right, Y up and Z out of it.</summary>
 /// <param name="gardener">Lets things climb.</param>

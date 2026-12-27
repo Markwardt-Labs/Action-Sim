@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The story told over a network: every client is shown the same town, foresees its own steps in it, and is only obeyed where it may ask for something.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

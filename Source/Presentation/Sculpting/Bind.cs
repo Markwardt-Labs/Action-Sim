@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Which bones a corner of a body follows and how much each, four at most.</summary>
 /// <param name="First">The bone followed most.</param>

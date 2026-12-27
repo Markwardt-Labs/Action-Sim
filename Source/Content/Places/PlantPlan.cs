@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that grows in a forest, where nobody gets to.</summary>
 /// <param name="Kind">What it is.</param>

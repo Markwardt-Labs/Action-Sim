@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the large things a place is known by: the windmill, the hulk, the train and whatever else has a part in the story.</summary>
 internal interface ISetPieceMaker : IPieceMaker

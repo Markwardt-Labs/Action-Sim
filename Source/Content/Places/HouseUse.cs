@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a building is for, which decides what its front and its inside look like.</summary>
 internal enum HouseUse

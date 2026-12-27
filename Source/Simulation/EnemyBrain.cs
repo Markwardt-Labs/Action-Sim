@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Thinks and moves for the enemies.</summary>
 internal sealed class EnemyBrain(World world)

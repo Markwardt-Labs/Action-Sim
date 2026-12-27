@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a blade is cut: flat in the middle, with a dark inlay that carries a strip of light, and falling off to an edge on either side.</summary>
 /// <param name="Foot">How far above the hand it starts.</param>

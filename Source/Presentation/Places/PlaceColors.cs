@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The colors the town is painted in. They are few and warm, so that everything in it belongs together.</summary>
 internal sealed class PlaceColors

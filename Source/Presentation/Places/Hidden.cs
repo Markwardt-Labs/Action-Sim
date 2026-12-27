@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Which side of a block nobody ever sees, so that it is left out along with its edges.</summary>
 internal enum Hidden

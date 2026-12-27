@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what is made of boards, beams, moldings and ropes: the shapes that things are put together from where a body is wrapped around limbs.</summary>
 /// <param name="sculpt">What it is all added to.</param>

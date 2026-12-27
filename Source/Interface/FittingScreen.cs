@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The page a player makes the hero of a journey on, with whoever else has come and whether they are ready. The story begins once everybody has locked in.</summary>
 internal sealed partial class FittingScreen : Control

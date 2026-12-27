@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the humanoid monsters are shown: which animation plays at which tick of which attack. What any monster is heard doing is here too.</summary>
 internal interface IFoeArtBook

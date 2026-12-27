@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Hangs up the lanterns of the fair, from lamp to lamp along the lane and across the Crook.</summary>
 /// <param name="plan">The town.</param>

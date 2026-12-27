@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The talks of the story. The numbers are sent.</summary>
 internal enum TalkId

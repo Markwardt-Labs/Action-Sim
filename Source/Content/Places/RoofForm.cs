@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A roof as a handful of slopes, of which the lowest counts at every place. Whoever stands on it and whoever draws it reckon with the

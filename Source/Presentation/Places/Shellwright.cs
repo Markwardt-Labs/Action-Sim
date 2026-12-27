@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Raises the walls and lays the roof of whatever somebody lives in, from a whole house down to a dormer.</summary>
 /// <param name="walls">Knows how walls are made.</param>

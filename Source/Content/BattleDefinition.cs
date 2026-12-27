@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A kind of battle: what it is called and what the leader can set for it.</summary>
 internal sealed record BattleDefinition

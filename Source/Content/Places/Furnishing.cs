@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that stands or hangs in a room. It is measured from a wall, so that it cannot come away from it when a room is larger or smaller.</summary>
 /// <param name="Kind">What it is.</param>

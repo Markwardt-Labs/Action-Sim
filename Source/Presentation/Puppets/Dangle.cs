@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Swings the hair and the cloth that hang loose on a body. Every joint of a chain has a weight of its own: it is carried along by the

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The rules of the battles in which everybody comes back after a fall: how they are set up, who harms whom, and how they end.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

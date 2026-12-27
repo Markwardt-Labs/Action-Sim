@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A line of a list.</summary>
 /// <param name="art">What it is decorated with.</param>

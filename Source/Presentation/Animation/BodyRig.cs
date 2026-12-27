@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The skeleton every humanoid body shares: which bone hangs on which, and where each one is at rest. At rest the body stands with

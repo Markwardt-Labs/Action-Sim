@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything the rules are made of: moves, spells, forms, enemies, battles and places.</summary>
 internal interface IGameContent

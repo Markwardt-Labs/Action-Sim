@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Bends a pose by hand, for what the animations do not hold: legs by the angles of their joints, arms by where they point, and a

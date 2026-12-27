@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A talk that is going on.</summary>
 /// <param name="id">Which one.</param>

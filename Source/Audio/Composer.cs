@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Writes the music of the story, nearly all of which is the phrase of the music box turned over.</summary>
 /// <param name="songs">The tunes it is made of.</param>

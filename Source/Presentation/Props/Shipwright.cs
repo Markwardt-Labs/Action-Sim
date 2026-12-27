@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what floats, what once did and what will one day: the hulk, the punts, the raft, a boat on trestles and a wreck. Each has its bow along Z.</summary>
 internal sealed class Shipwright

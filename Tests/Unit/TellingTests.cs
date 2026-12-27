@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The story as the player meets it: the real screen on a network that only exists in memory. The picture waits for the place, talks

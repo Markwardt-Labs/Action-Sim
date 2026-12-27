@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a pilot of the story sees of it, on the host or on a player's own machine.</summary>
 /// <param name="Self">The pilot's own hero.</param>

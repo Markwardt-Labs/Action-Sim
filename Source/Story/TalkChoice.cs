@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An answer a hero can give at the end of a talk.</summary>
 /// <param name="Text">What the hero answers.</param>

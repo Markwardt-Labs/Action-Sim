@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A ring, shell or pillar of the effect layer, which is taken from a pool, swells, fades and is free again.</summary>
 /// <param name="node">The mesh that shows it.</param>

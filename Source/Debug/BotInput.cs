@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Plays a hero by itself for scripted scenarios: it runs at whoever is nearest, strikes, holds its guard up against some of the

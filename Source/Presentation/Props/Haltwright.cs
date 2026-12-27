@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the water tower of the Halt, under which Posy has a workshop, and the inside of a car of the train.</summary>
 internal sealed class Haltwright

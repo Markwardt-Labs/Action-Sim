@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Frames roofs: turns a shape and its measures into slopes.</summary>
 internal sealed class RoofFramer

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A face a player can pick: the measures its picture is painted by, in meters on the head. They are those of a woman's face; a man's eyes are painted narrower and his brows lower and heavier.</summary>
 internal sealed record FaceStyle

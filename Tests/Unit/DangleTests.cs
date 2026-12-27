@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How hair and cloth swing on a body: a skirt lies on the legs beneath it, what is sewn together stays together, and all of it hangs still again after whatever the body went through.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

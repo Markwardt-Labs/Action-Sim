@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Tests the rooms one can go into: that everything in them stands or hangs somewhere, and nothing in something else.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

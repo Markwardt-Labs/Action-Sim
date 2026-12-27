@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a leg is held, in degrees against hanging straight down from the hips.</summary>
 /// <param name="Lift">How far the thigh is raised to the front, or trails behind when it is below zero.</param>

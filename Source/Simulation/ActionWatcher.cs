@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Carries out what the actions of the players cause in the world: spells take effect and shots fly.</summary>
 internal sealed class ActionWatcher(World world)

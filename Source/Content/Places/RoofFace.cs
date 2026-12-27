@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One flat side of a roof.</summary>
 /// <param name="Corners">Its corners in order, as X and Z of the roof.</param>

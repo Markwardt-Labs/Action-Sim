@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Hands the orbs that enemies leave behind to the players who come near.</summary>
 internal sealed class OrbSystem(World world)

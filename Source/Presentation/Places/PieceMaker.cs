@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes some of the things that stand about in a place.</summary>
 internal interface IPieceMaker

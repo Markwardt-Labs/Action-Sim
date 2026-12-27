@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Tells the story on the host: plays the scripts of its parts one after the other, and keeps the people and things in them. The
@@ -553,7 +553,7 @@ internal sealed class StoryDirector
         state.IsTrial = true;
         WeaponId tool = player.Own is { } own and not WeaponId.Bare ? own : WeaponId.Knife;
         SkillId skill = state.Skill != SkillId.None ? state.Skill : beat > StoryBeat.Memories ? SkillId.Roll : SkillId.None;
-        HeroRecord hero = shortcut.To(beat, tool).Hero with { Skill = skill, Dress = beat > StoryBeat.Departure ? ActionSim.Dress.TravelingCoat : ActionSim.Dress.Own };
+        HeroRecord hero = shortcut.To(beat, tool).Hero with { Skill = skill, Dress = beat > StoryBeat.Departure ? LingeringSky.Dress.TravelingCoat : LingeringSky.Dress.Own };
         hero.Sanitize().Equip(state);
         player.Own = state.Weapon;
         player.WetSince = 0;

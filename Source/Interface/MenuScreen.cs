@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The title screen: play the story or a match, change the settings.</summary>
 internal sealed partial class MenuScreen : Node
@@ -36,8 +36,8 @@ internal sealed partial class MenuScreen : Node
         root.AddChild(veil);
         root.AddChild(Shade(new Vector2(0.62f, 0), 0.72f));
         root.AddChild(Shade(new Vector2(0, -0.3f), 0.6f));
-        root.AddChild(Words("ACTION SIM", ui.Title, 104, ui.Gold, new Vector2(76, 42), 8));
-        root.AddChild(Rule(new Vector2(84, 168), 600));
+        root.AddChild(Words("LINGERING SKY", ui.Title, 104, ui.Gold, new Vector2(76, 42), 8));
+        root.AddChild(Rule(new Vector2(84, 168), 800));
         root.AddChild(Words("A town on the water, and what is under the sky of it", ui.Text, 26, ui.Paper, new Vector2(84, 175), 4));
         VBoxContainer buttons = new() { Position = new Vector2(84, 290) };
         buttons.AddThemeConstantOverride("separation", 14);

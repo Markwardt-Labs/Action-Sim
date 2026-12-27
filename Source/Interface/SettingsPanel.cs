@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The settings, on the four pages of <see cref="SettingsTab"/>. Whatever is changed shows at once and is kept. It is the same on the

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Grows everything green, gold and rust: trees, hedges, reeds, grass and what climbs up walls.</summary>
 /// <param name="plan">The place it all grows in.</param>

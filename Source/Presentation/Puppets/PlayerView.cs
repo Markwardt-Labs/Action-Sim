@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A hero in the world: the puppet, its blades and their streaks, and the name above its head.</summary>
 internal sealed partial class PlayerView : Node3D

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The name and the health of what the player aims at, in the upper right corner.</summary>
 /// <param name="hud">What the display reads from.</param>

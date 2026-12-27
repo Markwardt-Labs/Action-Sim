@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is kept of a story between two evenings: it comes back as it was, whatever cannot be is made good, and a guest keeps what they earn.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

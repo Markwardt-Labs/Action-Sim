@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Builds hair, and what is worn on the head, out of a few kinds of shapes: a cap that lies on the skull, broad locks that are combed

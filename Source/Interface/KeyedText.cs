@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A text broken into lines, in which words in braces stand for buttons and are written as those of whatever the player uses.</summary>
 internal sealed class KeyedText

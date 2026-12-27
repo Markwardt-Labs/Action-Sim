@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A stand of reeds that sways. Cut, which is stage one, it falls over and only its stumps stay.</summary>
 /// <param name="fitter">Puts models on nodes.</param>

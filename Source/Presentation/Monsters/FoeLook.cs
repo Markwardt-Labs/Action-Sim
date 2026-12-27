@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Dresses a puppet as a kind of humanoid monster.</summary>
 internal interface IFoeLook

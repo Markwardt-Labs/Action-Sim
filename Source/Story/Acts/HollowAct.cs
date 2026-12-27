@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The changed town: the Halt that holds longest, and the three errands out from it in any order.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

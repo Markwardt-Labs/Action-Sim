@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A glint in a corner, which is a charm that somebody lost.</summary>
 internal sealed partial class GlintView : PropView

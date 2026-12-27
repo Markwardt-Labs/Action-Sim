@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is off, or has changed, about the town at the moment. The bits are sent.</summary>
 [Flags]

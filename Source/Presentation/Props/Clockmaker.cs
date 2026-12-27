@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what holds light and time: the music box, the paper lantern, the core of the engine, the lamp by the way and the clock of the platform.</summary>
 internal sealed class Clockmaker

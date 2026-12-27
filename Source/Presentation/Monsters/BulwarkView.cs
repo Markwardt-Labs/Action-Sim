@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A bulwark: a great round golem behind a brass face plate, with fists that hang to the ground.</summary>
 internal sealed partial class BulwarkView : EnemyView

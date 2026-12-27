@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays the story by itself: goes where it is sent, talks to whoever waits, does the chores and fights. It is what shows that the chapter can be finished.</summary>
 /// <param name="content">The game content.</param>

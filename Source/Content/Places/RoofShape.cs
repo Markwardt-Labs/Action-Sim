@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The shape of a roof whose ridge, where it has one, runs along its own X.</summary>
 internal enum RoofShape

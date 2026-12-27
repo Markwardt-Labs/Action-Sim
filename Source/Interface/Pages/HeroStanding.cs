@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the hero, the party and the story stand at a moment.</summary>
 internal sealed record HeroStanding

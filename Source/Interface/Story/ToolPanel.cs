@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Holds a card over each of the tools that the heroes choose from, with what sets it apart from the others.</summary>
 internal sealed partial class ToolPanel : HudPanel

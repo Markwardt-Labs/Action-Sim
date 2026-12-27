@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The journeys of the player, kept between runs of the game.</summary>
 internal interface IJourneyStore

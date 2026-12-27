@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A stretch of the story, as scripts for the parts in it.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

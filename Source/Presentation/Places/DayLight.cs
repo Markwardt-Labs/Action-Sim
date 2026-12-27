@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about the light, the sky and the air of a place at one moment.</summary>
 internal sealed record DayLight

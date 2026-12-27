@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the houses: walls of stone, plaster and boards with their beams, and rooms where one can walk in.</summary>
 internal sealed class Housewright

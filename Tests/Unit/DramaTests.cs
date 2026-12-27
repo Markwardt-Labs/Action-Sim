@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The dramas on the host alone: that everybody finds their mark, that the camera sees whom it is about, and that each comes to its end by itself, for a hero alone and for a full party.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

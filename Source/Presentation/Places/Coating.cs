@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a surface of a place is covered with. Each has a tiling picture, and the numbers are the places of those in the stack of them.</summary>
 internal enum Coating

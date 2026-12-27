@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What sets one house apart from the next, drawn from its seed.</summary>
 internal sealed record HouseStyle

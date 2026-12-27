@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A single spark of the effect layer, which flies, fades and is gone.</summary>
 /// <param name="position">Where it starts.</param>

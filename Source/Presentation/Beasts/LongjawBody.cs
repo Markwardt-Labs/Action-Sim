@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A longjaw: a great darter that has left the water, with a lower jaw longer than the upper one, plates of bone down its back, two fins it walks on and torn ones that trail behind it.</summary>
 internal sealed class LongjawBody : BeastBody

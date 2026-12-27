@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a long thing is held at a tick of an action.</summary>
 /// <param name="Tick">The tick.</param>

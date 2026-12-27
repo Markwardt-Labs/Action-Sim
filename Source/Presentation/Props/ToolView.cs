@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A tool that one can fight with. It lies on its side, or stands on a barrel in a shaft of light for as long as heroes are to choose one.</summary>
 /// <param name="fitter">Puts models on nodes.</param>

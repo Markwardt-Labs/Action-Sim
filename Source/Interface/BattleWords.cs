@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What battle mode says about its rules, its clock and the stages of a tournament.</summary>
 internal sealed class BattleWords

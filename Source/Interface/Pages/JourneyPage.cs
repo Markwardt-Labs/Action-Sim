@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How far the story has come: its stretches as lanterns on a line over the water, what happened in each, and what there is to do now.</summary>
 internal sealed partial class JourneyPage : HeroPage

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The stretches the story is told in, in their order. Each can be begun by itself, which is where a saved journey goes on. The numbers are sent and saved, so new ones of a later chapter go at the end.</summary>
 internal enum StoryBeat

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where the camera is at one moment of its course.</summary>
 /// <param name="Tick">The moment, from the beginning.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Who stands beside a page of the hero.</summary>
 internal enum StageShot

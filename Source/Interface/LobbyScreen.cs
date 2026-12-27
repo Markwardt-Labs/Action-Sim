@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The page over the lobby: on one side the battle, which the leader sets up and everyone else can read, on the other what the own

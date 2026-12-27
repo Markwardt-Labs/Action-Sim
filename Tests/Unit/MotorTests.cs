@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a player moves and what the buttons start.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

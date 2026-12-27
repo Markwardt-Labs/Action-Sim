@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Works out where the camera is for a take, from where the heads of those are whom it shows.</summary>
 internal sealed class Viewfinder

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A broad lock of combed hair, which lies side by side with others and runs out into a point.</summary>
 /// <param name="Turn">Where around the head its point is.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows every painted model of the set pieces and the props by name, so that one that is needed in two places is built only once.</summary>
 /// <param name="kit">Builds and keeps the models.</param>

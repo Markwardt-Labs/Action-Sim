@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the tokens that prove a player can be reached at the address it claims, and the sessions of those let in.</summary>
 internal sealed class JoinGate

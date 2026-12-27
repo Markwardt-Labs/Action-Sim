@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Writes down how far the player has come while the story is played.</summary>
 /// <param name="store">Where it is written.</param>

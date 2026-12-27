@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Every arena of battle mode, from the smallest to the largest.</summary>
 internal sealed class ArenaBook

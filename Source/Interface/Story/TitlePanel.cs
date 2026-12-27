@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The large words over the picture: the name of the chapter, of a day, of a place or of a great foe.</summary>
 /// <param name="hud">What the panels share.</param>

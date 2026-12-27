@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The way the train takes when it leaves: along the rails over the mere, and straight on where they end, on the level.</summary>
 /// <param name="rails">The course of the rails, as X and Z.</param>

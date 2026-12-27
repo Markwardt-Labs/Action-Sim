@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How the reed knife is used: five cuts that run into each other, each beginning where the one before ends, with a step in every

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of the display that covers the whole screen, draws itself anew for every picture and lets the mouse through.</summary>
 /// <param name="hud">What the display reads from.</param>

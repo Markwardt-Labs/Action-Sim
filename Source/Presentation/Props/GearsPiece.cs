@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The works inside the mill, which turn with its sails.</summary>
 internal sealed partial class GearsPiece : Node3D, IStagePiece

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the command line asks for, after the <c>--</c> that separates the game's options from the engine's.</summary>
 internal sealed class LaunchOptions

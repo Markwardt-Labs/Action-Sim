@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows what light an hour has and what the story does to it.</summary>
 internal sealed class DayBook

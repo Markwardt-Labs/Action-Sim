@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the talks in the changed town are played: on the platform after waking, at the engine, and at the end of each errand.</summary>
 /// <param name="places">The places they are played in.</param>

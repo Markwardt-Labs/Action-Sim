@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Holds the pictures places are painted with, which are made once beside the game, and mixes the paints that show them.</summary>
 /// <param name="kit">Gets the shaders and the noise.</param>

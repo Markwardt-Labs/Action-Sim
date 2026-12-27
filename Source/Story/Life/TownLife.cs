@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Keeps the people going who only live in the town. It asks nothing of the scripts and tells them nothing: whether anybody is

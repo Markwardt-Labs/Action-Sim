@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An effect that stays in a place for a while: rings of fire, storms, domes, whirlpools and waves.</summary>
 internal sealed partial class ZoneView : Node3D

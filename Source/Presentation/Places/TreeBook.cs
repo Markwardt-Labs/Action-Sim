@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Grows every kind of tree and shrub in its usual size, as fine as it is seen from nearby or as simple as it is from further away.

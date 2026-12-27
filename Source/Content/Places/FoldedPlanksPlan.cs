@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The Planks as they are after the theft: three storeys of walks over still water that lead into themselves, and a way through that goes up.</summary>
 internal sealed class FoldedPlanksPlan

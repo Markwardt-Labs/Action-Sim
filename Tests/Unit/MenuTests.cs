@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The command menu a player gives orders through.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

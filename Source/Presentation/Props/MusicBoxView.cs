@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The music box on its shelf, which plays while its stage is one.</summary>
 internal sealed partial class MusicBoxView : PropView

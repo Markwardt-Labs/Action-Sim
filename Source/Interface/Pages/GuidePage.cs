@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything the hero was taught so far, to be read again, and the whole list of the controls.</summary>
 internal sealed partial class GuidePage : HeroPage

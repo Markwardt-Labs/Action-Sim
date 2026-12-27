@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Films the dramas: cuts from take to take as the lines go by and keeps whoever a take is about in the picture while they walk.</summary>
 internal sealed class DramaCamera

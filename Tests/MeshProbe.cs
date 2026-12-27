@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Reads what a mesh is made of, for the tests of the shapes and bodies that are built in code.</summary>
 internal sealed class MeshProbe

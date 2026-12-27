@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A span of ticks in which an action can strike, with the ball that strikes, or the slice of one, and what the blow does.</summary>
 internal sealed record HitDefinition

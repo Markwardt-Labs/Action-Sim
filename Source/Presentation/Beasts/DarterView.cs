@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A darter: it swims a hand above the ground, coils back like a spring, darts, and lies on its side for a while when it missed.</summary>
 internal sealed partial class DarterView : BeastView

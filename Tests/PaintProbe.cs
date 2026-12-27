@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Reads what is painted in a picture, for the tests of the bodies and the tools they are painted with.</summary>
 internal sealed class PaintProbe

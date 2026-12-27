@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The ways to wear the hair that a player can pick from, hats and helmets among them. Each is a list of locks and shapes for the hairdresser.</summary>
 internal sealed class HairBook

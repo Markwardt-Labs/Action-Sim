@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A toller: it leans on its long arms while it goes, swings its bell to hurl the sound of it, and brings the whole bell down on whoever comes close.</summary>
 internal sealed partial class TollerView : BeastView

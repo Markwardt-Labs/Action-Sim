@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the talks of the second day are played: below the roofs, on the slip, at the bread stall, in the Crook and at the edge of the water.</summary>
 /// <param name="places">The places they are played in.</param>

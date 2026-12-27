@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The shape of a body on the shared skeleton: the trunk, the neck, the arms, the legs and the head as limbs to wrap skin and clothes

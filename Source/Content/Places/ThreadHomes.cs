@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The homes along Threadside, Wash Lane and Mill Lane.</summary>
 internal sealed class ThreadHomes

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One thing painted onto a sheet.</summary>
 /// <param name="Anchor">Where around the surface distances across are counted from.</param>

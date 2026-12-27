@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The outfits a player can pick from. Each is a list of garments for the tailor and of what is sewn and painted onto them, so a new one needs no new shapes.</summary>
 internal sealed class OutfitBook

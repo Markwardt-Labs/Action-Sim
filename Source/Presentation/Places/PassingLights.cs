@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The small lights between the worlds that fly past the windows of the train, the nearer the faster.</summary>
 /// <param name="kit">The shapes and materials.</param>

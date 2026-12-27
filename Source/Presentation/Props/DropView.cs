@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An oar that leans on its post, and under its blade a drop of water that does not fall.</summary>
 internal sealed partial class DropView : PropView

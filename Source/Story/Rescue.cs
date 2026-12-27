@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Looks after the heroes: helps them out of the water, brings them back when they leave town, and lets friends help each other up.</summary>
 /// <param name="world">The world.</param>

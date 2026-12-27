@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What grows, as it is painted on a card that is cut out along it. The numbers are the places in the picture of all of them, in rows of four.</summary>
 internal enum Spray

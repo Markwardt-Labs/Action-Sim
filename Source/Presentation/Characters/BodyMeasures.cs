@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The measures of one kind of body on the shared skeleton. Heights are in meters above the ground while the body stands at rest,

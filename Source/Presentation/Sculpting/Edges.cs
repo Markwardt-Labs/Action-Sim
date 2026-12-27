@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The edges of a garment that something can be sewn along.</summary>
 [Flags]

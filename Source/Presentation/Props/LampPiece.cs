@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place somebody lives or works in, with a lamp of its own that is lit when it gets dark: the hulk in the reeds, or the workshop below the water tower.</summary>
 internal sealed partial class LampPiece : Node3D, IStagePiece

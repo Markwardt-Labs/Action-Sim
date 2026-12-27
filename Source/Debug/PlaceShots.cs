@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Takes pictures of the places of the story at many hours, moods and signs, and measures what they cost.</summary>
 /// <param name="main">Makes the scenes and the bodies.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Paints what things are made of onto their sheets: timber, boards, masonry, shingles, riveted plates, cloth, and the dirt and moss of the years.</summary>
 internal sealed class Finisher

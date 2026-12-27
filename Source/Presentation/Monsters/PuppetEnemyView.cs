@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A humanoid monster: a puppet in a look of its own, moved by the animations the hero uses too.</summary>
 internal sealed partial class PuppetEnemyView : EnemyView

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A loose peg. Each stage up to three it sits deeper, and it shakes from the blow that drove it there.</summary>
 internal sealed partial class PegView : PropView

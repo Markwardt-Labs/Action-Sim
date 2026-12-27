@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How the boat mallet is held and swung. All of it is weight: it rests on the shoulder, is heaved up slowly with the whole body

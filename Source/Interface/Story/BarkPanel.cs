@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is said in passing, in small bubbles over whoever says it that nobody has to press a button for.</summary>
 /// <param name="hud">What the panels share.</param>

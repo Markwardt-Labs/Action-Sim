@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How a body steps aside without turning away from what it faces, the same in every direction: it sinks and leans into the way,

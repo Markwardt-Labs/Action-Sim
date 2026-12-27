@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How bodies look in everything they do, measured at their hands, feet and weapons: a weapon keeps clear of whoever carries it and

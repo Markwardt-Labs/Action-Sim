@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Tests the homes of the town: that somebody lives behind every door, that no two are alike, and that nothing at them stands in anybody's way.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

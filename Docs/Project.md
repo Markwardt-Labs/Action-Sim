@@ -8,7 +8,7 @@ Godot 4.7.2 (.NET build) as `godot` on the path, the .NET 10 SDK, and Git LFS. M
 
 ## Layout
 
-The game is a single project, `ActionSim.csproj`, at the root beside its solution file (so `dotnet format` must be given the project): code in `Source/`, tests in `Tests/` (compiled in Debug builds only), the main scene in `Scenes/`, shaders in `Shaders/`, and the animation libraries and fonts in `Assets/`, which has its own `README.md`. The messages in `Source/Networking/Protocol/action.proto` are turned into C# by the build.
+The game is a single project, `LingeringSky.csproj`, at the root beside its solution file (so `dotnet format` must be given the project): code in `Source/`, tests in `Tests/` (compiled in Debug builds only), the main scene in `Scenes/`, shaders in `Shaders/`, and the animation libraries and fonts in `Assets/`, which has its own `README.md`. The messages in `Source/Networking/Protocol/action.proto` are turned into C# by the build.
 
 ## Scripts
 
@@ -73,8 +73,8 @@ The export presets are in `export_presets.cfg`.
 ## Workflows
 
 - `.github/workflows/codeql.yml` - CodeQL security analysis of the C# on every push/PR to `main` and weekly.
-- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format ActionSim.csproj --verify-no-changes`, never applies fixes), and runs the test suite inside Godot under coverlet, which only notes whether a line was run (`--single-hit`), since the threads that paint the bodies would queue up for its counters otherwise; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. LFS files are kept in the Actions cache and only what it lacks is downloaded, since downloads count against the repository owner's monthly LFS quota. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
+- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format LingeringSky.csproj --verify-no-changes`, never applies fixes), and runs the test suite inside Godot under coverlet, which only notes whether a line was run (`--single-hit`), since the threads that paint the bodies would queue up for its counters otherwise; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. LFS files are kept in the Actions cache and only what it lacks is downloaded, since downloads count against the repository owner's monthly LFS quota. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
 
 ## Local exports
 
-Exporting from a local checkout (`godot --headless --export-release "Linux" Build/Linux/Markwardt.ActionSim.x86_64`, with the export templates of the same Godot version installed) restores the smaller `ExportRelease` package set over `packages.lock.json`. Discard that change before committing; the publish job is unaffected, since it exports from a fresh checkout.
+Exporting from a local checkout (`godot --headless --export-release "Linux" Build/Linux/Markwardt.LingeringSky.x86_64`, with the export templates of the same Godot version installed) restores the smaller `ExportRelease` package set over `packages.lock.json`. Discard that change before committing; the publish job is unaffected, since it exports from a fresh checkout.

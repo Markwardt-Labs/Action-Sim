@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a part of a body is painted with.</summary>
 /// <param name="Color">The color in plain light.</param>

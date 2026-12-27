@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A kind of tone that is struck or plucked and then dies away, made up of partials that each die in their own time.</summary>
 internal sealed record Struck

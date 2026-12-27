@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The courses the camera takes by itself. The numbers are sent.</summary>
 internal enum ShotId

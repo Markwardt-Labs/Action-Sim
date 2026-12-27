@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The reaction commands. The numbers are sent.</summary>
 internal enum ReactionKind

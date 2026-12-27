@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The stages of a bout. The numbers are sent.</summary>
 internal enum BoutPhase

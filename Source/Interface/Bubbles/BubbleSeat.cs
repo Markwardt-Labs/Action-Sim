@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finds the place of a bubble beside whoever it belongs to: whole in the picture, off every face, and calm while the picture moves.</summary>
 internal sealed class BubbleSeat

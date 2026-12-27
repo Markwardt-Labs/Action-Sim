@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A round floor battles are fought on.</summary>
 /// <param name="Scene">The place it is.</param>

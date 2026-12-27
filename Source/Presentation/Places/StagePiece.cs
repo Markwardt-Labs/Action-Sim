@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A piece of scenery that changes with the story, such as the mill, whose sails stop.</summary>
 internal interface IStagePiece

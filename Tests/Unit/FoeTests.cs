@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The people one can fight in the story: the outsiders, who are not to be beaten, and a friend who only shoves.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

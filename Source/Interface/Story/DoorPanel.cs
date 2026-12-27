@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the hero sees at the door of a house, as a thought over their head, once they stop before it and look.</summary>
 /// <param name="hud">What the panels share.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the friends are, who needs helping up, and how far that is.</summary>
 /// <param name="hud">What the panels share.</param>

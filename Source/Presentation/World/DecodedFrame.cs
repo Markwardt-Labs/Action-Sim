@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A frame with its integers read back into states, so that showing it does not read them again for every picture.</summary>
 internal sealed class DecodedFrame

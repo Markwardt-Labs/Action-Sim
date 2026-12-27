@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Light that a great creature sheds. It hangs in the air around its place in a slow whirl, and streams into the heroes who stand near.</summary>
 internal sealed partial class ShedView : PropView

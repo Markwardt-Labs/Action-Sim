@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The things that stand about in a place and never change, from a bollard to the windmill.</summary>
 internal enum FixtureKind

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What moves in a clock on a wall: its hands, which show the hour of the story, and its pendulum. The case is built with the rest of the room.</summary>
 internal sealed partial class RegulatorView : Node3D, IStagePiece

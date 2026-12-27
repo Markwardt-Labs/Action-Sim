@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The command menu: Attack, Magic, Items and Surge, of which the last three open a page of their own. The attack button confirms

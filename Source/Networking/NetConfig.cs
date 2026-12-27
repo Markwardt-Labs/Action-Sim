@@ -1,10 +1,10 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The numbers both ends of a connection agree on.</summary>
 internal static class NetConfig
 {
     /// <summary>The version of the protocol and of the simulation. Hosts and players of different versions do not play together.</summary>
-    public static readonly uint Version = 14;
+    public static readonly uint Version = 15;
 
     /// <summary>The UDP port a host listens on unless told otherwise.</summary>
     public static readonly int DefaultPort = 27972;

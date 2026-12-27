@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Measures the real time between frames, which the engine's own frame delta hides when a frame runs long.</summary>
 internal sealed class FrameClock

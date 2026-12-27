@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A map of how much of something lies on each place of the ground.</summary>
 /// <param name="corner">Its corner with the smallest X and Z.</param>

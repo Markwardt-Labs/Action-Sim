@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What tells somebody from afar that a thing can be used: now and then a gleam runs up over it and a star or two flash where it leaves.</summary>
 internal sealed class Glimmer

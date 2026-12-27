@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everyone together against the rounds of monsters. Nobody loses: whoever falls comes back, and the scores are for bragging.</summary>
 internal sealed class RoundsBattle(World world) : Battle(world)

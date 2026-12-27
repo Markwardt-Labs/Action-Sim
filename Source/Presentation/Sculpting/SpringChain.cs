@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A tail of hair or cloth that hangs on a bone and swings behind it: a chain of bones of its own, one from each joint to the next. Several of them side by side make a cloth.</summary>
 /// <param name="Root">The bone it hangs on.</param>

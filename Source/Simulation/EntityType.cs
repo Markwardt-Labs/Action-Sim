@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The kinds of thing the network carries. The numbers are sent.</summary>
 internal enum EntityType

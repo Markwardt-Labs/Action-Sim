@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The look of the boss: a tall king in bone-white armor whose chest is an empty ring around a burning core, with a blank mask,

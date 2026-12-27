@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The streak a blade leaves in the air while it cuts.</summary>
 internal sealed partial class BladeTrail : MeshInstance3D

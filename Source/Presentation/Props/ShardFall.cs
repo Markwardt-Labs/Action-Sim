@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The sky coming down in pieces where something has broken through it: those from the middle are thrown far over the land, those from the rim only come loose and fall. Every piece is where it is by the moment alone.</summary>
 internal sealed partial class ShardFall : MultiMeshInstance3D

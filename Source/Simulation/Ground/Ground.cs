@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The ground of a place: the lie of the land, whatever stands on it, and what lies below. The host moves everyone over it and so

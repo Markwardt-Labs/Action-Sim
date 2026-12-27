@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An arena battles are fought in and what floats around it. None of it is in anybody's way: the simulation only knows the round floor and its courts.</summary>
 internal sealed partial class ArenaView : Node3D

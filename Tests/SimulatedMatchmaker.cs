@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A matchmaker whose only match is the one of a <see cref="TestGame" />, reached without a socket.</summary>
 internal sealed class SimulatedMatchmaker : IMatchmaker

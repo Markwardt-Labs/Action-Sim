@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// What one player is told of the world. In a full arena whatever is far from the player is told less often, and small things that

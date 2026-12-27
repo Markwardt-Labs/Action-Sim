@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finds matches by asking for them again and again, and lists those that answered lately.</summary>
 /// <param name="transport">What the questions are sent with, which is closed along with the browser.</param>

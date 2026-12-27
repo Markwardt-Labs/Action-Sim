@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where a moment lies among the beats of a movement, for paths that run through all of them in one flowing line.</summary>
 /// <param name="Before">The beat before the last one.</param>

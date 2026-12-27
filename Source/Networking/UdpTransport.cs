@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Sends and receives datagrams.</summary>
 internal interface ITransport : IDisposable

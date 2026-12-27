@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The sky, the sun and how the picture is finished: a bright dusk above a sea of clouds.</summary>
 internal sealed partial class Atmosphere : Node3D

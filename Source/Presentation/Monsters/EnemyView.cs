@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A monster in the world. What every kind shares is here: where it stands, how it fades in and out and how it lights up when struck.</summary>
 /// <param name="definition">What kind of monster it is.</param>

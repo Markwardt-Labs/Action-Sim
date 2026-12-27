@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Skipping about in the story, as dev mode does: a part jumped to is the part as a saved journey would load it, and nothing of it is kept.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the scripts of the story set their scenes with: who stands where, what is asked of the party, and what it sees and hears.</summary>
 /// <param name="world">The world the story happens in.</param>

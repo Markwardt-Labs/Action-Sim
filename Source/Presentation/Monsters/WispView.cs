@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A wisp: a floating bell of pale light with a ring around it and ribbons below, which casts from afar.</summary>
 internal sealed partial class WispView : EnemyView

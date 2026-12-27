@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how every room is furnished whose door stands open.</summary>
 internal sealed class InteriorBook

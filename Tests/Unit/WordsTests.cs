@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything the story writes, says and shows with the camera is there, complete and in one manner.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

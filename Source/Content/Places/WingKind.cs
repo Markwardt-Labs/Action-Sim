@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is built onto a house beside the four walls and the roof everyone has.</summary>
 internal enum WingKind

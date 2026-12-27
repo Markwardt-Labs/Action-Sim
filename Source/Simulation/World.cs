@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The whole fight as the host simulates it, one tick at a time.</summary>
 internal sealed class World

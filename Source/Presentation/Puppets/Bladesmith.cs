@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Makes the weapons. Each runs along the Y axis with the middle of the closed hand at the origin and its point up, and its flat is

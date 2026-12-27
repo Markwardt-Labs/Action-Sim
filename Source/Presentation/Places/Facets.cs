@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Gathers the faces of a part of a place on whichever thread builds it. The color of a corner holds its tint and the light painted on

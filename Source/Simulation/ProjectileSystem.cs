@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Flies the projectiles and lets them strike.</summary>
 internal sealed class ProjectileSystem(World world)

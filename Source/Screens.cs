@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the screens of the game, each with the services it needs.</summary>
 internal interface IScreens

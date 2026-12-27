@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the ground is made of, which decides how a step on it sounds.</summary>
 internal enum Surface

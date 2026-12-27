@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where an instrument sits in the orchestra, and how it is played.</summary>
 /// <param name="Play">Plays one note of a frequency for so many seconds.</param>

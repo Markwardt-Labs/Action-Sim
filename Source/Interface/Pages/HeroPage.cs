@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One of the pages of the hero. It changes nothing by itself: it asks, and shows what is so.</summary>
 /// <param name="art">What it is decorated with.</param>

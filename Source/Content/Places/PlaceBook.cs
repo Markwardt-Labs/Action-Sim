@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Every place with what stands in it and the ground that makes. Each is made when it is first asked for, and only once.</summary>
 internal sealed class PlaceBook

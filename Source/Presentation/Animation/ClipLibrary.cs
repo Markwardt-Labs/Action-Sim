@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The animations humanoid bodies are shown with.</summary>
 internal interface IClipLibrary

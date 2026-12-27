@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How long a zone lasts, when it strikes and what else it does.</summary>
 internal sealed record ZoneDefinition

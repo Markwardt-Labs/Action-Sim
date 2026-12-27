@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Offers each player the reaction command that fits the moment, if any does.</summary>
 internal sealed class ReactionScout(World world)

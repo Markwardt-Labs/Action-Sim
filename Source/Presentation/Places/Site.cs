@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where something is built: what shapes it is carved apart from the small things on it that nobody misses from far away.</summary>
 /// <param name="Main">Carves what is always seen.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The sounds and the music, which are synthesized rather than loaded.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A straight piece of something to walk on that is not the ground itself: a walk on stilts, a flight of steps, a bridge.</summary>
 /// <param name="From">The middle of its near end, at the height of the upper side.</param>

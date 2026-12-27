@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a note of a <see cref="Score" /> is played on.</summary>
 internal enum Instrument

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A piece of music as it is written down, before anybody plays it.</summary>
 /// <param name="tempo">How many beats a minute has.</param>

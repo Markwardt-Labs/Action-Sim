@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What there is to know about a guard, as the parameter of <see cref="PlayerAction.Guard"/>.</summary>
 internal enum GuardStance

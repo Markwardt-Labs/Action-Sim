@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The measures of the two bodies a hero can have, and of the monsters that go on two legs. Heroes are slender and long in the leg,

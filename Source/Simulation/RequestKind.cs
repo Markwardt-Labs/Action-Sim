@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a player asks of the host besides fighting. The numbers are sent, so new ones go at the end.</summary>
 internal enum RequestKind

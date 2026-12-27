@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The frames a client has received, newest last.</summary>
 internal sealed class FrameBuffer

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero looks like, as the choices of its player: how they are written and sent, and what the wardrobe makes of them.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

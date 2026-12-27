@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The dyes a part of an outfit, a hat or a helmet can be given. An appearance holds their numbers, so their order is part of what is sent.</summary>
 internal enum Dye

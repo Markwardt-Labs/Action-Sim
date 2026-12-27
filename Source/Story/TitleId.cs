@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The words that are shown over the picture. The numbers are sent.</summary>
 internal enum TitleId

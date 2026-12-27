@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Everything that flashes and fades: sparks, rings on the ground, shells of light, pillars and short lived lights. All of it is

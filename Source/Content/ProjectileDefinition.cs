@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a projectile flies and what it does on contact.</summary>
 internal sealed record ProjectileDefinition

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The Rise after the theft: a lane that climbs for longer than there is hill, and pieces of the town drifting apart above it.</summary>
 internal sealed class LongRisePlan

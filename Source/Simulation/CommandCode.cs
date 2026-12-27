@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the command menu asks for besides attacking. It is sent for the single tick in which it was confirmed.</summary>
 internal enum CommandCode

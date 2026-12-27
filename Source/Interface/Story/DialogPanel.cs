@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What somebody says to the player, written out letter by letter in a bubble that floats beside their head, and the answers there are, in smaller ones beside the hero.</summary>
 /// <param name="hud">What the panels share.</param>

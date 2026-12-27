@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is said in passing, without anybody stopping. The numbers are sent.</summary>
 internal enum BarkId

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The levels of graphics that can be picked as a whole.</summary>
 internal sealed class PictureBook

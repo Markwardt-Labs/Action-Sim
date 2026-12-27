@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A model that is sculpted and painted in code, which takes a while. It is made beside the game when it is prepared ahead of time;

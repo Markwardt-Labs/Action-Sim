@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Remembers whom the blows of one action have struck, so that each blow touches each victim once.</summary>
 internal sealed class HitLedger

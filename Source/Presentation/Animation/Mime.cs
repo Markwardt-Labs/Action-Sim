@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Has a body make the gestures that go along with words, over whatever its legs do: a nod, a shrug, a hand held out.</summary>
 /// <param name="clips">The animations.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A lane, as it is worn or paved into the ground.</summary>
 /// <param name="Name">What it is called.</param>

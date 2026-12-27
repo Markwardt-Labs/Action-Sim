@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how everything is made that hangs on the inner walls of rooms. It works in the frame of the wall, with X to the right, Y up and Z into the room.</summary>
 internal sealed class HangingBook

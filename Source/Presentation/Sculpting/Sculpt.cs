@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Gathers the surface of a body while it is built. Everything is wrapped around limbs, follows bones and is painted on sheets of one

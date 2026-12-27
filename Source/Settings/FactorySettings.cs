@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the settings are before the player changes them.</summary>
 internal sealed class FactorySettings

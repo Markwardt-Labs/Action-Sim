@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A darter: long and low like a pike made of dusk, with eyes like lanterns, a row of lit windows down its flank and fins of ember.</summary>
 internal sealed class DarterBody : BeastBody

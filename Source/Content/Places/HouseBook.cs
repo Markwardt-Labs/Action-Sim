@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows every home of the town by the number beside its door. There is no number seven.</summary>
 internal sealed class HouseBook

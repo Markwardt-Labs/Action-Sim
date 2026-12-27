@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place where there is nothing to be seen but that something can be done there, such as looking at a wall without a door. All it shows is a faint flash now and then.</summary>
 internal sealed partial class BlankView : PropView

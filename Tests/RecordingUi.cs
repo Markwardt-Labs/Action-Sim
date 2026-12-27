@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The real fonts and colors, which also keep what was written with them, so that a test can read the display.</summary>
 /// <param name="real">What does the drawing.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The room behind a door that stands open: what it is lined with, where its windows are, and everything that hangs and stands in it.</summary>
 internal sealed record Interior

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a client without a picture sees of its match, read straight from the newest snapshot. Bots that only fill a match look through it.</summary>
 /// <param name="client">The client.</param>

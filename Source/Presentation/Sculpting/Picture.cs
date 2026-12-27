@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A square picture painted in code, together with the smaller copies of itself it is shown with from afar.</summary>
 internal sealed class Picture

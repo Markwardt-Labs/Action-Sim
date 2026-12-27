@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero of the story owns. The bits are sent and saved, so new ones go at the end.</summary>
 [Flags]

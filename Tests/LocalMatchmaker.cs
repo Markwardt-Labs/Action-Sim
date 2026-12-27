@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A matchmaker that looks for matches on this machine only, so that a test asks nothing of the network around it.</summary>
 /// <param name="real">The matchmaker that does everything else.</param>

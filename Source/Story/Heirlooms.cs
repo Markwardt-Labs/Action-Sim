@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Puts what always stands in the same place in the town: the music box in the waiting room and what lies on the shelf in the hulk. Every scene there has them, or they would come and go behind the players' backs.</summary>
 /// <param name="stage">What scenes are set with.</param>

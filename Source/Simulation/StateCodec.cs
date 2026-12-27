@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Turns one kind of state into its integers and back, and knows how many there are.</summary>
 /// <typeparam name="T">The kind of state.</typeparam>

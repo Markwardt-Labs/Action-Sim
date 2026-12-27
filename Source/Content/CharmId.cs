@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The charms a hero can carry. The numbers are sent and saved, so new ones go at the end.</summary>
 internal enum CharmId

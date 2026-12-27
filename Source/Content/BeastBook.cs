@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The creatures of the void that come through the break over Lullmere, made for heroes who have nothing but a tool in their hands.

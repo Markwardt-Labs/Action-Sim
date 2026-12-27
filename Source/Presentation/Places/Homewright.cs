@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the houses that somebody lives in, from what is known about whoever that is.</summary>
 internal sealed class Homewright

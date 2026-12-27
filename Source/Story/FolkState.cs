@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about one of the townsfolk that the network carries.</summary>
 internal sealed class FolkState : IEntityState

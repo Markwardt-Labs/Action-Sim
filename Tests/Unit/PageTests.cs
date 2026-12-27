@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The pages of the hero by themselves, over a hero the test makes up: they are walked through with the keys and the gamepad, ask for

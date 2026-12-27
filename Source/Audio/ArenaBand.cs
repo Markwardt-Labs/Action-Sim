@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays the two pieces of the arena, which know nothing of the story and have an instrument of their own.</summary>
 internal sealed class ArenaBand() : Foley(41)

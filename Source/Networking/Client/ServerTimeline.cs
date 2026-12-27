@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Decides which moment of the host's past a client shows, so that there are always two snapshots to blend between.</summary>
 internal sealed class ServerTimeline

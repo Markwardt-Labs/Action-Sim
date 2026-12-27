@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Tells how wide the things are that are carried in both arms, which is how far apart the hands are that carry them.</summary>
 internal sealed class Armful

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the talks of leaving are played: at the lit engine, on the Long Walk, before the train and in it.</summary>
 /// <param name="places">The places they are played in.</param>

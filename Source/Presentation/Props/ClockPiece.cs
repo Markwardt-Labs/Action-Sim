@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The clock of the platform. It tells the time of the story, more or less: its long hand hesitates, runs ahead and now and then goes back for something it forgot.</summary>
 internal sealed partial class ClockPiece : Node3D, IStagePiece

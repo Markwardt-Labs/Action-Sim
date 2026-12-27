@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The music of the game, which is written as notes and synthesized when first asked for.</summary>
 internal interface ITuneBook : ILoopBook<MusicTrack>;

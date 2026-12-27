@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Turns typed state into a fixed list of integers and back. A type describes its fields once, by assigning each property from

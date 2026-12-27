@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>When a hero sprints, how it comes into a sprint and out of it, and how a sprint ends at the water.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

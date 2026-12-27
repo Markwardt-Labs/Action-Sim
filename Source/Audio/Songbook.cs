@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The two tunes that the town knows.</summary>
 internal sealed class Songbook

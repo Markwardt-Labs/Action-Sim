@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One entity as the integers the network carries.</summary>
 /// <param name="Type">What it is.</param>

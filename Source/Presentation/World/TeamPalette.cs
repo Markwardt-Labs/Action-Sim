@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the teams of a battle are called and the colors they are told apart by. The two sides of a bout wear the first two.</summary>
 internal sealed class TeamPalette

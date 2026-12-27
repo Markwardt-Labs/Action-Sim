@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the sounds of fights and menus.</summary>
 /// <param name="seed">What its noise is drawn from.</param>

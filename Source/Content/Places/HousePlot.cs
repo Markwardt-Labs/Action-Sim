@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A house as it is drawn on the map of the town.</summary>
 /// <param name="Middle">Its middle.</param>

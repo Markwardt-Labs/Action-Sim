@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what is added to a house beyond its four walls and its roof: wings, towers, porches, balconies, kilns, dormers and chimneys.</summary>
 /// <param name="shell">Raises walls and lays roofs.</param>

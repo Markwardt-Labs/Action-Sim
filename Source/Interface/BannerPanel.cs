@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the match itself has to say: the round or the clock at the top, and in the middle the announcements and the wait after a fall.</summary>
 /// <param name="hud">What the display reads from.</param>

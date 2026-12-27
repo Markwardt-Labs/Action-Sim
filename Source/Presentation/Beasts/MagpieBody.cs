@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The Magpie: a great bird of dark glossy plates with a white flash on its breast and shoulders, light that leaks out where its

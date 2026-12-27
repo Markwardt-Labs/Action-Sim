@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A run of wall, hedge or fence from point to point.</summary>
 /// <param name="Kind">What it is.</param>

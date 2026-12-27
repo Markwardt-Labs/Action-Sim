@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// One piece of the picture a body is painted with: the surface of a garment, a stretch of skin or a lock of hair, laid out flat. It

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The page a player makes the hero of a journey on, and the lines it is made of: built for real, played with a gamepad

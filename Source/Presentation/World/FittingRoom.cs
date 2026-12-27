@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where the heroes of a party stand while they are made: the own one in front, those of friends a step behind it, seen by a camera of its own.</summary>
 internal sealed partial class FittingRoom : Node3D

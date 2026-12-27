@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows where everything of the story is in Lullmere, by the plan of the town.</summary>
 /// <param name="plan">The plan.</param>

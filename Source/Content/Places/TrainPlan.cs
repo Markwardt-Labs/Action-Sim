@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The inside of the first car, underway: seats along both sides, luggage nets, and a hook in the ceiling.</summary>
 internal sealed class TrainPlan

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A sound that belongs to a moment of what a monster does.</summary>
 /// <param name="Action">What it does.</param>

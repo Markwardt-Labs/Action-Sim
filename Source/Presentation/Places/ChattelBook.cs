@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the things are made that make a room look lived in: rugs, luggage, plants, sacks, tubs, reels, and what hangs from the ceiling.</summary>
 internal sealed class ChattelBook

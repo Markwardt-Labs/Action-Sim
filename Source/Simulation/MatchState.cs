@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The state of the match that the network carries: what kind of battle it is, how it is set up and how far it has come.</summary>
 internal sealed class MatchState : IEntityState

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The hero with what they hold and wear, all there is to change it for, and what each choice would make of them.</summary>
 internal sealed partial class GearPage : HeroPage

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a wing is held.</summary>
 /// <param name="Open">How far it is unfolded, from zero for one that lies on the body to one for one that is spread.</param>

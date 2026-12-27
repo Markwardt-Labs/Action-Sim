@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What arrived in one piece from one sender.</summary>
 /// <param name="From">The sender.</param>

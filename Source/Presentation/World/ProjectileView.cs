@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that flies: a bright core, a halo and the sparks it leaves behind.</summary>
 internal sealed partial class ProjectileView : Node3D

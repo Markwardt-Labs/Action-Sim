@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The command menu in the lower left corner, with the reaction command above it while one is on offer.</summary>
 /// <param name="hud">What the display reads from.</param>

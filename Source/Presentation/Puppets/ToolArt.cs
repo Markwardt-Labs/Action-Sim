@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a tool that is too long for one hand is held in everything that is not a blow.</summary>
 internal sealed record ToolArt

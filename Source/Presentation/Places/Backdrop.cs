@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a match or the story happens in front of: an arena under its sky, or the places of the story, each built beside the game before the picture comes back.</summary>
 /// <param name="kit">The shapes and materials.</param>

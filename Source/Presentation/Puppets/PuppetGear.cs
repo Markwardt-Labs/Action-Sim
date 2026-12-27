@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a look leaves behind for the one who animates it.</summary>
 /// <param name="Blade">The blade in the right hand, which runs along its own Y axis, or null when the hand is empty.</param>

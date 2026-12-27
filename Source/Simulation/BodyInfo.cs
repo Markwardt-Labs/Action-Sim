@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the motor needs to know about another body: enough to aim at it and to not walk through it.</summary>
 /// <param name="Id">The entity.</param>

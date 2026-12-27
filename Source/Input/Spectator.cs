@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Picks whom somebody who only looks on follows: the one they turned to for as long as that one fights, and somebody else after that.</summary>
 /// <param name="world">The world as it is shown.</param>

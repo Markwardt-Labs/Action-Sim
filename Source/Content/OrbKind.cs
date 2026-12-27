@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The orbs enemies leave. The numbers are sent.</summary>
 internal enum OrbKind

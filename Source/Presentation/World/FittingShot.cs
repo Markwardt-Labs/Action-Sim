@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the camera is on while a hero is made.</summary>
 internal enum FittingShot

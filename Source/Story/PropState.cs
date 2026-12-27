@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about a thing in the story that the network carries.</summary>
 internal sealed class PropState : IEntityState

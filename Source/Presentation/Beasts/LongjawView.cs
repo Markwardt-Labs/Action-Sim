@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A longjaw: it walks on two fins and drags the rest behind it, throws itself forward on its belly, whips its tail around and snaps.</summary>
 internal sealed partial class LongjawView : BeastView

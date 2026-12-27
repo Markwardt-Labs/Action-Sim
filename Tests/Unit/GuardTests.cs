@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a guard does for as long as it is held, what wears it down and what comes of one that breaks.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything that is said in the story, word for word.</summary>
 internal sealed class TalkBook

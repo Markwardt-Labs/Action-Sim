@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The scores in the upper left corner: the teams, if there are any, and below them the best players and always oneself, however far

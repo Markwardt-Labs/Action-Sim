@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The shape of the upper side of something solid.</summary>
 internal enum SolidTop

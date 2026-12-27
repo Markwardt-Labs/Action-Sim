@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Everything about a player that the network carries. Times are absolute ticks rather than countdowns, so that a field only

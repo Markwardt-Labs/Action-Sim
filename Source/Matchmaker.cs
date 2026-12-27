@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Starts hosts, finds those of others and connects to them. Every socket of the game is opened here.</summary>
 internal interface IMatchmaker

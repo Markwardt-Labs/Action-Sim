@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the arms of a body follow what it holds: a tool goes its own way, and the hands are where it is.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

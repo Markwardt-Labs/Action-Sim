@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The pages of the hero, with a tab for each, over a world that has gone out of focus. The story goes on while they are open.</summary>
 internal sealed partial class HeroMenu : Control

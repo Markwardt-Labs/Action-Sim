@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The three errands of the changed town. The bits are saved.</summary>
 [Flags]

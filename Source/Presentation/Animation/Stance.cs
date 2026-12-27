@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// How a body stands at one moment, for what no animation holds: where its hips are, how hips and chest are turned, and where its

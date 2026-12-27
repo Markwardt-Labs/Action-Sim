@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Raises a few plants of every kind, in colors that are only told apart from each other. What each one is dyed in is up to where it is put.</summary>
 /// <param name="extents">How many meters each picture covers, by its number.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a picture shows at one place.</summary>
 /// <param name="Red">What the red of whatever is painted with it is multiplied with, where a half leaves it as it is.</param>

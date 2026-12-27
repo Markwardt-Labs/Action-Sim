@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A paper lantern that got loose. It hangs in the air around its place, bobs, turns and glows.</summary>
 internal sealed partial class LanternView : PropView

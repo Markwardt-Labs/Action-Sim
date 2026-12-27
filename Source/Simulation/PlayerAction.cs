@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a player is doing. The numbers are sent.</summary>
 internal enum PlayerAction

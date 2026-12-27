@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// What a match is seen with, all of which is built in code rather than loaded: every shape, body and effect can be made, and shown

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Dresses a puppet in a plain box with an empty hand, and has a look ready only once a test says so.</summary>
 internal sealed class FakeHeroLook : IHeroLook

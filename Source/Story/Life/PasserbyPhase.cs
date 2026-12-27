@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where somebody is on the round they make through the town.</summary>
 internal enum PasserbyPhase

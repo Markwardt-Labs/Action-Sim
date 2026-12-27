@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Decides which blows land and what they do to those they land on.</summary>
 internal sealed class CombatResolver(World world)

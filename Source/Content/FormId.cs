@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The forms a player can take. The numbers are sent.</summary>
 internal enum FormId

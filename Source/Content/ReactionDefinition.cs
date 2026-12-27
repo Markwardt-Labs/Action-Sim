@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A reaction command: what it is called, the move it gives and from how far.</summary>
 /// <param name="Kind">Which reaction this is.</param>

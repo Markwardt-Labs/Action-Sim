@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Lets only what lies around one frequency through, which turns noise into wind, water or a brush on stone.</summary>
 internal sealed class Sieve

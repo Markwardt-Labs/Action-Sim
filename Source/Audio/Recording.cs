@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finished sound that nothing of the engine has touched yet, so that it can be made on any thread.</summary>
 internal sealed record Recording

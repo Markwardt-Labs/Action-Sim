@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The chapter on the host alone, without a picture or a network: heroes that play by themselves finish it, and it holds up when a player does something else than what was asked.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

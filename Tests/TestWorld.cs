@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A world whose players the test drives directly, without any network.</summary>
 internal sealed class TestWorld

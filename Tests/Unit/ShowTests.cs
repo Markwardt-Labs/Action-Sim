@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The data a match is shown from: which animation belongs to which moment, and what a frame holds.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

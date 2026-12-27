@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A chimney, seen with the front of the house toward positive Z.</summary>
 /// <param name="Kind">What it is like.</param>

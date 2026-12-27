@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A round of a match. Which monsters come is drawn anew every time from what the round allows.</summary>
 /// <param name="Name">The name shown when it begins.</param>

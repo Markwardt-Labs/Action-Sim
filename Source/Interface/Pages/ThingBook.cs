@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything a hero can have in the bag.</summary>
 internal sealed class ThingBook

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Where the features of a face are on the head, and how the picture of the face is laid onto it: straight from the front, the way a

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Who comes along, as they stand there, and how they are.</summary>
 /// <param name="art">What it is decorated with.</param>

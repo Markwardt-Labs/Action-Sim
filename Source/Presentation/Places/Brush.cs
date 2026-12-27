@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a part of a place is painted with.</summary>
 /// <param name="Coating">The picture that covers it.</param>

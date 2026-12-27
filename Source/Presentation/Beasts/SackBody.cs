@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A heavy sack: canvas filled with sand, mended so often that it has got something like a face, on a rope from the ceiling.</summary>
 internal sealed class SackBody : BeastBody

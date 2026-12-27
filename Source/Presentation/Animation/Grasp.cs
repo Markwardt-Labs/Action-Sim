@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a long thing is held at one moment, seen from the chest: it leads, and the arms reach for it.</summary>
 /// <param name="Grip">Where the right hand holds it, seen from the middle of the chest.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The homes along Long Lane and around the Crook.</summary>
 internal sealed class LaneHomes

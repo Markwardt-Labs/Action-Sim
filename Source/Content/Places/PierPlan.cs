@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The Planks: level walks at a few heights between platforms, with a short flight of steps wherever two heights meet, the platforms

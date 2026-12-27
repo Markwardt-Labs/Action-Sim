@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the people of the town have in their hands for what they are busy with.</summary>
 internal enum FolkThing

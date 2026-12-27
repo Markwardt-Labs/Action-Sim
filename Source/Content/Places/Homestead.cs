@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A house of the town as the home of somebody: its name, its shape and colors, and everything on and around it that shows who lives

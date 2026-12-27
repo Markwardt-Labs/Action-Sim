@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the punt pole is held and swung: always between its holder and whoever comes near, thrust out from the hip and drawn back, or swept across with the turn of the whole trunk.</summary>
 internal sealed class PoleArt : ToolDraft

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Every small picture of the menus, painted beside the game when it is first asked for.</summary>
 internal sealed class IconBook

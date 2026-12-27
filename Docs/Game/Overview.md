@@ -1,6 +1,6 @@
 # Overview
 
-An online cooperative action RPG in the manner of the lock-on action RPGs of the consoles. The game is an original one: only the kind of combat and the manner of drawing are shared with its genre.
+**Lingering Sky** is an online cooperative action RPG in the manner of the lock-on action RPGs of the consoles. The game is an original one: only the kind of combat and the manner of drawing are shared with its genre.
 
 ## Pillars
 

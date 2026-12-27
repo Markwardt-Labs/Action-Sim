@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero can do beyond what everyone can: run, jump, swing, block, step aside and eat.</summary>
 [Flags]

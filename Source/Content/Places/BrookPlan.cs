@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The Thread: the bed it has cut, the bridges over it, the culvert it takes below Low Street, and the walls that keep people out of it.</summary>
 /// <param name="map">The map of the town.</param>

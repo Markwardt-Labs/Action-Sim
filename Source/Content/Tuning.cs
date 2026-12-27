@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The numbers of the player's body and of the arena, shared by the simulation and by what shows it.</summary>
 internal static class Tuning

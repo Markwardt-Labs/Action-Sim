@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An enemy as the host keeps it: the state the network carries and what only its mind needs.</summary>
 /// <param name="id">The entity.</param>

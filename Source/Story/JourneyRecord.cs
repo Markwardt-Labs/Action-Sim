@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How far a story has come: what is kept between two evenings of play.</summary>
 internal sealed record JourneyRecord

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Shows a match as a client knows it. Everything but the client's own player is shown a few ticks in the past, blended between the

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One of the townsfolk in the world: a body dressed from the wardrobe, what it has in its hands, and how faint it has grown.</summary>
 internal sealed partial class FolkView : Node3D

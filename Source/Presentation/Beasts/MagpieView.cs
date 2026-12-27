@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The Magpie: it struts and cocks its head, strikes with its beak, its wings and the treasure on its tail, dives out of the sky, and

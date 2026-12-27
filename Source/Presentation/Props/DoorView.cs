@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A door in what is left of a wall. At stage one it stands open, and behind it there is wall again.</summary>
 internal sealed partial class DoorView : PropView

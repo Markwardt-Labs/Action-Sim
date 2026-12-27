@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How one of the tools is held and swung.</summary>
 internal abstract class ToolDraft

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Turns keys, buttons and sticks into what the simulation is told every tick. A press is remembered until the next tick takes it,

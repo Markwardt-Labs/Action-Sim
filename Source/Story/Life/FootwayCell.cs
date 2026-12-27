@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place on the ground that somebody can stand on, as <see cref="Footways"/> has found it.</summary>
 /// <param name="place">The place.</param>

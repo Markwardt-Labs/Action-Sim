@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Puts plants of a nursery where they grow. Those of a square that look alike are a <see cref="Copse"/>, and each plant

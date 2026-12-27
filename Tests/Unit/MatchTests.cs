@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a match runs from the lobby to its end.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

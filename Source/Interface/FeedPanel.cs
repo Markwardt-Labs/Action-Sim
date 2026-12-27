@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The last few things that happened in the match, as lines that fade.</summary>
 /// <param name="hud">What the display reads from.</param>

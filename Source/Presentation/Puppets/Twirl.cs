@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A turn of the whole body during an action, in full turns, for the spins and flips no animation holds.</summary>
 /// <param name="Start">The tick at which it starts.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A round part of an arena that a bout is held on. Whoever fights on it cannot leave it.</summary>
 /// <param name="Middle">Its middle, as X and Z.</param>

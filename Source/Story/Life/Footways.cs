@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Finds the ways people take through a place on foot: along its lanes where there are any, never with a leap and never with wet

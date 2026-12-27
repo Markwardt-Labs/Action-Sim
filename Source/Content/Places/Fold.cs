@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place where the ground folds: whoever walks into it comes out somewhere else and may not even notice.</summary>
 /// <param name="Name">What it is called, to close it by.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A match or the story as one player sees and plays it: the connection to the host, the world, the camera, the controls and the display.</summary>
 internal sealed partial class GameScreen : Node

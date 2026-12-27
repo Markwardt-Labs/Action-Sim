@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a body holds itself at one moment: a rotation for every bone and the place of the hips.</summary>
 internal sealed class BodyPose

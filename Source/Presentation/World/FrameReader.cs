@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Reads frames into states and remembers the newest ones, since each is shown for several pictures.</summary>
 internal sealed class FrameReader

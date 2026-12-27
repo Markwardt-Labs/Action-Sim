@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The first day: bread, parcels, reeds and pegs, the box at dusk and the evening at the hulk.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

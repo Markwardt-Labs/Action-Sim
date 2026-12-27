@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Knows how the ordinary things are made that stand around a house people live in: tubs, fences, chairs, stepping stones.</summary>
 internal sealed class HomeBook

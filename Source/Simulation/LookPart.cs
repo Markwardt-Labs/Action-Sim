@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The choices a player makes about what their hero looks like. An appearance is sent as one byte for each, in this order.</summary>
 internal enum LookPart

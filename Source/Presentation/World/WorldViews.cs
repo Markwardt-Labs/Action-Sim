@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the bodies of everything a match shows.</summary>
 internal interface IWorldViews

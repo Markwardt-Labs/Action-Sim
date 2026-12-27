@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What can be done with somebody or something that a hero stands before. The numbers are sent.</summary>
 internal enum Verb

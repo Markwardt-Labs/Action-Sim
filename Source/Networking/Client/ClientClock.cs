@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Keeps a client's ticks a little ahead of the host's, so that every input arrives just before the host needs it.</summary>
 internal sealed class ClientClock

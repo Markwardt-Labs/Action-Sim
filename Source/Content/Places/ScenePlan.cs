@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything that stands in a place. The ground is made from it, and so is the picture, so that the two never disagree.</summary>
 internal sealed record ScenePlan

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// What a player's hero looks like: a number for every choice, which whoever shows the hero looks up in its lists. The simulation

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Runs a host on a thread of its own, at its own steady pace, whatever the frame rate of the game that hosts it.</summary>
 internal sealed class ServerRunner : IDisposable

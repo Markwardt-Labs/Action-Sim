@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Projectiles an action lets fly at one of its ticks.</summary>
 /// <param name="Tick">The tick, counted from the start of the action.</param>

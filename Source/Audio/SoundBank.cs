@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The sounds of the game, all of which are synthesized beside it while it starts rather than read from files.</summary>
 internal interface ISoundBank

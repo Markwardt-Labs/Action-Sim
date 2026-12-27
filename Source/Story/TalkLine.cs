@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A line of a talk.</summary>
 /// <param name="Who">Who says it, or null when nobody does and it is only told.</param>

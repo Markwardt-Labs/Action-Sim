@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One end of a simulated network.</summary>
 /// <param name="network">The network.</param>

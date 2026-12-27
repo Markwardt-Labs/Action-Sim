@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What stands behind a place only for the eye: more of the folded town, posts taller than towers, and land that passes outside a train.</summary>
 internal sealed class Horizon

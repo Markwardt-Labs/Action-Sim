@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the sounds of the story: steps and tools, chores and voices, and what happens to the sky.</summary>
 /// <param name="seed">What its noise is drawn from.</param>

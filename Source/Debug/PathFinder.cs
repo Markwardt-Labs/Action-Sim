@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finds ways over the ground of a place, up steps and over gaps that can be jumped, for a player without eyes.</summary>
 /// <param name="ground">The ground.</param>

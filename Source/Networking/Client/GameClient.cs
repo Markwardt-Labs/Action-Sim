@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A player's end of a match: it sends inputs to the host, predicts its own player and keeps what the host tells of everything else.</summary>
 internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look, HeroRecord? hero = null, bool designs = false) : IDisposable

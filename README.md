@@ -3,7 +3,7 @@
 [![Build](https://github.com/Markwardt-Labs/Action-Sim/actions/workflows/build.yml/badge.svg)](https://github.com/Markwardt-Labs/Action-Sim/actions/workflows/build.yml)
 [![Coverage](.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Action-Sim/actions/workflows/build.yml)
 
-# Action Sim
+# Lingering Sky
 
 An online cooperative action RPG, built with Godot 4.7.2 and C#. Every player makes a hero of their own: body, face, eyes, skin, hair or headwear, outfit, and the color of each part.
 
@@ -21,8 +21,8 @@ One player hosts and the others join over UDP, with protobuf messages, on the lo
 
 Download the `.zip` for your platform from the latest [Release](https://github.com/Markwardt-Labs/Action-Sim/releases/latest) and extract the whole of it. The executable needs the files and folders beside it.
 
-- **Windows** - extract `Markwardt.ActionSim-windows.zip` and run `Markwardt.ActionSim.exe`.
-- **Linux** - extract `Markwardt.ActionSim-linux.zip`, mark the program executable if needed (`chmod +x Markwardt.ActionSim.x86_64`), and run it.
+- **Windows** - extract `Markwardt.LingeringSky-windows.zip` and run `Markwardt.LingeringSky.exe`.
+- **Linux** - extract `Markwardt.LingeringSky-linux.zip`, mark the program executable if needed (`chmod +x Markwardt.LingeringSky.x86_64`), and run it.
 
 ## Documentation
 

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of a scene that was built beside the game and waits to be handed to the engine.</summary>
 /// <param name="Paint">What it is shown with.</param>

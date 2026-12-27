@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// What the game builds once when it starts, built by hand for the tests that show its screens. The settings are kept in memory and

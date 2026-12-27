@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Shapes the lie of the land on a grid, one stroke after another.</summary>
 internal sealed class LandShaper

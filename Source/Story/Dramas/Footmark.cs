@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place on the stage of a drama, seen from its middle.</summary>
 /// <param name="X">How far to the right, in meters.</param>

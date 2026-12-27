@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the network carries when an arena is full.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

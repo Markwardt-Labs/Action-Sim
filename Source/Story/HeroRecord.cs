@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero owns and has learned. It is kept with the player, so what a host is sent of it is not to be trusted.</summary>
 internal sealed record HeroRecord

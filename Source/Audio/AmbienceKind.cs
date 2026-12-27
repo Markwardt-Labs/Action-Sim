@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What can be heard all the time in a place, below the music.</summary>
 internal enum AmbienceKind

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the stones, the metal and the lights of an arena are colored like, so that each is known at a glance.</summary>
 /// <param name="Stone">The wall, the posts and the towers.</param>

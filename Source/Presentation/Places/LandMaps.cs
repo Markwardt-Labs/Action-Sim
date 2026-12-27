@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The maps the land and the water of a place are painted by, four bytes for each cell.</summary>
 /// <param name="Columns">How many cells the first two have along X.</param>

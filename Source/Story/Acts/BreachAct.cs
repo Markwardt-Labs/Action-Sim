@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The evening of the fair, the airship, the way through the town and the fight that cannot be won.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

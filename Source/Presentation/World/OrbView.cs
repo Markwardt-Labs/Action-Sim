@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An orb a monster left behind: a small light that bursts out, waits and flies to whoever comes near.</summary>
 internal sealed partial class OrbView : Node3D

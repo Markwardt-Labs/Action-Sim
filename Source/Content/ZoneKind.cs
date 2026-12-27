@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The effects that stay in a place for a while. The numbers are sent.</summary>
 internal enum ZoneKind

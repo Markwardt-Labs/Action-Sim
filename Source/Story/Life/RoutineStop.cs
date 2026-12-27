@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A place where somebody spends a while on the round they make.</summary>
 /// <param name="Place">Where.</param>

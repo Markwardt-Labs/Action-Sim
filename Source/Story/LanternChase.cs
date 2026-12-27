@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The lantern that got loose: it lets nobody near it, and drifts on from roof to roof until there are no more roofs.</summary>
 /// <param name="stage">What scenes are set with.</param>

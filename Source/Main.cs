@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The root of the game: moves between the title screen and a match, and owns the host when the game only hosts.</summary>
 internal sealed partial class Main : Node
@@ -194,7 +194,7 @@ internal sealed partial class Main : Node
 
         if (options.IsServer)
         {
-            server = Matchmaker.Serve(options.Name ?? "Action Sim", options.Port ?? NetConfig.DefaultPort, (uint?)options.Seed, out string problem, null, options.Battle ?? BattleKind.Rounds);
+            server = Matchmaker.Serve(options.Name ?? "Lingering Sky", options.Port ?? NetConfig.DefaultPort, (uint?)options.Seed, out string problem, null, options.Battle ?? BattleKind.Rounds);
             GD.Print(server is null ? problem : $"Hosting on UDP port {server.Port}. Close the window or press Ctrl+C to stop.");
 
             if (server is null)

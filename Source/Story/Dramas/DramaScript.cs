@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Writes down how the talks of one act are played, in few words for each.</summary>
 /// <param name="places">The places they are played in.</param>

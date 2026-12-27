@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The battles as a player meets them on the real screen: the page of the lobby, what the display says about each kind of battle, and

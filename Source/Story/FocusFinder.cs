@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finds what each player could turn to, and turns them to it when they ask.</summary>
 /// <param name="world">The world.</param>

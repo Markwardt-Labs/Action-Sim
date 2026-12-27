@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Notes that sound together, whichever octave each of them is played in.</summary>
 internal sealed record Chord

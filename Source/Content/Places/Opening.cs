@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A window of a room, which is seen in the same place from outside.</summary>
 /// <param name="Side">Which wall: zero for the front, one for the right, two for the back, three for the left.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Makes the tools the people of the town fight with when they have to, and the weapons of the strangers. Each runs along the Y axis

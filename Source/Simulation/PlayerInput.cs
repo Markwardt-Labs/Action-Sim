@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a player asks for during one tick, already on the grid the network uses so that host and client simulate the same values.</summary>
 internal readonly record struct PlayerInput

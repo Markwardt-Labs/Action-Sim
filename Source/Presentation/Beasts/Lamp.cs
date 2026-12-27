@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A light that hangs on a body: an eye that flares up, a glow behind a crack.</summary>
 internal sealed partial class Lamp : MeshInstance3D

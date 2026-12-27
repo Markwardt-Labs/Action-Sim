@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What people of the story wear besides what the wardrobe has: spectacles, a belt with tools and what their work leaves on their hands.</summary>
 /// <param name="kit">The shapes and materials.</param>

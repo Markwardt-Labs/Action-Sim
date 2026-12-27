@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The spells. The numbers match those of <see cref="CommandCode"/> and are sent.</summary>
 internal enum SpellId

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One note of a tune.</summary>
 /// <param name="Beat">When it begins, in beats from the beginning of the tune.</param>

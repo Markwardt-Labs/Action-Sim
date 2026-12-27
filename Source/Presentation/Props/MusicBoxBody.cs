@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The music box, on its shelf or in somebody's arms: a lid that opens, a figure that comes up and turns, works that run, and a little light.</summary>
 internal sealed partial class MusicBoxBody : Node3D

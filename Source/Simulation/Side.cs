@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Whom a player stands with. Players harm each other when they are in the same ring and not in the same team, so the number alone

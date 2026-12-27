@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The skills a hero can train with echo energy. The numbers are sent and saved, so new ones go at the end.</summary>
 internal enum SkillId

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A surface to be wrapped around a limb: skin, a garment, a lock of hair.</summary>
 /// <param name="Limb">The limb.</param>

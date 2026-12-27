@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that stands at a house because of who lives there, seen with the front of the house toward positive Z.</summary>
 /// <param name="Kind">What it is.</param>

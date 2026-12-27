@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A stretch of the story as a lantern on a line: lit once it is behind the party, bright while it is being told, and dark before.</summary>
 /// <param name="art">What it is decorated with.</param>

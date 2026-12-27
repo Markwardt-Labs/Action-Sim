@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Fits heroes out for battle. They bring what they own and have learned in the story, but nobody is tougher or strikes harder for

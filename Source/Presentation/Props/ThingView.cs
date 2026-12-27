@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A small thing that lies, stands or hangs where it is put: a basket, a tool, a slate, a doll.</summary>
 /// <param name="fitter">Puts models on nodes.</param>

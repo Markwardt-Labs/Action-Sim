@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The camera that follows the player from behind. The mouse or the right stick turns it; while a target is locked on to, it

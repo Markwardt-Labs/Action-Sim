@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The drums of the orchestra, and everything else in it that has no notes.</summary>
 /// <param name="seed">What its noise is drawn from.</param>

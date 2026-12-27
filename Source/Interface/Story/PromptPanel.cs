@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Says what can be done with whatever the hero stands before.</summary>
 /// <param name="hud">What the panels share.</param>

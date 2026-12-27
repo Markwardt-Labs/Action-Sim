@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A memory: somebody made of light who does what they once did here. It gathers when it appears, and at stage one it comes apart again.</summary>
 /// <param name="fitter">Puts models on nodes.</param>

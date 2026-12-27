@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A plant that stands many times over, in three versions: for near the eye, for further away, and as a picture for far off.</summary>
 /// <param name="Kind">What it is.</param>

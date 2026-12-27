@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>That Lullmere is laid out so that one can walk it: nothing stands on a lane or before a door, and nobody falls into the stream.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

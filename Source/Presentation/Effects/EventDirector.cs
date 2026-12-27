@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Turns what happens in a match or in the story into sparks, sounds, a shaking camera and lines on the display.</summary>
 internal sealed class EventDirector

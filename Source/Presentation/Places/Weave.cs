@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Chance spread over a plane that repeats itself, so that what is painted with it can be laid side by side without a seam.</summary>
 /// <param name="seed">What tells one from another.</param>

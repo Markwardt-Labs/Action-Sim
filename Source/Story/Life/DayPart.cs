@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of the day in the town, each of which its people spend in their own way.</summary>
 internal enum DayPart

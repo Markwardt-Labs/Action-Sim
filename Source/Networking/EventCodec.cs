@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Turns events into messages and back.</summary>
 internal sealed class EventCodec

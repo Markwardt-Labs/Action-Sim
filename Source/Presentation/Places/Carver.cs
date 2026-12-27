@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Carves the shapes places are built from, seen from wherever its frame stands: beams, boards, stones, posts, bent sheets and cards of leaves.</summary>
 /// <param name="solid">Gathers what is solid.</param>

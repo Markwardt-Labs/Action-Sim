@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The sky over the story: its colors, its sun and moon, the air under it and what breaks in it.</summary>
 internal sealed partial class StorySky : Node3D

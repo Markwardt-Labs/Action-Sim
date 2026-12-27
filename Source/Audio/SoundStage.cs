@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays the sounds, the music and what can be heard all the time in a place, on buses whose loudness the player sets.</summary>
 internal sealed partial class SoundStage : Node

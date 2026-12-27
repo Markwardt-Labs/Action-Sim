@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays scripted scenarios and writes pictures of them, to check the game without hands or a display.</summary>
 /// <param name="main">The game.</param>
@@ -1337,7 +1337,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             main.Tell(journey with { TrainColor = 2, TrainName = 3, Hero = journey.Hero with { Skill = SkillId.Riposte } }, null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, null);
             await Wait(1);
             StoryInput input = new(main.Content, WeaponId.Knife, SkillId.Roll);
-            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), "Ben", main.Wardrobe.Shuffle(new Random(31)), null, new Shortcut().To(beat, WeaponId.Mallet).Hero with { Dress = beat == StoryBeat.End ? ActionSim.Dress.Oilskin : ActionSim.Dress.Own }), input);
+            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), "Ben", main.Wardrobe.Shuffle(new Random(31)), null, new Shortcut().To(beat, WeaponId.Mallet).Hero with { Dress = beat == StoryBeat.End ? LingeringSky.Dress.Oilskin : LingeringSky.Dress.Own }), input);
             input.Client = guest;
             guests.Add(guest);
             guest.Ask(RequestKind.See, 1);

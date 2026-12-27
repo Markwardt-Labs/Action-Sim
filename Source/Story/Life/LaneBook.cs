@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the people of Long Lane and the Crook spend their days.</summary>
 /// <param name="town">Knows where everything is.</param>

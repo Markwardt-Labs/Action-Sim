@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What is drawn over the world: the mark on the target and the health of rivals above their heads.</summary>
 /// <param name="hud">What the display reads from.</param>

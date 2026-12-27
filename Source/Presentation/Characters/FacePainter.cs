@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Paints the picture of a face with a soft brush: eyes under a heavy line of lashes, dark on top and lighter at the bottom, thin brows,

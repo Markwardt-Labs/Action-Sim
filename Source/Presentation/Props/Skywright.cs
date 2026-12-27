@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the airship of those who hunt the box: a long, patched bag of dark cloth between bent ribs, a boat that hangs below it by too many ropes, and a harpoon for a prow. Its middle is at the origin and it flies along Z.</summary>
 internal sealed class Skywright

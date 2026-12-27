@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A stretch of an animation played during an action. Its beats tie ticks of the action to moments of the clip, so that the blade

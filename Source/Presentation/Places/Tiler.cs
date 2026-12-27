@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Covers roofs of any shape: lays courses on each of their slopes, caps the edges where slopes meet, and trims those where they end.</summary>
 internal sealed class Tiler

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A table of what the player can do and the keys and buttons for it.</summary>
 internal sealed partial class ControlsList : VBoxContainer

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The Stair from Low Street up to the Crook: a paved way between kerbs, with two short flights on each of its legs and a round landing

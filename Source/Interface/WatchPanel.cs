@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What somebody who only looks on is told: whom they follow, how that one is, and when it is their own turn.</summary>
 /// <param name="hud">What the display reads from.</param>

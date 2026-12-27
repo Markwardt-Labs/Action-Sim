@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A cork float that hangs on a post. Knocked down, which is stage one, it falls, bounces and rolls to rest.</summary>
 internal sealed partial class FloatView : PropView

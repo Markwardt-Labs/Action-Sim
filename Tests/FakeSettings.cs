@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Settings kept in memory only, so that a test neither reads nor changes those of whoever runs it.</summary>
 internal sealed class FakeSettings : ISettingsStore

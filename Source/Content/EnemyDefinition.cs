@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A kind of enemy: its body, how it takes blows and what it does.</summary>
 internal sealed record EnemyDefinition

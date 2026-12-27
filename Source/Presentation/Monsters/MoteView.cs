@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A mote: a small hopping bud of dusk with ember eyes and hands that float beside it.</summary>
 internal sealed partial class MoteView : EnemyView

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Runs the zones: bursts, storms, vortices, barriers and the waves that run along the ground.</summary>
 internal sealed class ZoneSystem(World world)

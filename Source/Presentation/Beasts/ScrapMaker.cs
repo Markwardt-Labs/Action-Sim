@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes what the creatures throw: the rings a toller hurls and the pieces the Magpie can spare. Each is made around its own middle.</summary>
 internal sealed class ScrapMaker

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The airship. Whoever shows it puts it where it hovers and turns it the way it faces there, and leaves it there: how it bursts through

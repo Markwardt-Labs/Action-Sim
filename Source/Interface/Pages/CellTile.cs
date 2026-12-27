@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A compartment of the bag.</summary>
 /// <param name="art">What it is decorated with.</param>

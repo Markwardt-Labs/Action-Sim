@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A stretch of a place that a fight is held in. While it stands, nobody gets out of it.</summary>
 /// <param name="Name">What the stretch is called, for tests and logs.</param>

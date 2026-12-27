@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Gathers the places where one and the same shape stands many times over.</summary>
 internal sealed class Crowd

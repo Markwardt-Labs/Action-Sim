@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the command line and the address field are read as.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

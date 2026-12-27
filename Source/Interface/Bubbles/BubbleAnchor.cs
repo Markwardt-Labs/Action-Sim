@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Whom a bubble belongs to, as the picture shows them.</summary>
 /// <param name="Head">The middle of the head, or the place at the edge of the picture they are beyond.</param>

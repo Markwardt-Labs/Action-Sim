@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Works out how the sky gives way to the airship: the blows it takes before, the moment it bursts, and how the ground shakes with it. The sky, the glass that falls, the ship and the camera all go by it, so that they agree on the moment.</summary>
 internal sealed class SkyBreak

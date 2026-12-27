@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Someone a player can aim at, as the camera, the controls and the display want to be told of it.</summary>
 /// <param name="Id">The entity.</param>

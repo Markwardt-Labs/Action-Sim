@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Which hands of a hero are closed around a blade.</summary>
 internal enum Grip

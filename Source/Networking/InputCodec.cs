@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Packs the inputs of consecutive ticks into columns of changes, and unpacks them.</summary>
 internal sealed class InputCodec

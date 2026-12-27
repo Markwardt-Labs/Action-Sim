@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Something that hangs on a wall of a house or is set into it.</summary>
 /// <param name="Kind">What it is.</param>

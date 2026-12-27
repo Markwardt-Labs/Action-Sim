@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The windmill, whose sails turn without wind until they falter and stand.</summary>
 internal sealed partial class MillPiece : Node3D, IStagePiece

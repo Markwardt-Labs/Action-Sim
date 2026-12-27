@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How every move of the hero is shown.</summary>
 internal interface IMoveArtBook

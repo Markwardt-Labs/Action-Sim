@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A host and its players, talking over a network that may be bad.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

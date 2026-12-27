@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A part of a body that hair and cloth cannot get into: a stretch of a limb that is as good as round.</summary>
 /// <param name="Bone">The bone it goes with.</param>

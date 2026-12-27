@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What someone in a match can see of it: themselves and whom they could aim at.</summary>
 internal interface IBattleSight

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The menu over a match or the story. Either is everyone's, so it goes on while the menu is open.</summary>
 internal sealed partial class PauseMenu : Control

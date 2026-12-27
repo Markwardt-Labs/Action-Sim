@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Remembers what the hero has come by that the player has not looked at yet.</summary>
 internal sealed class HeroNews

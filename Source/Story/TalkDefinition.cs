@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A talk: its lines, and what can be answered at its end.</summary>
 /// <param name="Lines">The lines, in order.</param>

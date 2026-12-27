@@ -95,7 +95,7 @@ jobs:
       # Only checks - never fixes or commits. The verification steps in AGENTS.md apply formatting fixes
       # and the coverage badge locally, to be committed and pushed before dispatching a publish.
       - name: Verify formatting
-        run: dotnet format ActionSim.csproj --verify-no-changes
+        run: dotnet format LingeringSky.csproj --verify-no-changes
 
       # A headless launch skips the editor's own asset scan, so resources fail to load unless
       # .godot/ is rebuilt first - see AGENTS.md's Godot section.
@@ -210,8 +210,8 @@ jobs:
       - name: Export and zip builds
         run: |
           mkdir -p Build/Windows Build/Linux
-          godot --headless --export-release "Windows Desktop" Build/Windows/Markwardt.ActionSim.exe
-          godot --headless --export-release "Linux" Build/Linux/Markwardt.ActionSim.x86_64
+          godot --headless --export-release "Windows Desktop" Build/Windows/Markwardt.LingeringSky.exe
+          godot --headless --export-release "Linux" Build/Linux/Markwardt.LingeringSky.x86_64
 
           # A failed .NET build during export only logs an ERROR - godot itself still exits 0 and
           # packs whatever it has, silently producing a build that can't find its own assemblies at
@@ -221,10 +221,10 @@ jobs:
 
           cp LICENSE THIRD-PARTY-NOTICES.txt Build/Windows/
           cp LICENSE THIRD-PARTY-NOTICES.txt Build/Linux/
-          (cd Build/Windows && zip -r "../../Markwardt.ActionSim-windows.zip" .)
-          (cd Build/Linux && zip -r "../../Markwardt.ActionSim-linux.zip" .)
+          (cd Build/Windows && zip -r "../../Markwardt.LingeringSky-windows.zip" .)
+          (cd Build/Linux && zip -r "../../Markwardt.LingeringSky-linux.zip" .)
 
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ steps.version.outputs.version }}" "Markwardt.ActionSim-windows.zip" "Markwardt.ActionSim-linux.zip"
+        run: gh release upload "${{ steps.version.outputs.version }}" "Markwardt.LingeringSky-windows.zip" "Markwardt.LingeringSky-linux.zip"

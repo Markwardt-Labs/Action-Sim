@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Tests what grows in the places of the story: every plant in each of its versions, bushes and hedges.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the train is made up of, from its front to its end.</summary>
 internal enum TrainPart

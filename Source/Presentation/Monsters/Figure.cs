@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A body made of the rigid parts of a painted model on joints that are moved by hand, for creatures that are no humans.</summary>
 /// <param name="model">The model.</param>

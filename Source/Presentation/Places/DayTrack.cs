@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Follows the light of the story: it changes over a few seconds, or at once when the party has come to another place.</summary>
 /// <param name="book">Knows the light of every moment.</param>

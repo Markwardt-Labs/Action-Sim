@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the pages of the hero are decorated with: plates, headings, bars, light and pictures of keys.</summary>
 /// <param name="ui">The fonts and colors.</param>

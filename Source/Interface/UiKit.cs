@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The fonts, the colors and the drawing habits that everything on the screen shares.</summary>
 internal interface IUiKit

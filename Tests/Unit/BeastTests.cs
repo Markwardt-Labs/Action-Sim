@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the creatures of the void do in a fight: each of their attacks can land and can be answered, and none of them gets out of hand or out of reach.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

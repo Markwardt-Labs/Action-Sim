@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A piece of cloth that hangs from a hinge and trails behind when its wearer moves.</summary>
 /// <param name="hinge">The node it turns about, whose X axis is the hinge.</param>

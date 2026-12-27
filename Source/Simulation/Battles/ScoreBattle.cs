@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everyone or every team against all others, for the best score when time is up. Whoever falls comes back.</summary>
 internal sealed class ScoreBattle(World world) : Battle(world)

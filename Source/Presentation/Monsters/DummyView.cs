@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The training post of the lobby: a wooden post with a straw head that rocks when struck.</summary>
 internal sealed partial class DummyView : EnemyView

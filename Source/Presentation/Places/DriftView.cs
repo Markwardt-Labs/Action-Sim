@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Thistledown and leaves in the air around the eye, as many as the player wants to see.</summary>
 internal sealed partial class DriftView : MultiMeshInstance3D

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the shapes and the materials everything in the world is built from, since the game has no modeled art of its own.</summary>
 internal interface IModelKit

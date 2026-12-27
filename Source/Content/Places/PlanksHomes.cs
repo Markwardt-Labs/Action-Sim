@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The homes on the Planks.</summary>
 internal sealed class PlanksHomes

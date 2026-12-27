@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the land of a place from the very heights one walks on, and the maps that say what it is covered with.</summary>
 internal sealed class Landscaper

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the rooms one can walk into: floors, panels, paper, moldings, ceilings, windows with their curtains, lamps, and what hangs on the walls. What stands in them are fixtures.</summary>
 /// <param name="walls">Knows how a wall is cut up around its openings.</param>

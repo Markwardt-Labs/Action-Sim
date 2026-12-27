@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How state turns into the integers that travel and back.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

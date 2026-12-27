@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Finds the heads in the picture that bubbles belong to and that no bubble may cover.</summary>
 /// <param name="hud">What the panels share.</param>

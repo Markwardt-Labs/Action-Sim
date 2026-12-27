@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The things in the story that can be used, carried, struck or watched. The numbers are sent, so new ones go at the end.</summary>
 internal enum PropKind

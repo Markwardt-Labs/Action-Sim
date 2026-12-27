@@ -177,7 +177,7 @@ To change a key or button, choose it and press the new one; Escape, or Back on a
 
 ## Launch options
 
-Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 -- --join=192.168.1.20`.
+Options for the game come after `--`, for example `Markwardt.LingeringSky.x86_64 -- --join=192.168.1.20`.
 
 | Option | Effect |
 | --- | --- |
@@ -194,4 +194,4 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 
 ## Dedicated server
 
-Run the game without a window as `Markwardt.ActionSim.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads and sets the rules. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.
+Run the game without a window as `Markwardt.LingeringSky.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads and sets the rules. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.

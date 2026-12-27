@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The large things a place is known by and the things in the story that are used, carried, struck or watched: every one of them is

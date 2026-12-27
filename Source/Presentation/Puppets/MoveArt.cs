@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a move is shown.</summary>
 /// <param name="Steps">The animations it plays, in order, or none for one whose body goes its own way.</param>

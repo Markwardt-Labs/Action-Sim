@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about the picture that costs the graphics card something, and can be had cheaper or finer.</summary>
 internal sealed record GraphicsLevels

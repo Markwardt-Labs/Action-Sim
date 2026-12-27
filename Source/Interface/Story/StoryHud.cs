@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything drawn over the story, in the order it lies over the picture.</summary>
 internal sealed partial class StoryHud : Control

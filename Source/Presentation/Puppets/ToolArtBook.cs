@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How the tools are held and swung. No animation knows of them, so the way of the body, of its feet and of both arms is written by hand for every blow.</summary>
 internal sealed class ToolArtBook

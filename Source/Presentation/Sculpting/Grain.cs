@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Chance spread smoothly over a plane: a number for every place, which changes gently from one place to the next and is the same whenever it is asked for.</summary>
 internal sealed class Grain

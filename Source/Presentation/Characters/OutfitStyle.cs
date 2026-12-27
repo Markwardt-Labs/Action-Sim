@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An outfit a player can pick.</summary>
 /// <param name="Name">What it is called.</param>

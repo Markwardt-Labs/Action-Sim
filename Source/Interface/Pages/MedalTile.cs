@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A skill: a round medal that shines once the skill is trained.</summary>
 /// <param name="art">What it is decorated with.</param>

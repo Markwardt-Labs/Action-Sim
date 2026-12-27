@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a body consists of once it is built, before the engine has seen any of it.</summary>
 internal sealed record CharacterDraft

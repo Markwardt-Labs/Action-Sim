@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The state a place is in, which decides its sky and its light. The numbers are sent.</summary>
 internal enum TownMood

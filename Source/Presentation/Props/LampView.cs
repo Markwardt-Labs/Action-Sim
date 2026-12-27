@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A small light by the way that a hero is brought back to. At stage zero it only smolders, and at stage one somebody has touched it and it burns.</summary>
 internal sealed partial class LampView : PropView

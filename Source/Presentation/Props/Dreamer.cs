@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds what is not quite there: the places one sees through a passage of mist, and the figures of a memory.</summary>
 internal sealed class Dreamer

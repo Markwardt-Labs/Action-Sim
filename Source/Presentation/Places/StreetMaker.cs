@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Makes the small things that stand about as nodes of their own, for whatever is shown outside of a scene. A <see cref="SceneView"/>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A picture that is taken of a place.</summary>
 /// <param name="Name">The name of the file.</param>

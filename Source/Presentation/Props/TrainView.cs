@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A part of the train under way. Whoever shows it may put it anywhere: it takes its place in the world by itself, from the course of

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A sail of the mill that came loose and drifts where nothing falls.</summary>
 internal sealed partial class SailPiece : Node3D, IStagePiece

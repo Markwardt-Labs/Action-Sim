@@ -4,9 +4,9 @@
 // anything that must arrive (events, the roster, client commands) is repeated until its acknowledgement comes back.
 syntax = "proto3";
 
-package actionsim;
+package lingeringsky;
 
-option csharp_namespace = "Markwardt.ActionSim.Protocol";
+option csharp_namespace = "Markwardt.LingeringSky.Protocol";
 
 message ClientPacket {
   // Given by JoinAccepted; zero before that.

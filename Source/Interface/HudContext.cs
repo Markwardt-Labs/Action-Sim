@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the parts of the display read from.</summary>
 /// <param name="Ui">The fonts and colors.</param>

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The second day: a lantern on the roofs, tipping, food for the fair, and a knocking from far above.</summary>
 /// <param name="stage">What the scripts set scenes with.</param>

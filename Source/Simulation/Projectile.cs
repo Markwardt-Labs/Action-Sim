@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A projectile as the host keeps it.</summary>
 /// <param name="id">The entity.</param>

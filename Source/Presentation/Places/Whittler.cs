@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Makes the small shapes that turn up in one household after the other: pails, jugs, bushes, ropes, wheels, beasts.</summary>
 internal sealed class Whittler

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Plays a hero through the story by itself, with what its client knows of it.</summary>
 /// <param name="content">The game content.</param>

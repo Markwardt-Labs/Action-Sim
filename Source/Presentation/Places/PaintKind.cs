@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Which of the paints of a place a part of it is shown with.</summary>
 internal enum PaintKind

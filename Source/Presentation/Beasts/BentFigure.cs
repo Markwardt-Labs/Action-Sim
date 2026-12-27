@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A body whose single painted surface bends with joints that are moved by hand, for creatures that are no humans and should show no seams.</summary>
 internal sealed partial class BentFigure : Node3D

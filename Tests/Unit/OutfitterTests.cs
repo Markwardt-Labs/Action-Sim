@@ -1,5 +1,5 @@
 #if DEBUG
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What a hero can be given at the start of a journey: three outfits for each body, and the hair and the simple headwear made for it, or all of it on either body once the player wants that.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

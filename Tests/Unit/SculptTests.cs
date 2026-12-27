@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The tools every body is made with: measures and bones, surfaces wrapped around limbs, the canvas and its sheets, what is sewn and

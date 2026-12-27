@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The stages of a match. The numbers are sent.</summary>
 internal enum MatchPhase

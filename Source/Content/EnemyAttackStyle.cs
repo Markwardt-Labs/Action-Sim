@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How an enemy's attack moves it.</summary>
 internal enum EnemyAttackStyle

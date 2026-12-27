@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One step of a script. The story goes on once it is over.</summary>
 /// <param name="IsOver">Tells whether it is, asked every tick.</param>

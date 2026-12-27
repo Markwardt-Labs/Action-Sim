@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Works out how a humanoid monster holds itself from what the simulation says it does. Like the hero's animator it remembers

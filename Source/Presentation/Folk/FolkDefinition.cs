@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One of the people of the story: what they are called, what they look like and how they sound.</summary>
 internal sealed record FolkDefinition

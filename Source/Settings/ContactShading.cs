@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The shade that gathers where things meet.</summary>
 internal enum ContactShading

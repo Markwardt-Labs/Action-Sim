@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>An enemy's attack: a windup that warns, a strike, and a recovery that leaves it open.</summary>
 internal sealed record EnemyAttackDefinition

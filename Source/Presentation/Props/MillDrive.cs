@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Turns the windmill, whose sails go round slowly without any wind until something is wrong with the town. The sails and the works inside each have one of their own, and since both are driven by nothing but the story and the clock they keep together.</summary>
 internal sealed class MillDrive

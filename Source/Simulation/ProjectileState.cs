@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Everything about a projectile that the network carries.</summary>
 internal sealed class ProjectileState : IEntityState

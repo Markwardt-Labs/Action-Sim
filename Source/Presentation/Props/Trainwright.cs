@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Builds the train: an engine that is plump and dignified, and its cars. Each stands on the rails with the lower edge of its wheels at the origin and its front along Z.</summary>
 internal sealed class Trainwright

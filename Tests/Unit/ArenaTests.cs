@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The arenas battles are fought in, and who is against whom in them.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

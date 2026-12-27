@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Lullmere as it stands: takes the map of the town and gives it heights, buildings and everything that stands about. Every

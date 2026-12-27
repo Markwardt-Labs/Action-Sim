@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Puts painted models, glows and lamps on nodes, for everything of the story that stands about or is used.</summary>
 /// <param name="kit">The shapes and materials.</param>

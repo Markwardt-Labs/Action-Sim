@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>What the party is asked to do, and how much of it is done.</summary>
 /// <param name="hud">What the panels share.</param>

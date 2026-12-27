@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// Composition root autoload. In Debug builds, launching with <c>--run-tests</c> runs the GoDotTest suite instead of building the

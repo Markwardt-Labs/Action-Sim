@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>How a hero carries itself through the air at one moment of an action: what its legs do and how its whole body leans, in degrees.</summary>
 /// <param name="Tick">The tick of the action.</param>

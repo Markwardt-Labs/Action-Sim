@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The bots that play heroes in scripted scenarios and fill a match.</summary>
 /// <param name="testScene">The scene the tests run in.</param>

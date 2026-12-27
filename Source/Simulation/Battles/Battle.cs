@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>One battle from its first announcement to its last blow. The director begins it, steps it and takes over once it is decided.</summary>
 /// <param name="world">The world it is fought in.</param>

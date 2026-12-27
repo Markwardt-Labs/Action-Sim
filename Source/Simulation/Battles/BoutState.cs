@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A bout of a tournament as the network carries it.</summary>
 internal sealed class BoutState : IEntityState

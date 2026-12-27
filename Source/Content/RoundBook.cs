@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>The rounds of monsters, in order.</summary>
 internal sealed class RoundBook

@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// The screens as a player meets them, run for real frames and on real sockets of this machine but without a picture: the title

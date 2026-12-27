@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>Where an arm and the blade in its hand point, seen from the chest and given for the right arm. The left one is held as its mirror image.</summary>
 /// <param name="Upper">Where the upper arm points.</param>

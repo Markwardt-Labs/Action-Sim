@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>A room that sound rings in: eight echoes of different lengths that feed each other, so that single ones cannot be told apart.</summary>
 internal sealed class Room

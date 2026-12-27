@@ -1,4 +1,4 @@
-namespace Markwardt.ActionSim;
+namespace Markwardt.LingeringSky;
 
 /// <summary>
 /// A few threads that work off beside the game what they are given: first what somebody waits for, then what is only made ahead of time,
