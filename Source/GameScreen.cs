@@ -128,6 +128,7 @@ internal sealed partial class GameScreen : Node
     private bool isOver;
     private double waited;
     private bool isBehind;
+    private ShotId lastShot;
     private (MatchPhase Phase, int Stage, int Number, BoutPhase Fight) mark;
     private bool isSeen = true;
     private (Vector3 Head, float? Facing)? partner;
@@ -290,6 +291,11 @@ internal sealed partial class GameScreen : Node
         // A battle, and every fight of a bout, begins with the camera behind the hero.
         isBehind |= now != mark && World.Story is null && (bout is null ? now.Phase == MatchPhase.Intro && World.Match.Kind != BattleKind.Rounds : bout.Phase == BoutPhase.Ready);
         mark = now;
+
+        // So does whatever follows a shot that shows what lies before the hero.
+        ShotId shot = World.Story?.Shot ?? ShotId.None;
+        isBehind |= shot != lastShot && content.Shots[lastShot].EndsBehind;
+        lastShot = shot;
 
         if (isBehind)
         {
@@ -495,7 +501,8 @@ internal sealed partial class GameScreen : Node
             return;
         }
 
-        if (hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
+        // While a shot runs nobody sees the hero move.
+        if (World.Story.Shot == ShotId.None && hud.Story.Veil.Darkness < 0.6f && Camera.Lens.GlobalPosition.DistanceTo(World.SelfPosition) > 12)
         {
             hud.Story.Veil.Mist();
         }

@@ -138,7 +138,8 @@ internal sealed class Conversation(World world, StoryDirector story)
             state.Target = partner;
             state.SafeUntil = Math.Max(state.SafeUntil, world.Tick + 30);
 
-            if (story.PlaceOf(partner) is { } place && Heading.FlatDistance(place, state.Position) > 0.4f)
+            // While the camera shows something else, everybody goes on looking where they were told to.
+            if (story.State.Shot == ShotId.None && story.PlaceOf(partner) is { } place && Heading.FlatDistance(place, state.Position) > 0.4f)
             {
                 state.Yaw = Heading.Turn(state.Yaw, Heading.Of(place - state.Position), turnRate * SimTime.Delta);
             }

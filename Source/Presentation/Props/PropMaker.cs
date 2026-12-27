@@ -48,9 +48,9 @@ internal sealed class PropMaker(IModelKit kit, IUiKit ui) : IPropMaker
             PropKind.Lantern => new LanternView(fitter, models.Lantern),
             PropKind.Drop => new DropView(fitter, models.Drop, handyman.DropPlace),
             PropKind.Tray => new ThingView(fitter, _ => models.Tray, new Vector3(0, 0.07f, 0), new Vector3(0.33f, 0.07f, 0.2f)),
-            PropKind.Knife => new ThingView(fitter, _ => models.Knife, Vector3.Zero, new Vector3(0.15f, 0.05f, 0.38f), -0.02f),
-            PropKind.Pole => new ThingView(fitter, _ => models.Pole, Vector3.Zero, new Vector3(0.09f, 0.05f, 1.1f), -0.012f),
-            PropKind.Mallet => new ThingView(fitter, _ => models.Mallet, Vector3.Zero, new Vector3(0.2f, 0.1f, 0.45f), 0.055f),
+            PropKind.Knife => new ToolView(fitter, new ThingView(fitter, _ => models.Knife, Vector3.Zero, new Vector3(0.15f, 0.05f, 0.38f), -0.02f), () => (models.Knife, models.Barrel), Standing(1.33f, MathF.PI * 0.5f, -0.3f, 1.3f)),
+            PropKind.Pole => new ToolView(fitter, new ThingView(fitter, _ => models.Pole, Vector3.Zero, new Vector3(0.09f, 0.05f, 1.1f), -0.012f), () => (models.Pole, models.Barrel), Standing(1.3f, MathF.PI * -0.5f, 0.07f, 1.1f)),
+            PropKind.Mallet => new ToolView(fitter, new ThingView(fitter, _ => models.Mallet, Vector3.Zero, new Vector3(0.2f, 0.1f, 0.45f), 0.055f), () => (models.Mallet, models.Barrel), Standing(1.445f, MathF.PI * 0.5f, 0, 1.2f)),
             PropKind.Top => new ThingView(fitter, _ => models.Top, new Vector3(0, 0.15f, 0), new Vector3(0.13f, 0.15f, 0.13f), 0, true),
             PropKind.OarBlade => new ThingView(fitter, _ => models.OarBlade, new Vector3(0, 0.27f, 0), new Vector3(0.1f, 0.27f, 0.05f), 0, true),
             PropKind.Doll => new ThingView(fitter, _ => models.Doll, new Vector3(0, 0.17f, 0), new Vector3(0.12f, 0.17f, 0.12f), 0, true),
@@ -129,4 +129,8 @@ internal sealed class PropMaker(IModelKit kit, IUiKit ui) : IPropMaker
             PropKind.Mallet => models.Mallet,
             _ => null
         };
+
+    // How a tool that lies along Z is set upright on a barrel: how high its middle is, how far it is turned up, how much it leans, and how much larger it is.
+    private Transform3D Standing(float height, float turn, float lean, float scale)
+        => new((new Basis(Vector3.Back, lean) * new Basis(Vector3.Right, turn)).Scaled(Vector3.One * scale), new Vector3(0, height, 0));
 }

@@ -96,6 +96,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await PlayStory();
                     break;
 
+                case "choice":
+                    await ShowChoice();
+                    break;
+
                 case "duel":
                     await PlayDuel();
                     break;
@@ -1803,6 +1807,67 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                 await Shoot($"story_{shot++:000}_{moment}");
             }
         }
+    }
+
+    // The choice of a tool after the sky has broken: the cards from where the hero stands first, from the side, from before each tool, with one in hand while a friend still chooses, and from far off.
+    private async Task ShowChoice()
+    {
+        int port = options.Port ?? 27984;
+        Vector3? goal = null;
+        InputButtons buttons = InputButtons.None;
+        StoryInput player = new(main.Content, WeaponId.Pole, SkillId.Roll) { Instead = Walk };
+        main.Tell(new Shortcut().To(StoryBeat.Breach, WeaponId.Knife), null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, player);
+        await Wait(1);
+        StoryInput friend = new(main.Content, WeaponId.Mallet, SkillId.Riposte) { Instead = _ => default(PlayerInput) };
+        GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, port), "Ben", main.Wardrobe.Shuffle(new Random(30)), null, new Shortcut().To(StoryBeat.Breach, WeaponId.Knife).Hero), friend);
+        friend.Client = guest;
+        guests.Add(guest);
+        WorldView? world = null;
+
+        for (double waited = 0; waited < 150 && world is not { Story: { Objective: ObjectiveId.TakeTool, Shot: ShotId.None }, Self.Action: not PlayerAction.Talk }; waited += 0.25)
+        {
+            await Wait(0.25);
+            world = main.Game?.World;
+        }
+
+        if (world?.Self is not { } self)
+        {
+            GD.PrintErr("The choice never came.");
+            return;
+        }
+
+        await Wait(1.2);
+        await Shoot("choice_first");
+        Vector3 start = self.Position;
+        PropState[] tools = [.. world.Props.Values.Where(main.Content.Props.IsOffered)];
+
+        foreach (PropState tool in tools)
+        {
+            await Go(tool.Position + ((start - tool.Position) with { Z = 0 }).Normalized());
+            await Shoot($"choice_{tool.Kind}");
+        }
+
+        buttons = InputButtons.Reaction;
+        await Wait(0.2);
+        buttons = InputButtons.None;
+        await Wait(1.5);
+        await Shoot("choice_taken");
+        await Go(tools[0].Position + new Vector3(1, 0, 0));
+        await Shoot("choice_other");
+        await Go(start + new Vector3(3.5f, 0, 1));
+        await Shoot("choice_behind");
+        friend.Instead = null;
+        await Wait(3);
+        await Shoot("choice_over");
+
+        async Task Go(Vector3 place)
+        {
+            goal = place;
+            await Wait(2.2);
+        }
+
+        PlayerInput? Walk(PlayerState hero)
+            => PlayerInput.From(buttons, goal is { } to && Heading.FlatDistance(to, hero.Position) > 0.25f ? Heading.Flat(to - hero.Position).Normalized() * 0.6f : Vector3.Zero);
     }
 
     private void Invite(string name, Appearance look, int port, int seed)

@@ -58,7 +58,9 @@ internal sealed partial class PromptPanel(HudContext hud) : HudPanel(hud)
 
         if (Hud.World.Self is { Focus: > 0, Action: not PlayerAction.Talk } self && Hud.World.Story is { Shot: ShotId.None })
         {
-            (Verb verb, Vector3 at)? offer = Hud.World.Folk.TryGetValue(self.Focus, out FolkState? somebody) ? (somebody.Verb, somebody.Position + new Vector3(0, 2.05f, 0))
+            // A tool that is offered has a card of its own.
+            (Verb verb, Vector3 at)? offer = Hud.World.Props.TryGetValue(self.Focus, out PropState? tool) && Hud.Content.Props.IsOffered(tool) ? null
+                : Hud.World.Folk.TryGetValue(self.Focus, out FolkState? somebody) ? (somebody.Verb, somebody.Position + new Vector3(0, 2.05f, 0))
                 : Hud.World.Props.TryGetValue(self.Focus, out PropState? prop) ? (self.Riding != 0 ? Verb.Land : prop.Verb, prop.Position + new Vector3(0, 1.1f, 0))
                 : null;
 

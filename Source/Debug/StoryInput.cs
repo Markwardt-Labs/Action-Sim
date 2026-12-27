@@ -17,6 +17,9 @@ internal sealed class StoryInput(IGameContent content, WeaponId tool, SkillId sk
     /// <summary>The connection it plays through, once there is one.</summary>
     public GameClient? Client { get; set; }
 
+    /// <summary>What it presses instead of what it would, given its hero, for as long as this gives something, or null to leave it alone.</summary>
+    public Func<PlayerState, PlayerInput?>? Instead { get; set; }
+
     /// <summary>What it is up to.</summary>
     public string Aim => pilot?.Aim ?? "";
 
@@ -33,6 +36,11 @@ internal sealed class StoryInput(IGameContent content, WeaponId tool, SkillId sk
         if (story is null)
         {
             return default;
+        }
+
+        if (story.Shot == ShotId.None && self.Action != PlayerAction.Talk && Instead?.Invoke(self) is { } input)
+        {
+            return input;
         }
 
         pilot ??= new StoryPilot(content, client.Ask) { Tool = tool, Skill = skill };

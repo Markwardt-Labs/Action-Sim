@@ -28,7 +28,7 @@ internal sealed class StoryWords
         [ObjectiveId.GoToQuay] = "Go down to the quay with Posy",
         [ObjectiveId.EnjoyFair] = "Enjoy the fair",
         [ObjectiveId.BackToFair] = "Go back to the fair",
-        [ObjectiveId.TakeTool] = "Take whatever is at hand",
+        [ObjectiveId.TakeTool] = "Choose a tool to fight with",
         [ObjectiveId.FightCrook] = "Keep them off",
         [ObjectiveId.GoDownLane] = "Get down Long Lane",
         [ObjectiveId.CrossWalk] = "Cross the Long Walk",
@@ -47,6 +47,13 @@ internal sealed class StoryWords
         [ObjectiveId.ListenToThings] = "Listen to what the things remember",
         [ObjectiveId.TryIt] = "Try what you saw",
         [ObjectiveId.RestAtHalt] = "Look around, and go on when you are ready"
+    };
+
+    private readonly Dictionary<WeaponId, string> tools = new()
+    {
+        [WeaponId.Knife] = "Fast and light",
+        [WeaponId.Pole] = "Long reach",
+        [WeaponId.Mallet] = "Slow, but hits hardest"
     };
 
     private readonly Dictionary<TitleId, (string Head, string Line)> titles = new()
@@ -252,6 +259,18 @@ internal sealed class StoryWords
     /// <returns>Its name, or nothing.</returns>
     public string Beat(StoryBeat beat)
         => beats.GetValueOrDefault(beat, "");
+
+    /// <summary>Gets what sets a tool apart from the others, in a few words.</summary>
+    /// <param name="tool">Which.</param>
+    /// <returns>The words, or nothing for what is not a tool of the story.</returns>
+    public string Tool(WeaponId tool)
+        => tools.GetValueOrDefault(tool, "");
+
+    /// <summary>Gets what is said over the tools that heroes choose from.</summary>
+    /// <param name="own">The tool that the player has already, or null for none.</param>
+    /// <returns>A heading and a line.</returns>
+    public (string Head, string Line) Choice(string? own)
+        => own is null ? ("Choose one of the three", "You will come by the other two later on.") : (own, "The others are still choosing. You can change your mind.");
 
     /// <summary>Gets what a party is asked to do, as one line.</summary>
     /// <param name="id">What.</param>

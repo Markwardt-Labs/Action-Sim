@@ -103,6 +103,54 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>The three tools to choose from each have a card over them that says what sets it apart. The cards never cover each other, that of the tool in reach offers it, and all are gone once it is taken. No other mark or prompt gets in between.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ThreeCardsTellTheToolsApart()
+    {
+        GameScreen screen = await Enter(StoryBeat.Breach);
+        ToolPanel panel = Find<ToolPanel>(screen);
+        PromptPanel prompt = Find<PromptPanel>(screen);
+        Player hero = matchmaker.Game.PlayerOf(screen.Client);
+        WeaponId[] tools = [WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet];
+        driver.EachFrame += Hurry;
+        await Read(screen, () => Told.State is { Objective: ObjectiveId.TakeTool, Shot: ShotId.None }, 400);
+        driver.EachFrame -= Hurry;
+        (await driver.Until(() => panel.Cards.Count == 3)).ShouldBeTrue();
+        await driver.Wait(0.4);
+        panel.Cards.Select(card => card.Tool).ShouldBe(tools, "from left to right, before the hero does anything");
+        panel.Head.ShouldBe(new StoryWords().Choice(null).Head);
+        Apart();
+
+        foreach (WeaponId tool in tools)
+        {
+            backstage.Ui.Written.ShouldContain(new StoryWords().Tool(tool));
+        }
+
+        foreach (WeaponId tool in tools)
+        {
+            Prop prop = Told.Props.Single(prop => backstage.Content.Props.IsOffered(prop.State) && backstage.Content.Props[prop.State.Kind].Tool == tool);
+            Told.Rescue.Put(hero, prop.State.Position + new Vector3(1.1f, 0, 0), -MathF.PI * 0.5f);
+            (await driver.Until(() => panel.Near == tool)).ShouldBeTrue(tool.ToString());
+            await driver.Wait(0.3);
+            Apart();
+            prompt.Offer.ShouldBeEmpty();
+        }
+
+        backstage.Ui.Written.ShouldContain("Take this one");
+        await driver.Tap(Key.E);
+        (await driver.Until(() => hero.State.Weapon == WeaponId.Mallet && panel.Cards.Count == 0)).ShouldBeTrue();
+        panel.Head.ShouldBeEmpty();
+        watch.Found.ShouldBeEmpty();
+
+        void Apart()
+            => panel.Cards.Zip(panel.Cards.Skip(1)).ShouldAllBe(pair => pair.First.Box.End.X < pair.Second.Box.Position.X);
+
+        // The shots before it take half a minute.
+        void Hurry()
+            => Told.State.ShotStart -= Told.State.Shot != ShotId.None ? 8 : 0;
+    }
+
     /// <summary>Whoever stops before a door sees what there is to see at it, and no longer once they turn away. A door that is gone has nothing to say.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -253,9 +301,9 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
     }
 
     // Presses the button that goes on with a talk until something is so.
-    private async Task Read(GameScreen screen, Func<bool> isEnough)
+    private async Task Read(GameScreen screen, Func<bool> isEnough, int presses = 40)
     {
-        for (int press = 0; press < 40 && !isEnough(); press++)
+        for (int press = 0; press < presses && !isEnough(); press++)
         {
             if (Find<DialogPanel>(screen).Who is not null || Find<DialogPanel>(screen).Line.Length > 0)
             {

@@ -7,6 +7,7 @@ internal sealed partial class MarkerPanel(HudContext hud) : HudPanel(hud)
     private readonly float margin = 70;
     private Vector3 place;
     private float shown;
+    private bool hasCards;
 
     /// <summary>Where the mark is in the picture, or null while there is none.</summary>
     public Vector2? Spot { get; private set; }
@@ -34,7 +35,13 @@ internal sealed partial class MarkerPanel(HudContext hud) : HudPanel(hud)
             float fade = shown * Math.Clamp((far - 2.2f) * 0.6f, 0, 1);
             float size = Mathf.Lerp(15, 9, Math.Clamp(far / 90, 0, 1));
             Spot = at;
-            Diamond(at + new Vector2(0, bob), size, fade);
+
+            // The tools to choose from have cards over them, which say it better.
+            if (!hasCards)
+            {
+                Diamond(at + new Vector2(0, bob), size, fade);
+            }
+
             return;
         }
 
@@ -61,6 +68,7 @@ internal sealed partial class MarkerPanel(HudContext hud) : HudPanel(hud)
         if (story is { HasMarker: true })
         {
             place = story.Marker;
+            hasCards = story.Objective == ObjectiveId.TakeTool;
         }
 
         shown = Math.Clamp(shown + (delta * (isShown ? 4 : -6)), 0, 1);

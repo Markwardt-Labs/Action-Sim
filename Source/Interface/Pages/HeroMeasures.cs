@@ -15,6 +15,9 @@ internal sealed record HeroMeasures
     /// <summary>How far the longest blow reaches, in meters.</summary>
     public float Reach { get; init; }
 
+    /// <summary>From how far off a combo still reaches somebody, in meters, with the leap that goes into its longest blow.</summary>
+    public float Range { get; init; }
+
     /// <summary>How much a block takes before it breaks.</summary>
     public int Block { get; init; }
 
@@ -63,6 +66,7 @@ internal sealed record HeroMeasures
             Blow = (int)MathF.Round(hits.Select(hit => hit.Power).DefaultIfEmpty(0).Max() * (hero.Wears(CharmId.BentNail) ? Tuning.NailPower : 1)),
             Pace = beat > 0 ? chain.Length * SimTime.TicksPerSecond / (float)beat : 0,
             Reach = hits.Select(hit => hit.Reach + hit.Radius).DefaultIfEmpty(0).Max(),
+            Range = chain.Select(move => content.Moves[move]).SelectMany(move => move.Hits.Select(hit => hit.Reach + hit.Radius + MathF.Min(move.Advance, move.LungeSpeed * (move.LungeEnd - move.LungeStart) * SimTime.Delta))).DefaultIfEmpty(0).Max(),
             Block = weapon.GuardOf(hero),
             Step = step,
             Food = hero.Wears(CharmId.CorkFloat) ? Tuning.FloatShare : 100,

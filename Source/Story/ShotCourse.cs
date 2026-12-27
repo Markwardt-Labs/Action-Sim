@@ -17,6 +17,9 @@ internal sealed record ShotCourse(int Length, IReadOnlyList<ShotKey> Keys)
     /// <summary>From which tick on it is measured from there. Before, the places are those of the scene.</summary>
     public int FollowsFrom { get; init; }
 
+    /// <summary>Whether the camera stands behind the hero once it is over, for a course that shows what lies before them.</summary>
+    public bool EndsBehind { get; init; }
+
     /// <summary>Finds where the camera is. It sets out and comes to rest gently, and passes the keys in between without a halt.</summary>
     /// <param name="tick">The ticks since it set out.</param>
     /// <returns>Its place, what it looks at and how wide it sees.</returns>

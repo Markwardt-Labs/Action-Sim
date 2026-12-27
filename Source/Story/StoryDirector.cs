@@ -346,7 +346,7 @@ internal sealed class StoryDirector
     {
         foreach (Prop prop in props.ToArray())
         {
-            if (world.Content.Props.BodyOf(prop.Id, prop.State) is not { } body
+            if (world.Content.Props.BodyOf(prop.Id, prop.State) is not { IsTargetable: true } body
                 || !world.Combat.Touches(middle, radius, body.Position, body.Radius, body.Height, out Vector3 contact)
                 || !player.Hits.Mark(start, index, prop.Id))
             {

@@ -146,9 +146,24 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             Stage.State.Track = MusicTrack.Breach;
             Flee();
             airship.State.Stage = 1;
-            yield return Stage.Shot(ShotId.Descent);
+            List<Prop> tools = [];
+            yield return Stage.Shot(ShotId.Descent, passed =>
+            {
+                // Late enough that the last of the crowd is out of the way, and early enough that nobody sees it.
+                if (passed == SimTime.Ticks(4))
+                {
+                    tools = Barrels();
+                }
+            });
+
+            // Whoever cuts the shot short is moved all the same.
+            tools = tools.Count > 0 ? tools : Barrels();
             yield return Stage.Talk(TalkId.SkyBroken);
-            yield return Stage.Run(Tools());
+
+            // They have turned to Posy, and are to see the barrels first of all when the shot is over.
+            Assemble();
+            yield return Stage.Run(Stage.Listen(ShotId.Tools, TalkId.PickTool));
+            yield return Stage.Run(Choice(tools));
             Stage.Reach(1);
         }
         else
@@ -207,38 +222,72 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
         Stage.Hear(MusicTrack.None, AmbienceKind.Airship);
     }
 
-    // What a hero has in hand when it begins: whatever one catches up. Everyone picks, and two may well pick the same.
-    private IEnumerable<Cue> Tools()
+    // Three barrels stand in a row in the open, a tool on each, and the party stands before them.
+    private List<Prop> Barrels()
     {
-        Stage.Ask(ObjectiveId.TakeTool, Town.On(-31.6f, -25.4f));
-        Stage.Hint(HintId.Talk);
-        (PropKind Kind, WeaponId Weapon, Kit Kit, Vector3 Place)[] tools =
-        [
-            (PropKind.Knife, WeaponId.Knife, Kit.Knife, Town.On(-31.8f, -28.6f)), (PropKind.Pole, WeaponId.Pole, Kit.Pole, Town.On(-31, -25.2f)), (PropKind.Mallet, WeaponId.Mallet, Kit.Mallet, Town.On(-32.6f, -22))
-        ];
-        List<Prop> laid = [];
+        Assemble();
+        Stage.Cast(Townsfolk.Posy, Town.On(-38.2f, -26.1f), 2.5f, FolkGesture.LookUp);
+        List<Prop> tools = [];
 
-        foreach ((PropKind kind, WeaponId weapon, Kit kit, Vector3 place) in tools)
+        foreach ((PropKind kind, float z) in new[] { (PropKind.Knife, -27.3f), (PropKind.Pole, -29.3f), (PropKind.Mallet, -31.3f) })
         {
-            Prop tool = Stage.Put(kind, place + new Vector3(0, 0.05f, 0), 0.6f, Verb.Take);
+            Prop tool = Stage.Put(kind, Town.On(-39.6f, z), MathF.PI * 0.5f);
+            tool.State.Stage = Stage.World.Content.Props.Offered;
+            tools.Add(tool);
+        }
+
+        return tools;
+    }
+
+    private void Assemble()
+        => Stage.Gather(Town.On(-35.9f, -29.3f), -MathF.PI * 0.5f);
+
+    // What a hero has in hand when it begins. Everyone picks, two may well pick the same, and until the last one has picked anybody can change their mind.
+    private IEnumerable<Cue> Choice(List<Prop> tools)
+    {
+        PropBook book = Stage.World.Content.Props;
+
+        // What each hero has from here, since a guest may have brought a tool along that is theirs to keep.
+        Dictionary<int, Kit> picked = [];
+        Stage.Ask(ObjectiveId.TakeTool, tools[1].State.Position);
+        Stage.Hint(HintId.None);
+
+        foreach (Prop tool in tools)
+        {
+            WeaponId weapon = book[tool.State.Kind].Tool;
+            tool.State.Verb = Verb.Take;
+            tool.Can = player => player.Own != weapon;
             tool.Use = player =>
             {
-                Stage.Give(player, kit);
+                player.State.Kit &= ~picked.GetValueOrDefault(player.Id);
+                picked[player.Id] = KitOf(weapon) & ~player.State.Kit;
+                Stage.Give(player, KitOf(weapon));
                 Stage.Choose(player, weapon);
-                Stage.Sound(SoundKind.PickUp, place);
+                Stage.Sound(SoundKind.PickUp, tool.State.Position);
             };
-            laid.Add(tool);
         }
 
         yield return Stage.Until(() => Stage.Party.All(player => player.Own is { } own && own != WeaponId.Bare));
 
-        foreach (Prop tool in laid)
+        foreach (Prop tool in tools)
         {
-            Stage.Take(tool);
+            bool isTaken = Stage.Party.Any(player => player.Own == book[tool.State.Kind].Tool);
+            tool.State.Verb = Verb.None;
+            tool.Use = null;
+            tool.Turn(isTaken ? book.Taken : book.Left, Stage.Tick);
         }
 
         Stage.Done();
     }
+
+    private Kit KitOf(WeaponId weapon)
+        => weapon switch
+        {
+            WeaponId.Knife => Kit.Knife,
+            WeaponId.Pole => Kit.Pole,
+            WeaponId.Mallet => Kit.Mallet,
+            _ => Kit.None
+        };
 
     private IEnumerable<Cue> Crossing(int mark)
     {

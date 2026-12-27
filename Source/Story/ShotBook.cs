@@ -89,6 +89,11 @@ internal sealed class ShotBook
         [
             new(0, new Vector3(39.6f, 3.4f, 24), new Vector3(46.4f, 1.1f, 30.6f), 50), new(210, new Vector3(41.4f, 2.2f, 34.6f), new Vector3(46.4f, 1.3f, 30.6f), 46)
         ]),
+        [ShotId.Tools] = new(300,
+        [
+            new(0, new Vector3(-36.7f, 6.75f, -26.9f), new Vector3(-39.6f, 5.85f, -27.4f), 46), new(300, new Vector3(-36.5f, 6.85f, -29.9f), new Vector3(-39.6f, 5.85f, -30.7f), 44)
+        ])
+        { EndsBehind = true },
         [ShotId.Away] = new(420,
         [
             new(0, new Vector3(5.6f, 3.4f, 13), new Vector3(-1, 7.4f, -27), 52), new(420, new Vector3(10, 6.4f, 25), new Vector3(-4, 13, -45), 44)

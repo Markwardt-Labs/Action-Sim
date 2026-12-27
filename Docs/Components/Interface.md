@@ -42,6 +42,8 @@ What is drawn over the world is projected through the camera each frame and left
 
 The panels of `StoryHud` read the same context and `StoryState`. They show one thing each: the task and the way to it, what can be done with what the hero stands before, what there is to see at a door (`DoorPanel`, as long as the town is whole), a talk, a call in passing, a lesson, a thing just found, the friends. The gauges, the command menu and the scores stay away as long as the story has no use for them, so that the first morning is a town and not a dashboard.
 
+Over the tools to choose from after the breach `ToolPanel` hangs a card each, with bars that compare them with one another rather than with anything else, as a number would tell nothing to somebody who has not fought yet. The cards share one height and push each other aside, a line leads from each to its tool, and the one in reach unfolds and offers itself, in place of the marker and the prompt.
+
 A lesson (`HintPanel`) names the buttons of whatever the player last used, keyboard or gamepad (`InputBindings.Name`), and goes away by itself. `VeilPanel` holds the dark between two scenes, and keeps it for as long as the next one is still being built, so nobody sees a town grow. While a talk waits for the player, the attack button belongs to the talk (`PlayerControls`), and the press that ended it does not strike.
 
 ## The pages of the hero

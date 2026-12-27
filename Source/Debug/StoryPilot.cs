@@ -284,8 +284,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
         switch (story.Objective)
         {
             case ObjectiveId.TakeTool:
-                PropKind kind = Tool switch { WeaponId.Pole => PropKind.Pole, WeaponId.Mallet => PropKind.Mallet, _ => PropKind.Knife };
-                return sight.Props.Values.FirstOrDefault(prop => prop.Kind == kind)?.Position;
+                return sight.Props.Values.FirstOrDefault(prop => content.Props.IsOffered(prop) && content.Props[prop.Kind].Tool == Tool)?.Position;
 
             case ObjectiveId.EnjoyFair:
                 return sight.Folk.Where(pair => pair.Value.Verb == Verb.Talk && !greeted.Contains(pair.Key)).Select(pair => (Vector3?)pair.Value.Position).MinBy(place => place!.Value.DistanceTo(self.Position));
@@ -323,9 +322,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 
         return sight.Props.TryGetValue(focus, out PropState? prop) && prop.Kind switch
         {
-            PropKind.Knife => Tool == WeaponId.Knife,
-            PropKind.Pole => Tool == WeaponId.Pole,
-            PropKind.Mallet => Tool == WeaponId.Mallet,
+            PropKind.Knife or PropKind.Pole or PropKind.Mallet => content.Props[prop.Kind].Tool == Tool,
             PropKind.Punt => sight.Story.Objective == ObjectiveId.PoleParcels,
             PropKind.Slate or PropKind.Door or PropKind.Drop or PropKind.None or PropKind.Paint => !greeted.Contains(focus),
             PropKind.Top or PropKind.OarBlade or PropKind.Doll => !greeted.Contains(focus) || prop.Stage == 1,

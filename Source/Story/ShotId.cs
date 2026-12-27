@@ -67,5 +67,8 @@ internal enum ShotId
     MillTop,
 
     /// <summary>The raft off the slip.</summary>
-    Raft
+    Raft,
+
+    /// <summary>Along the barrels on which the tools stand.</summary>
+    Tools
 }

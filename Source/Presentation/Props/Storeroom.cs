@@ -112,6 +112,9 @@ internal sealed class Storeroom(IModelKit kit)
     /// <summary>A boat mallet.</summary>
     public PaintedModel Mallet => kit.Painted("prop/mallet", handyman.Mallet, 256);
 
+    /// <summary>The barrel that a tool is offered on.</summary>
+    public PaintedModel Barrel => kit.Painted("prop/barrel", handyman.Barrel, 512);
+
     /// <summary>The spinning top.</summary>
     public PaintedModel Top => kit.Painted("prop/top", handyman.Top, 256);
 
@@ -199,7 +202,7 @@ internal sealed class Storeroom(IModelKit kit)
     /// <summary>Has everything built beside the game that is used, carried, struck or watched.</summary>
     public void PrepareProps()
     {
-        foreach (PaintedModel model in new[] { MusicBox, Punt, Basket, Loaf, Parcel, Reeds(0), Reeds(1), Reeds(2), Peg, Lantern, Drop, Tray, Knife, Pole, Mallet, Top, OarBlade, Doll, ToolBag, LampGlass, Key, Charm, Food, Slate(0), Slate(1), Line, Vista(0), Vista(1), Vista(2), Figure(0), Figure(1), Figure(2), Figure(3), Core, Paints(0), Paints(1), Lamp, Door, Float, Airship, Hook })
+        foreach (PaintedModel model in new[] { MusicBox, Punt, Basket, Loaf, Parcel, Reeds(0), Reeds(1), Reeds(2), Peg, Lantern, Drop, Tray, Knife, Pole, Mallet, Barrel, Top, OarBlade, Doll, ToolBag, LampGlass, Key, Charm, Food, Slate(0), Slate(1), Line, Vista(0), Vista(1), Vista(2), Figure(0), Figure(1), Figure(2), Figure(3), Core, Paints(0), Paints(1), Lamp, Door, Float, Airship, Hook })
         {
             model.Prepare();
         }

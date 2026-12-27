@@ -17,6 +17,7 @@ internal sealed partial class StoryHud : Control
         Veil = new VeilPanel(context);
         Title = new TitlePanel(context);
         AddChild(new MarkerPanel(context));
+        AddChild(new ToolPanel(context));
         AddChild(new PromptPanel(context));
         AddChild(new DoorPanel(context));
         AddChild(new PartyPanel(context));

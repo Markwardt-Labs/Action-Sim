@@ -613,5 +613,8 @@ internal enum TalkId
     IsauraFair,
 
     /// <summary>Dunstan at the fair.</summary>
-    DunstanFair
+    DunstanFair,
+
+    /// <summary>Posy sends everybody to the tools on the barrels.</summary>
+    PickTool
 }

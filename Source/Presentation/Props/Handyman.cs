@@ -210,6 +210,28 @@ internal sealed class Handyman
         finish.Timber(head, 0.5f, 7).Band(iron, 0.12f, 0.2f).Band(iron, 0.8f, 0.88f);
     }
 
+    /// <summary>Builds a barrel that stands on its end. Its lid lies a little below its rim.</summary>
+    /// <param name="sculpt">What it is made of.</param>
+    public void Barrel(Sculpt sculpt)
+    {
+        Carpenter carpenter = new(sculpt);
+        Bind bind = Bind.To(0);
+        Profile girth = new((0, 0.31f), (0.27f, 0.37f), (0.5f, 0.385f), (0.73f, 0.37f), (1, 0.32f));
+        float tall = 0.95f;
+        Sheet staves = carpenter.Lathed(timber, bind, Vector3.Zero, new Vector3(0, tall - 0.05f, 0), new Profile((0, 0.31f), (0.28f, 0.37f), (0.53f, 0.385f), (0.77f, 0.366f), (1, 0.325f)), null, 1, 20, 0.14f);
+        finish.Timber(staves, 0.45f, 9).Light((_, along, turn) => (0.18f * MathF.Sin(MathF.Floor(turn * 16) * 2.4f)) - (0.55f * Bell((Mathf.PosMod(turn * 16, 1) - 0.5f) / 0.09f)) - (0.25f * Bell(along / 0.12f)));
+        carpenter.Sweep(timber.Lit(0.1f), bind, Ring(0.306f, tall - 0.028f), Section.Loaf(0.02f, 0.03f, 2, 6), Vector3.Up, true);
+
+        foreach (float at in new[] { 0.12f, 0.31f, 0.69f, 0.88f })
+        {
+            carpenter.Lathed(iron, bind, new Vector3(0, (at * tall) - 0.03f, 0), new Vector3(0, (at * tall) + 0.03f, 0), new Profile((0, girth[at - 0.03f] + 0.004f), (0.15f, girth[at - 0.02f] + 0.011f), (0.85f, girth[at + 0.02f] + 0.011f), (1, girth[at + 0.03f] + 0.004f)), null, 1, 20, 1).Light((_, _, turn) => 0.35f * Bell((turn - 0.1f) / 0.08f));
+        }
+
+        // The lid is of five boards, each of a shade of its own.
+        Sheet lid = carpenter.Disc(pale, bind, new Transform3D(new Basis(Vector3.Right, MathF.PI * -0.5f), new Vector3(0, tall - 0.045f, 0)), 0.302f, 0, 0, 12);
+        finish.Timber(lid, 0.3f, 3).Light((across, _, _) => (0.22f * MathF.Sin(MathF.Floor((across + 0.3f) / 0.12f) * 2.6f)) - (0.8f * Bell((0.06f - MathF.Abs(Mathf.PosMod(across + 0.3f, 0.12f) - 0.06f)) / 0.006f)));
+    }
+
     /// <summary>Builds the spinning top. It stands on its point.</summary>
     /// <param name="sculpt">What it is made of.</param>
     public void Top(Sculpt sculpt)
@@ -742,4 +764,7 @@ internal sealed class Handyman
 
     private float Bell(float distance)
         => MathF.Exp(-distance * distance);
+
+    private Vector3[] Ring(float radius, float height)
+        => [.. Enumerable.Range(0, 20).Select(index => index * MathF.Tau / 20).Select(turn => new Vector3(MathF.Sin(turn) * radius, height, MathF.Cos(turn) * radius))];
 }

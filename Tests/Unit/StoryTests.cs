@@ -73,6 +73,69 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>After the sky has broken a full party stands on open ground before three barrels, looking at them, with a tool to take from each. Everybody takes one, whoever was quick can change their mind until the last has chosen, and a tool somebody brought along stays theirs.</summary>
+    [Test]
+    public void ThreeToolsAreOffered()
+    {
+        TestWorld test = Begin(StoryBeat.Breach, WeaponId.Knife, Tuning.PartySize);
+        World world = test.World;
+        StoryDirector story = world.Story.ShouldNotBeNull();
+        PropBook book = world.Content.Props;
+        Run(test, WeaponId.Bare, () => story.State.Objective == ObjectiveId.TakeTool);
+        test.Run(2);
+        Prop[] offered = [.. story.Props.Where(prop => book.IsOffered(prop.State))];
+        offered.Select(prop => book[prop.State.Kind].Tool).ShouldBe(tools, true);
+
+        foreach (Player player in world.Players)
+        {
+            string name = player.Id.ToString(CultureInfo.InvariantCulture);
+            world.Ground.Holds(player.State.Position + new Vector3(0, 0.9f, 0), Tuning.PlayerRadius).ShouldBeFalse(name);
+            Vector3 way = offered.Aggregate(Vector3.Zero, (sum, prop) => sum + (prop.State.Position / offered.Length)) - player.State.Position;
+            MathF.Abs(Heading.Wrap(Heading.Of(way) - player.State.Yaw)).ShouldBeLessThan(0.7f, name);
+        }
+
+        foreach (Prop prop in offered)
+        {
+            world.Ground.Holds(prop.State.Position + new Vector3(0, 0.6f, 0), book.BarrelRadius).ShouldBeFalse(prop.State.Kind.ToString());
+            BodyInfo barrel = book.BodyOf(prop.Id, prop.State).ShouldNotBeNull();
+            barrel.IsSolid.ShouldBeTrue();
+            barrel.IsTargetable.ShouldBeFalse("a barrel is not in the way of a blow");
+            offered.Count(other => Heading.FlatDistance(other.State.Position, prop.State.Position) < 1.6f).ShouldBe(1);
+        }
+
+        Player first = world.Players[0];
+        Player guest = world.Players[1];
+        guest.State.Kit |= Kit.Mallet;
+        Take(first, WeaponId.Knife);
+        (first.State.Kit & (Kit.Knife | Kit.Pole | Kit.Mallet)).ShouldBe(Kit.Knife);
+        Take(first, WeaponId.Pole);
+        (first.State.Kit & (Kit.Knife | Kit.Pole | Kit.Mallet)).ShouldBe(Kit.Pole, "nobody keeps two");
+        Take(guest, WeaponId.Mallet);
+        Take(guest, WeaponId.Pole);
+        guest.State.Kit.HasFlag(Kit.Mallet | Kit.Pole).ShouldBeTrue("what one brought along is not taken away");
+        story.State.Objective.ShouldBe(ObjectiveId.TakeTool);
+
+        foreach (Player player in world.Players.Skip(2))
+        {
+            Take(player, WeaponId.Mallet);
+        }
+
+        story.State.Objective.ShouldNotBe(ObjectiveId.TakeTool);
+        offered.Select(prop => (book[prop.State.Kind].Tool, prop.State.Stage)).ShouldBe([(WeaponId.Knife, book.Left), (WeaponId.Pole, book.Taken), (WeaponId.Mallet, book.Taken)], true);
+        offered.ShouldAllBe(prop => prop.State.Verb == Verb.None && book.BodyOf(prop.Id, prop.State) != null);
+
+        void Take(Player player, WeaponId tool)
+        {
+            Prop prop = offered.Single(prop => book[prop.State.Kind].Tool == tool);
+            test.Place(player, prop.State.Position + new Vector3(1.1f, 0, 0), -MathF.PI * 0.5f);
+            test.Run(2);
+            player.State.Focus.ShouldBe(prop.Id);
+            test.Tap(player, InputButtons.Reaction);
+            test.Run(2);
+            player.State.Weapon.ShouldBe(tool);
+        }
+    }
+
     /// <summary>Three friends run the errands of the changed town, beat the Magpie, leave on the train and learn a skill each.</summary>
     [Test]
     public void ThreeFriendsFinishTheChapter()
