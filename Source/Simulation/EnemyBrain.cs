@@ -146,13 +146,8 @@ internal sealed class EnemyBrain(World world)
         Player? best = null;
         float bestScore = float.MaxValue;
 
-        foreach (Player player in world.Players)
+        foreach (Player player in world.Standing)
         {
-            if (!player.State.IsAlive)
-            {
-                continue;
-            }
-
             float score = Heading.FlatDistance(enemy.State.Position, player.State.Position);
             score -= player.Id == enemy.State.Target ? 3 : 0;
             score -= player.Id == enemy.HurtBy && world.Tick - enemy.HurtTick < 240 ? 4 : 0;

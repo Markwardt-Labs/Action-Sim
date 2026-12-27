@@ -19,7 +19,8 @@ internal sealed class World
     /// <param name="content">The game content.</param>
     /// <param name="seed">The seed of everything left to chance.</param>
     /// <param name="journey">How far the story has come, to tell it from there, or null for a match.</param>
-    public World(IGameContent content, uint seed = 1, JourneyRecord? journey = null)
+    /// <param name="gathers">Whether the story waits until everyone who has come has made a hero.</param>
+    public World(IGameContent content, uint seed = 1, JourneyRecord? journey = null, bool gathers = false)
     {
         Content = content;
         Random = new Random((int)seed);
@@ -32,7 +33,7 @@ internal sealed class World
         Fields = new ZoneSystem(this);
         Prizes = new OrbSystem(this);
         Scout = new ReactionScout(this);
-        Story = journey is null ? null : new StoryDirector(this, journey);
+        Story = journey is null ? null : new StoryDirector(this, journey, gathers);
     }
 
     private readonly float goldenTurn = 2.39996f;
@@ -114,15 +115,16 @@ internal sealed class World
     /// <summary>The orbs.</summary>
     public IReadOnlyList<Orb> Orbs => orbs;
 
-    /// <summary>The players still standing.</summary>
-    public IEnumerable<Player> Standing => players.Where(player => player.State.IsAlive);
+    /// <summary>The players still standing, without whoever has yet to make the hero they join the story with.</summary>
+    public IEnumerable<Player> Standing => players.Where(player => player.State.IsAlive && Story?.State.IsDesigning(player.Id) != true);
 
     /// <summary>Adds a player.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="hero">What the player's hero brings.</param>
+    /// <param name="designs">Whether the player still has to make that hero, which only matters to the story.</param>
     /// <returns>The player, or null when the match is full.</returns>
-    public Player? Add(string name, Appearance look, HeroRecord? hero = null)
+    public Player? Add(string name, Appearance look, HeroRecord? hero = null, bool designs = false)
     {
         int id = Enumerable.Range(FirstPlayerId, Capacity).FirstOrDefault(candidate => players.All(player => player.Id != candidate));
 
@@ -152,7 +154,7 @@ internal sealed class World
         }
         else
         {
-            Story.Admit(player, hero ?? new HeroRecord());
+            Story.Admit(player, hero ?? new HeroRecord(), designs);
         }
 
         Emit(GameEventKind.Joined, id, text: name);
@@ -174,6 +176,10 @@ internal sealed class World
         if (Story is null)
         {
             Director.Release(player);
+        }
+        else
+        {
+            Story.Release(player);
         }
 
         if (Match.Leader == id)

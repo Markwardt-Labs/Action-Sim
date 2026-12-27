@@ -45,6 +45,11 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
         return arena;
     }
 
+    /// <summary>Has a place built before the story comes to it.</summary>
+    /// <param name="id">Which place.</param>
+    public void Prepare(SceneId id)
+        => Find(id).Visible = id == shown && sky is not null;
+
     /// <summary>Shows the place the story is in.</summary>
     /// <param name="story">How far the story is.</param>
     /// <param name="tick">The tick that is shown, with its fraction.</param>
@@ -61,7 +66,12 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
 
         if (sky is null)
         {
-            Clear();
+            // Only an arena goes, not a place that is being built ahead of time.
+            if (dusk is not null)
+            {
+                Clear();
+            }
+
             sky = views.Sky();
             AddChild(sky);
         }

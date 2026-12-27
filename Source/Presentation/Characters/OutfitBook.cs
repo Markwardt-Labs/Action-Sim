@@ -7,21 +7,24 @@ internal sealed class OutfitBook
     public OutfitBook()
         => All =
         [
-            new("Wayfarer", [new("Jacket", Dye.Azure), new("Shirt", Dye.Cream), new("Trousers", Dye.Navy), new("Trim", Dye.Gold), new("Boots", Dye.Brown)], 3, Wayfarer),
-            new("Vanguard", [new("Plate", Dye.Silver), new("Tabard", Dye.Crimson), new("Mail", Dye.Slate), new("Trim", Dye.Gold), new("Greaves", Dye.Charcoal)], 3, Vanguard),
-            new("Arcanist", [new("Robe", Dye.Violet), new("Lining", Dye.Cream), new("Sash", Dye.Gold), new("Trim", Dye.Cyan), new("Shoes", Dye.Plum)], 3, Arcanist),
-            new("Brawler", [new("Vest", Dye.Scarlet), new("Shirt", Dye.Charcoal), new("Trousers", Dye.Cream), new("Sash", Dye.Gold), new("Wraps", Dye.White)], 3, Brawler),
-            new("Cadet", [new("Coat", Dye.Navy), new("Trousers", Dye.White), new("Trim", Dye.Gold), new("Gloves", Dye.White), new("Boots", Dye.Black)], 2, Cadet),
-            new("Dancer", [new("Top", Dye.Rose), new("Skirt", Dye.White), new("Stockings", Dye.Plum), new("Ribbon", Dye.Gold), new("Shoes", Dye.Crimson)], 3, Dancer),
-            new("Ranger", [new("Tunic", Dye.Tan), new("Cloak", Dye.Forest), new("Leggings", Dye.Charcoal), new("Trim", Dye.Orange), new("Boots", Dye.Brown)], 3, Ranger),
-            new("Drifter", [new("Coat", Dye.Crimson), new("Shirt", Dye.White), new("Trousers", Dye.Charcoal), new("Trim", Dye.Gold), new("Shoes", Dye.Slate)], 3, Drifter),
-            new("Neighbor", [new("Waistcoat", Dye.Moss), new("Shirt", Dye.Cream), new("Trousers", Dye.Brown), new("Scarf", Dye.Rust), new("Boots", Dye.Tan)], 3, Neighbor),
-            new("Apron", [new("Apron", Dye.Oat), new("Waistcoat", Dye.Rust), new("Shirt", Dye.Cream), new("Trousers", Dye.Slate), new("Shoes", Dye.Brown)], 1, Apron),
-            new("Oilskin", [new("Coat", Dye.Ochre), new("Jersey", Dye.Mist), new("Trousers", Dye.Slate), new("Trim", Dye.Brown), new("Boots", Dye.Charcoal)], 1, Oilskin),
-            new("Stationmaster", [new("Coat", Dye.Navy), new("Waistcoat", Dye.Mist), new("Trousers", Dye.Charcoal), new("Buttons", Dye.Tan), new("Shoes", Dye.Black)], 3, Stationmaster),
-            new("Traveling Coat", [new("Coat", Dye.Teal), new("Shirt", Dye.Cream), new("Trousers", Dye.Charcoal), new("Trim", Dye.Gold), new("Leather", Dye.Brown)], 3, TravelingCoat),
-            new("Outsider", [new("Coat", Dye.Charcoal), new("Layers", Dye.Slate), new("Strip", Dye.Cyan), new("Gloves", Dye.Black), new("Boots", Dye.Black)], 2, Outsider) { IsOffered = false },
-            new("Commander", [new("Coat", Dye.Black), new("Layers", Dye.Charcoal), new("Strip", Dye.Azure), new("Gloves", Dye.Black), new("Boots", Dye.Black)], 2, Commander) { IsOffered = false }
+            new("Wayfarer", Fashion.Masculine, [new("Jacket", Dye.Azure), new("Shirt", Dye.Cream), new("Trousers", Dye.Navy), new("Trim", Dye.Gold), new("Boots", Dye.Brown)], 3, Wayfarer) { IsBasic = true },
+            new("Vanguard", Fashion.Masculine, [new("Plate", Dye.Silver), new("Tabard", Dye.Crimson), new("Mail", Dye.Slate), new("Trim", Dye.Gold), new("Greaves", Dye.Charcoal)], 3, Vanguard),
+            new("Arcanist", Fashion.Feminine, [new("Robe", Dye.Violet), new("Lining", Dye.Cream), new("Sash", Dye.Gold), new("Trim", Dye.Cyan), new("Shoes", Dye.Plum)], 3, Arcanist),
+            new("Brawler", Fashion.Masculine, [new("Vest", Dye.Scarlet), new("Shirt", Dye.Charcoal), new("Trousers", Dye.Cream), new("Sash", Dye.Gold), new("Wraps", Dye.White)], 3, Brawler) { IsBasic = true },
+            new("Cadet", Fashion.Masculine, [new("Coat", Dye.Navy), new("Trousers", Dye.White), new("Trim", Dye.Gold), new("Gloves", Dye.White), new("Boots", Dye.Black)], 2, Cadet),
+            new("Dancer", Fashion.Feminine, [new("Top", Dye.Rose), new("Skirt", Dye.White), new("Stockings", Dye.Plum), new("Ribbon", Dye.Gold), new("Shoes", Dye.Crimson)], 3, Dancer),
+            new("Ranger", Fashion.Masculine, [new("Tunic", Dye.Tan), new("Cloak", Dye.Forest), new("Leggings", Dye.Charcoal), new("Trim", Dye.Orange), new("Boots", Dye.Brown)], 3, Ranger),
+            new("Drifter", Fashion.Masculine, [new("Coat", Dye.Crimson), new("Shirt", Dye.White), new("Trousers", Dye.Charcoal), new("Trim", Dye.Gold), new("Shoes", Dye.Slate)], 3, Drifter),
+            new("Neighbor", Fashion.Masculine, [new("Waistcoat", Dye.Moss), new("Shirt", Dye.Cream), new("Trousers", Dye.Brown), new("Scarf", Dye.Rust), new("Boots", Dye.Tan)], 3, Neighbor) { IsBasic = true },
+            new("Apron", Fashion.Masculine, [new("Apron", Dye.Oat), new("Waistcoat", Dye.Rust), new("Shirt", Dye.Cream), new("Trousers", Dye.Slate), new("Shoes", Dye.Brown)], 1, Apron),
+            new("Oilskin", Fashion.Masculine, [new("Coat", Dye.Ochre), new("Jersey", Dye.Mist), new("Trousers", Dye.Slate), new("Trim", Dye.Brown), new("Boots", Dye.Charcoal)], 1, Oilskin),
+            new("Stationmaster", Fashion.Masculine, [new("Coat", Dye.Navy), new("Waistcoat", Dye.Mist), new("Trousers", Dye.Charcoal), new("Buttons", Dye.Tan), new("Shoes", Dye.Black)], 3, Stationmaster),
+            new("Traveling Coat", Fashion.Masculine, [new("Coat", Dye.Teal), new("Shirt", Dye.Cream), new("Trousers", Dye.Charcoal), new("Trim", Dye.Gold), new("Leather", Dye.Brown)], 3, TravelingCoat),
+            new("Outsider", Fashion.Masculine, [new("Coat", Dye.Charcoal), new("Layers", Dye.Slate), new("Strip", Dye.Cyan), new("Gloves", Dye.Black), new("Boots", Dye.Black)], 2, Outsider) { IsOffered = false },
+            new("Commander", Fashion.Masculine, [new("Coat", Dye.Black), new("Layers", Dye.Charcoal), new("Strip", Dye.Azure), new("Gloves", Dye.Black), new("Boots", Dye.Black)], 2, Commander) { IsOffered = false },
+            new("Pinafore", Fashion.Feminine, [new("Pinafore", Dye.Rust), new("Blouse", Dye.Cream), new("Stockings", Dye.Charcoal), new("Ribbon", Dye.Teal), new("Boots", Dye.Brown)], 3, Pinafore) { IsBasic = true },
+            new("Breeze", Fashion.Feminine, [new("Top", Dye.White), new("Skirt", Dye.Teal), new("Stockings", Dye.Slate), new("Kerchief", Dye.Coral), new("Shoes", Dye.Oat)], 3, Breeze) { IsBasic = true },
+            new("Rambler", Fashion.Feminine, [new("Jacket", Dye.Plum), new("Tunic", Dye.Oat), new("Leggings", Dye.Charcoal), new("Trim", Dye.Ochre), new("Boots", Dye.Brown)], 3, Rambler) { IsBasic = true }
         ];
 
     private readonly int[] sides = [1, -1];
@@ -826,6 +829,252 @@ internal sealed class OutfitBook
         cape.Trim(edge, 0.02f, Edges.End | Edges.Sides).Trim(strip, 0.007f, Edges.End);
         tailor.Pauldrons(coat, -0.18f, 0.36f, 0.038f, 0.4f).Trim(edge, 0.02f, Edges.End | Edges.Sides).Trim(strip, 0.007f, Edges.End).Crease(0.12f, new Vector2(0, -0.1f), new Vector2(0.012f, 0.33f), 0.014f, 0.3f).Crease(-0.14f, new Vector2(0, -0.1f), new Vector2(-0.012f, 0.33f), 0.014f, -0.3f);
         tailor.Gem(strip, fit.Steel, tailor.Measures.Bust + 0.082f, 0.03f);
+    }
+
+    // A sleeveless dress on broad straps over a blouse with puffed sleeves, with a ribbon at its round collar and two pockets for whatever is found on the way.
+    private void Pinafore(Tailor tailor)
+    {
+        Fitting fit = tailor.Fit;
+        BodyMeasures body = tailor.Measures;
+        Paint dress = fit.Part(0);
+        Paint blouse = fit.Part(1);
+        Paint hose = fit.Part(2);
+        Paint ribbon = fit.Part(3);
+        Paint boots = fit.Part(4) with { Gloss = 0.1f };
+        Paint seam = dress.Lit(-0.35f);
+        Paint thread = dress.Lit(0.4f);
+        Paint button = blouse.Lit(-0.12f) with { Gloss = 0.2f };
+
+        Sheet shirt = tailor.Top(blouse, body.Belt - 0.02f, 0.006f);
+        shirt.Seam(0, [new(0.012f, body.Collar - 0.055f), new(0.012f, body.Bust)], false, 0.5f).Seam(0, [new(-0.012f, body.Collar - 0.055f), new(-0.012f, body.Bust)], false, 0.35f);
+        shirt.Stud(blouse.Lit(-0.4f), 0, new Vector2(0, body.Bust + 0.075f), 0.0048f);
+        Sheet sleeve = tailor.Sleeves(blouse, 0.36f, 0.01f, 0, blouse.Lit(-0.4f), 0.026f);
+        sleeve.Gathers(0.35f, 0.14f, 0.024f, 0.4f).Gathers(-0.06f, 0.1f, 0.026f, 0.3f);
+        tailor.Cuffs(blouse.Lit(-0.08f), 0.325f, 0.385f, 0.016f).Stitches(ribbon, 0, 0, [new(-0.2f, 0.355f), new(0.2f, 0.355f)], false);
+
+        // The bodice is cut straight across below the collar, before and behind.
+        float waist = body.Belt + 0.05f;
+        float top = body.Bust + 0.05f;
+        Sheet bodice = tailor.Top(dress, waist - 0.02f, 0.013f, 0, 0.007f, top);
+        bodice.Trim(seam, 0.012f, Edges.End).Stitches(thread, 0, 0, [new(-0.3f, top - 0.018f), new(0.3f, top - 0.018f)], false);
+        bodice.Seam(0, [new(0.017f, top), new(0.017f, waist)], false, 0.7f).Seam(0, [new(-0.017f, top), new(-0.017f, waist)], false, 0.4f).Seam(0.5f, [new(0, top), new(0, waist)], false, 0.6f);
+
+        foreach ((int side, float anchor) in tailor.Fronts)
+        {
+            bodice.Seam(anchor, [new(side * 0.085f, top), new(side * 0.075f, body.Bust - 0.04f), new(side * 0.058f, waist)], true, 0.6f).Seam(0.5f, [new(side * 0.085f, top), new(side * 0.056f, waist)], true, 0.5f);
+        }
+
+        for (int row = 0; row < 3; row++)
+        {
+            Button(tailor, button, top - 0.042f - (row * 0.056f), 0, 0.001f, 0.0075f);
+        }
+
+        // Each strap goes over its shoulder and ends under a button in front.
+        foreach (int side in sides)
+        {
+            float On(float turn)
+                => side > 0 ? turn : 1 - turn;
+            Sheet strap = tailor.Sling(dress, [(On(0.095f), top - 0.026f), (On(0.105f), body.Bust + 0.095f), (On(0.15f), body.Collar - 0.032f), (On(0.25f), body.Collar - 0.022f), (On(0.36f), body.Collar - 0.032f), (On(0.4f), body.Bust + 0.095f), (On(0.405f), top - 0.026f)], 0.04f, 0.007f);
+            strap.Stitches(thread, 0.5f, 0.0145f, [new(0, 0), new(0, 1)], false).Stitches(thread, 0.5f, -0.0145f, [new(0, 0), new(0, 1)], false);
+            Button(tailor, button, top - 0.012f, On(0.097f), 0.0125f, 0.0095f);
+        }
+
+        tailor.Trousers(hose, 0.4f, new Profile((-0.1f, 0.006f), (0.4f, 0.006f)));
+        tailor.Hose(hose, 0.34f, 1, 0.007f).Seam(0.5f, [new(0, 0.34f), new(0, 1)], false, 0.4f);
+        Gathered(tailor.Skirt(blouse, blouse.Lit(-0.45f), body.Belt + 0.01f, 0.598f, 0.046f, ease: 0.004f, isLifted: true), 2, 40).Trim(blouse.Lit(-0.22f), 0.008f, Edges.End);
+        Sheet skirt = tailor.Skirt(dress, dress.Lit(-0.5f), waist, 0.622f, 0.084f, ease: 0.008f, isLifted: true);
+        Gathered(skirt, 0.5f, 26).Trim(seam, 0.014f, Edges.End).Ring(0.88f, 0.6f).Seam(0.25f, [new(0, 0), new(0, 1)], false, 0.5f).Seam(0.75f, [new(0, 0), new(0, 1)], false, 0.5f);
+
+        foreach ((int side, float anchor) in tailor.Fronts)
+        {
+            Vector2 place = new(side * 0.115f, 0.43f);
+            skirt.Area(dress.Lit(0.1f), anchor, [place + new Vector2(-0.052f, -0.115f), place + new Vector2(0.052f, -0.115f), place + new Vector2(0.049f, 0.09f), place + new Vector2(0.034f, 0.115f), place + new Vector2(-0.034f, 0.115f), place + new Vector2(-0.049f, 0.09f)]).Pocket(anchor, place, new Vector2(0.104f, 0.23f));
+            skirt.Line(seam, anchor, 0.014f, [place + new Vector2(-0.053f, -0.1f), place + new Vector2(0.053f, -0.1f)], false).Stitches(thread, anchor, 0, [place + new Vector2(-0.044f, -0.066f), place + new Vector2(0.044f, -0.066f)], false).Stud(button, anchor, place + new Vector2(0, -0.1f), 0.006f);
+        }
+
+        tailor.Band(dress.Lit(-0.12f), waist, 0.04f, 0.008f).Trim(seam, 0.005f, Edges.Start | Edges.End);
+
+        // The collar lies over the straps, and the ribbon is tied where its round ends meet.
+        tailor.Spread(blouse.Lit(0.05f), blouse.Lit(-0.4f), new Profile((0, 0.02f), (0.1f, 0.012f), (0.25f, -0.002f), (0.5f, -0.006f)), new Profile((0, 0.028f), (0.015f, 0.052f), (0.045f, 0.066f), (0.1f, 0.062f), (0.17f, 0.045f), (0.25f, 0.034f), (0.36f, 0.042f), (0.5f, 0.046f)), 0.004f, 0.012f, 0.012f, (ribbon, 0.007f, 0.0105f));
+        float knot = body.Collar - 0.03f;
+        Vector3 tied = tailor.Trunk.At(knot, 0, tailor.Worn(knot, 0) + 0.02f);
+        tailor.Sling(ribbon, [(0.006f, knot), (0.024f, knot - 0.035f), (0.036f, knot - 0.075f)], 0.019f, 0.012f);
+        tailor.Sling(ribbon, [(-0.006f, knot), (-0.02f, knot - 0.03f), (-0.028f, knot - 0.06f)], 0.019f, 0.012f);
+        fit.Bow(ribbon, tailor.Trunk.Bind(knot, 0), tied, 0.092f, new Vector3(0, 0.35f, 1));
+
+        tailor.Hose(boots, 0.815f, 1, 0.014f, 0.008f).Trim(boots.Lit(-0.4f), 0.012f, Edges.Start).Laces(blouse, fit.Brass, 0, new Vector2(0.017f, 0.85f), new Vector2(0.02f, 0.99f), 3, 0.0055f).Seam(0.5f, [new(0, 0.82f), new(0, 1)], false, 0.6f);
+        (Sheet upper, Sheet sole) = tailor.Shoes(boots, fit.Rubber.Lit(-0.4f), 0.165f, 1.06f, 0.044f, 0.014f);
+        Toe(upper, boots.Lit(-0.3f), 0.13f);
+        upper.Laces(blouse, fit.Brass, 0, new Vector2(0.018f, 0.52f), new Vector2(0.022f, 0.95f), 4, 0.0055f);
+        Tread(sole);
+    }
+
+    // A loose top with the wide collar of a sailor, a neckerchief under it, a pleated skirt and canvas shoes.
+    private void Breeze(Tailor tailor)
+    {
+        Fitting fit = tailor.Fit;
+        BodyMeasures body = tailor.Measures;
+        Paint top = fit.Part(0);
+        Paint skirt = fit.Part(1);
+        Paint hose = fit.Part(2);
+        Paint kerchief = fit.Part(3);
+        Paint shoes = fit.Part(4);
+        Paint shade = top.Lit(-0.25f);
+        float point = body.Bust + 0.035f;
+        float depth = body.Collar - point;
+
+        tailor.Trousers(hose, 0.4f, new Profile((-0.1f, 0.006f), (0.4f, 0.006f)));
+        tailor.Hose(hose, 0.34f, 1, 0.007f).Seam(0.5f, [new(0, 0.34f), new(0, 1)], false, 0.4f);
+        tailor.Top(top, body.Belt - 0.02f, 0.003f, top: body.Belt + 0.1f);
+        Sheet pleats = tailor.Skirt(skirt, skirt.Lit(-0.5f), body.Belt + 0.02f, 0.605f, 0.095f, null, 18, 0.008f, isLifted: true);
+        pleats.Band(top, 0.84f, 0.875f).Band(top, 0.895f, 0.908f).Trim(skirt.Lit(-0.3f), 0.007f, Edges.End);
+
+        // The top hangs over the skirt; what shows between the ends of the collar is a striped shirt.
+        float hem = body.Belt - 0.045f;
+        Sheet sheet = tailor.Top(top, hem, 0.014f, 0.034f, 0.007f);
+        Vector2[] inset = [new(-0.07f, body.Collar + 0.03f), new(0.07f, body.Collar + 0.03f), new(0.055f, body.Collar - 0.04f), new(0, point - 0.01f), new(-0.055f, body.Collar - 0.04f)];
+        sheet.Area(shade.Lit(0.12f), 0, inset);
+
+        foreach (float height in new[] { 0.05f, 0.068f, 0.086f })
+        {
+            float half = 0.058f * (1 - (height / (depth + 0.02f)));
+            sheet.Line(skirt, 0, 0.006f, [new(-half, body.Collar - height), new(half, body.Collar - height)], false);
+        }
+
+        tailor.Neckline(sheet, 0.02f, 0.05f, 2, skirt, 0.007f);
+        sheet.Band(skirt, hem + 0.022f, hem + 0.03f).Trim(shade, 0.012f, Edges.Start).Seam(0.5f, [new(0, body.Bust), new(0, hem)], false, 0.5f);
+        sheet.Pocket(0, new Vector2(-0.085f, body.Waist + 0.0f), new Vector2(0.062f, -0.066f)).Line(skirt, 0, 0.006f, [new(-0.116f, body.Waist + 0.024f), new(-0.054f, body.Waist + 0.024f)], false);
+
+        foreach ((int side, float anchor) in tailor.Fronts)
+        {
+            sheet.Seam(anchor, [new(side * 0.2f, body.Bust), new(side * 0.17f, body.Waist), new(side * 0.21f, hem)], true, 0.45f);
+            sheet.Crease(anchor, new Vector2(side * 0.07f, body.Bust - 0.05f), new Vector2(side * 0.1f, hem + 0.03f), 0.014f, side * 0.34f, 0.008f).Crease(0.5f, new Vector2(side * 0.05f, body.Bust - 0.03f), new Vector2(side * 0.08f, hem + 0.03f), 0.014f, side * 0.34f, 0.008f);
+        }
+
+        Sheet sleeve = tailor.Sleeves(top, 0.43f, 0.013f, 0.014f, shade, 0.008f);
+        sleeve.Ring(0.05f, 0.5f).Rumple(0, new Vector2(0, 0.26f), new Vector2(0.04f, 0.07f), 3, 0.08f, 0.3f, 0.35f);
+        tailor.Cuffs(skirt, 0.375f, 0.45f, 0.03f).Band(top, 0.398f, 0.408f).Band(top, 0.418f, 0.424f);
+
+        // The collar is a square behind and runs to a point in front, where the kerchief is knotted.
+        tailor.Spread(
+            skirt,
+            skirt.Lit(-0.5f),
+            new Profile((0, depth), (0.05f, depth * 0.66f), (0.1f, depth * 0.36f), (0.16f, 0.008f), (0.25f, -0.002f), (0.5f, -0.006f)),
+            new Profile((0, depth + 0.022f), (0.04f, depth + 0.012f), (0.1f, 0.108f), (0.17f, 0.07f), (0.25f, 0.052f), (0.3f, 0.058f), (0.325f, 0.08f), (0.345f, 0.148f), (0.37f, 0.163f), (0.5f, 0.166f)),
+            0.006f,
+            0.007f,
+            0.026f,
+            (top, 0.009f, 0.0135f),
+            (top, 0.0175f, 0.0205f));
+
+        float off = tailor.Worn(point - 0.05f) + 0.017f;
+
+        foreach ((int side, float length) in new[] { (1, 0.15f), (-1, 0.125f) })
+        {
+            // Each end is narrow at the knot, widest near its lower edge and cut to a point.
+            float low = point - length;
+            float Middle(float height)
+                => side * Mathf.Lerp(0.036f, 0.007f, Mathf.InverseLerp(low, point, height));
+            float Half(float height)
+            {
+                float share = Mathf.InverseLerp(low, point, height);
+                return share < 0.32f ? Mathf.Lerp(0.004f, 0.029f, share / 0.32f) : Mathf.Lerp(0.029f, 0.009f, (share - 0.32f) / 0.68f);
+            }
+
+            Sheet end = fit.Sculpt.Wrap(new Shell(tailor.Trunk, low, point + 0.006f, 14, 6, kerchief)
+            {
+                Span = height => (Middle(height) - Half(height), Middle(height) + Half(height)),
+                Ease = (height, turn) => off + (side > 0 ? 0.003f : 0) + (0.003f * MathF.Cos((turn - Middle(height)) / Half(height) * MathF.PI)),
+                Thickness = 0.005f
+            });
+            end.Trim(kerchief.Lit(-0.28f), 0.004f, Edges.Sides).Shadow(point, point - 0.045f, 0.6f);
+            end.Crease(0, new Vector2(side * 0.004f, point), new Vector2(side * 0.024f, low + 0.02f), 0.009f, side * 0.45f, 0.003f);
+        }
+
+        tailor.Plate(kerchief.Lit(-0.08f), point + 0.002f, new Vector2(0.032f, 0.03f), 0.026f).Crease(0, new Vector2(-0.006f, 0), new Vector2(-0.003f, 1), 0.007f, 0.5f);
+
+        // Short socks are folded down over the stockings.
+        tailor.Cuffs(top, 0.865f, 0.94f, 0.02f, true).Ribs(0.87f, 0.935f, 0.009f, 0.18f).Band(skirt, 0.885f, 0.895f);
+        (Sheet upper, Sheet sole) = tailor.Shoes(shoes, fit.Piping, 0.15f, 1.06f, 0.042f, 0.016f);
+        Toe(upper, fit.Piping, 0.15f);
+        upper.Laces(top, fit.Steel, 0, new Vector2(0.02f, 0.5f), new Vector2(0.024f, 0.93f), 4, 0.0065f).Trim(shoes.Lit(-0.3f), 0.006f, Edges.End);
+        sole.Band(kerchief, 0.6f, 0.78f);
+        Tread(sole);
+    }
+
+    // What is worn for a long day outside: a cropped jacket with its sleeves turned up, a belted tunic that swings around the thighs, leggings and boots with folded tops.
+    private void Rambler(Tailor tailor)
+    {
+        Fitting fit = tailor.Fit;
+        BodyMeasures body = tailor.Measures;
+        Paint jacket = fit.Part(0);
+        Paint tunic = fit.Part(1);
+        Paint cloth = fit.Part(2);
+        Paint trim = fit.Part(3);
+        Paint boots = fit.Part(4) with { Gloss = 0.1f };
+        Paint lining = trim.Lit(-0.12f);
+        Paint edge = jacket.Lit(-0.35f);
+        Paint dark = boots.Lit(-0.35f);
+
+        tailor.Trousers(cloth, 0.72f, new Profile((-0.1f, 0.006f), (0.15f, 0.008f), (0.45f, 0.008f), (0.72f, 0.006f))).Seam(0.25f, [new(0, -0.05f), new(0, 0.7f)], false, 0.5f);
+
+        Sheet shirt = tailor.Top(tunic, body.Belt - 0.02f, 0.009f);
+        tailor.Neckline(shirt, 0.055f, 0.056f, 1.5f, trim, 0.01f);
+        shirt.Seam(0, [new(0, body.Collar - 0.07f), new(0, body.Bust - 0.03f)], false, 0.9f).Laces(fit.Hide, fit.Brass, 0, new Vector2(0.014f, body.Bust - 0.012f), new Vector2(0.018f, body.Bust + 0.072f), 3, 0.005f);
+        shirt.Crease(0, new Vector2(-0.05f, body.Bust - 0.07f), new Vector2(-0.03f, body.Belt), 0.013f, 0.4f, 0.006f).Crease(0, new Vector2(0.055f, body.Bust - 0.08f), new Vector2(0.03f, body.Belt), 0.013f, -0.4f, 0.006f);
+
+        // Below the belt the tunic swings out, longer behind than in front.
+        Sheet hem = tailor.Skirt(tunic, tunic.Lit(-0.45f), body.Belt + 0.012f, 0.785f, 0.078f, ease: 0.004f, fall: turn => 0.035f * (0.5f - (0.5f * MathF.Cos(turn * MathF.Tau))), isLifted: true);
+        Gathered(hem, 0.6f, 24).Trim(trim, 0.017f, Edges.End).Ring(0.8f, 0.4f).Stitches(trim, 0, 0, [new(-0.7f, 0.86f), new(0.7f, 0.86f)], false);
+
+        tailor.Belt(fit.Hide, fit.Brass, body.Belt + 0.006f, 0.042f, 0.009f, 0.012f, 0.03f);
+
+        Sheet coat = tailor.Jacket(jacket, lining, body.Waist + 0.02f, 0.13f, 0.15f, 0.018f, 0.018f);
+        coat.Ring(body.Bust + 0.06f).Seam(0.5f, [new(0, body.Bust + 0.06f), new(0, body.Waist + 0.04f)], false, 0.6f).Trim(edge, 0.013f, Edges.Start | Edges.Sides).Ring(body.Waist + 0.052f, 0.5f);
+
+        foreach ((int side, float anchor) in tailor.Fronts)
+        {
+            coat.Pocket(anchor, new Vector2(side * 0.128f, body.Bust + 0.005f), new Vector2(0.056f, -0.066f), jacket.Lit(0.16f)).Stud(fit.Brass, anchor, new Vector2(side * 0.128f, body.Bust + 0.022f), 0.0055f);
+            coat.Seam(0.5f, [new(side * 0.06f, body.Bust + 0.06f), new(side * 0.045f, body.Waist + 0.03f)], true, 0.5f).Stitches(trim, anchor, 0, [new(side * 0.094f, body.Waist + 0.036f), new(side * 0.3f, body.Waist + 0.036f)], false);
+        }
+
+        Sheet sleeve = tailor.Sleeves(jacket, 0.52f, 0.014f, 0.014f, lining);
+        sleeve.Ring(0.05f).Seam(0.5f, [new(0, 0.06f), new(0, 0.52f)], false, 0.5f);
+        tailor.Cuffs(lining, 0.43f, 0.55f, 0.031f).Trim(edge, 0.006f, Edges.Start | Edges.End).Crease(0, new Vector2(-0.05f, 0.47f), new Vector2(0.05f, 0.5f), 0.009f, 0.4f).Crease(0.5f, new Vector2(-0.05f, 0.51f), new Vector2(0.05f, 0.48f), 0.009f, 0.4f);
+
+        // The strap runs from a pouch at the left hip over the right shoulder and back, beneath the collar.
+        float hip = body.Belt - 0.02f;
+        float shoulder = body.Collar - 0.03f;
+        Sheet strap = tailor.Sling(fit.Hide, [.. Enumerable.Range(0, 17).Select(step => 0.23f - (step / 16f)).Select(turn => (turn, Mathf.Lerp(hip, shoulder, MathF.Pow(0.5f - (0.5f * MathF.Sin(turn * MathF.Tau)), 1.15f))))], 0.025f, 0.007f, true);
+        strap.Trim(fit.Hide.Lit(-0.4f), 0.004f, Edges.Sides).Line(fit.Brass, 0.5f, 0.02f, [new(-0.0125f, 0.17f), new(0.0125f, 0.17f)], false).Line(fit.Hide.Lit(-0.3f), 0.5f, 0.01f, [new(-0.008f, 0.17f), new(0.008f, 0.17f)], false);
+        tailor.Spread(jacket.Lit(0.08f), lining, new Profile((0, 0.075f), (0.09f, 0.06f), (0.14f, 0.028f), (0.2f, 0.002f), (0.5f, -0.008f)), new Profile((0, 0.1f), (0.09f, 0.115f), (0.14f, 0.088f), (0.2f, 0.056f), (0.27f, 0.044f), (0.38f, 0.052f), (0.5f, 0.056f)), 0.15f, 0.01f, 0.016f, (edge, 0, 0.006f), (trim, 0.012f, 0.0145f));
+        Pouch(tailor, fit.Hide, 0.21f, body.Belt - 0.06f, new Vector2(0.105f, 0.115f));
+        tailor.Gloves(fit.Hide, 0.93f, null, null, 0.006f, 0.002f).Trim(fit.Hide.Lit(-0.4f), 0.005f, Edges.Start).Band(trim, 0.955f, 0.97f);
+
+        tailor.Hose(boots, 0.6f, 1, 0.014f, 0.006f).Seam(0.25f, [new(0, 0.62f), new(0, 1)], false, 0.6f).Band(dark, 0.8f, 0.835f).Buckle(fit.Brass, 0.14f, new Vector2(0, 0.8175f), new Vector2(0.026f, 0.026f)).Rumple(0, new Vector2(0, 0.92f), new Vector2(0.05f, 0.05f), 3, 0.09f, 0.1f, 0.45f);
+        tailor.Cuffs(boots.Lit(0.2f), 0.57f, 0.69f, 0.024f, true, 0.01f).Trim(trim, 0.009f, Edges.End).Trim(dark, 0.006f, Edges.Start).Seam(0.25f, [new(0, 0.57f), new(0, 0.69f)], false, 0.6f);
+        (Sheet upper, Sheet sole) = tailor.Shoes(boots, fit.Rubber.Lit(-0.4f), 0.165f, 1.12f, 0.046f);
+        Toe(upper, dark, 0.14f);
+        upper.Band(dark, 0.6f, 0.72f).Buckle(fit.Brass, 0.14f, new Vector2(0, 0.66f), new Vector2(0.026f, 0.024f));
+        Tread(sole);
+    }
+
+    // Folds side by side around a skirt that are deepest at its band.
+    private Sheet Gathered(Sheet skirt, float end, int folds)
+        => skirt.Light((_, along, turn) =>
+        {
+            float place = (turn * folds) + (0.3f * MathF.Sin(turn * MathF.Tau * 3)) + (0.2f * MathF.Sin(turn * MathF.Tau * 7));
+            float reach = 1 - (along / (end * (1 + (0.35f * MathF.Sin(turn * MathF.Tau * 11)))));
+            return 0.4f * MathF.Sqrt(Math.Clamp(reach, 0, 1)) * MathF.Cos(place * MathF.Tau);
+        });
+
+    // A round button that stands out from the cloth.
+    private void Button(Tailor tailor, Paint paint, float height, float turn, float ease, float radius)
+    {
+        Bind bind = tailor.Trunk.Bind(height, turn);
+        Vector3 middle = tailor.Trunk.At(height, turn, tailor.Worn(height, turn) + ease);
+        tailor.Fit.Sculpt.Ball(paint, bind, middle, new Vector3(radius, radius, radius * 0.5f));
+        tailor.Fit.Sculpt.Ball(paint.Lit(-0.3f), bind, middle + (Vector3.Back * radius * 0.28f), new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.3f));
     }
 
     // A shirt with a small collar whose sleeves are rolled up above the elbows.

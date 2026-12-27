@@ -33,5 +33,5 @@ internal sealed class Screens(IGameContent content, IModelKit kit, IWorldViews v
 
     /// <inheritdoc />
     public MenuScreen Menu(string notice)
-        => new(notice, kit, views, ui, keys, settings, wardrobe, Sounds, matchmaker, journeys);
+        => new(notice, kit, views, ui, keys, settings, Sounds, matchmaker, journeys);
 }

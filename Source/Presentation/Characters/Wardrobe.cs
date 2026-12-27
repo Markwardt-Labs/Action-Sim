@@ -68,6 +68,17 @@ internal interface IWardrobe
     /// <returns>The numbers of the choices, in order.</returns>
     IReadOnlyList<int> Offered(LookPart part);
 
+    /// <summary>Tells which body an appearance has, and with it which hair and outfits are made for it.</summary>
+    /// <param name="look">The appearance.</param>
+    /// <returns>What is made for it.</returns>
+    Fashion BodyOf(Appearance look);
+
+    /// <summary>Tells which body a choice is made for.</summary>
+    /// <param name="part">The part.</param>
+    /// <param name="choice">The number of the choice.</param>
+    /// <returns>The body, or null when it goes with either, as everything but hair and outfits does.</returns>
+    Fashion? MadeFor(LookPart part, int choice);
+
     /// <summary>Makes a choice. Another outfit, or another way to wear the hair, comes in the colors it has by itself.</summary>
     /// <param name="look">The appearance so far.</param>
     /// <param name="part">The part chosen for.</param>
@@ -81,7 +92,7 @@ internal interface IWardrobe
     /// <returns>The appearance in those clothes.</returns>
     Appearance Wear(Appearance look, Dress dress);
 
-    /// <summary>Makes every choice by chance.</summary>
+    /// <summary>Makes every choice by chance, with hair and an outfit made for the body.</summary>
     /// <param name="random">Where the chance comes from.</param>
     /// <returns>The appearance.</returns>
     Appearance Shuffle(Random random);
@@ -240,6 +251,19 @@ internal sealed class Wardrobe : IWardrobe
         };
 
     /// <inheritdoc />
+    public Fashion BodyOf(Appearance look)
+        => (Fashion)(look[LookPart.Body] % Count(LookPart.Body));
+
+    /// <inheritdoc />
+    public Fashion? MadeFor(LookPart part, int choice)
+        => part switch
+        {
+            LookPart.Hair => Hairs[choice].Fashion,
+            LookPart.Outfit => Outfits[choice].Fashion,
+            _ => null
+        };
+
+    /// <inheritdoc />
     public Appearance Pick(Appearance look, LookPart part, int choice)
     {
         Appearance picked = look.With(part, Mathf.PosMod(choice, Count(part)));
@@ -282,8 +306,8 @@ internal sealed class Wardrobe : IWardrobe
 
         foreach (LookPart part in new[] { LookPart.Body, LookPart.Face, LookPart.Eyes, LookPart.Skin, LookPart.HairColor, LookPart.Hair, LookPart.Outfit })
         {
-            IReadOnlyList<int> offered = Offered(part);
-            look = Pick(look, part, offered[random.Next(offered.Count)]);
+            int[] offered = [.. Offered(part).Where(choice => MadeFor(part, choice) is not { } fashion || fashion == BodyOf(look))];
+            look = Pick(look, part, offered[random.Next(offered.Length)]);
         }
 
         foreach (LookPart part in headParts.Concat(outfitParts))

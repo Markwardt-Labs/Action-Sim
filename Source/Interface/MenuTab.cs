@@ -18,9 +18,6 @@ internal enum MenuTab
     /// <summary>Join a match.</summary>
     Join,
 
-    /// <summary>What the player's hero looks like.</summary>
-    Hero,
-
     /// <summary>What the keys and buttons do.</summary>
     Controls,
 

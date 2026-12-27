@@ -2,9 +2,21 @@
 
 ## Story mode
 
-Choose **Story Mode** on the title screen and one of your three journeys. The story is for one to three players. It is kept by itself at every new part and goes on there the next time. **Erase** clears a journey, after asking once more.
+Choose **Story Mode** on the title screen and one of your three journeys. A new one begins with making its hero. The story is for one to three players. It is kept by itself at every new part and goes on there the next time. **Erase** clears a journey, after asking once more.
+
+### Your hero
+
+Each journey has a hero of its own, which you design when it begins and lock in before the story starts: a masculine or a feminine body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and one of six basic outfits. Three outfits and half of the hair are made for each body, and only those are offered. **Any hair and outfit on either body** lifts that. Each part of the outfit, and of a hat or helmet, has a line of its own for its color.
+
+Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. Drag beside the page, or push the right stick, to turn it. **Surprise me** makes every choice by chance and **Start over** returns to the look a hero begins with.
+
+Friends can join while you are at it and see each other's heroes take shape. **Lock in** when you are done; the story starts a few seconds after everybody who has come has done so, and until then **Change something** takes it back. A friend who comes later without a hero makes one then, while the others play on.
+
+### Playing together
 
 Friends on your network find your story under **Story Mode**, **Join a friend's story**, and others by your address, as with a match. They can come and go at any time. A friend brings the hero of one of their own journeys and keeps everything that hero comes by, and their journey goes on with yours when both are at the same place.
+
+### In town
 
 - **Where to go.** The task stands at the top left, and a mark shows the place, or at the edge of the picture the side it lies on. There is no hurry: neighbors have something to say, and small things lie in corners off the way.
 - **Talk, take, look.** Stand close and press the reaction button. The attack button goes on with a talk and gives the answer the cursor is on. Holding it cuts short a scene the camera shows by itself.
@@ -22,7 +34,7 @@ Friends on your network find your story under **Story Mode**, **Join a friend's 
 
 ### Hosting
 
-Choose **Host a match**, enter your name, pick which of your heroes comes along and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Host a match**, enter your name, pick which journey your hero comes from and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
 A match ends for everyone when the host leaves. Whoever hosts sends as much as all the others receive together, about two to six megabits a second with 32 players, so a large match is best run by a dedicated server (see below).
 
@@ -72,10 +84,6 @@ Felling a monster scores for whoever lands the last blow (10 to 80 points; the 1
 | Wisp | Floats above the ground, sends slow bolts that follow from afar, and blinks elsewhere when someone comes close. |
 | Bulwark | A golem that ordinary blows do not stagger and whose face plate turns blows from the front aside, so strike from behind, use magic or a finisher. Slams the ground, which sends a wave along it, and rolls over whoever is in the way. |
 | The Hollow Regent | The boss: three cuts in a row, a dash, a leap that sends a wave along the ground, stars that follow, and a cyclone once half his health is gone. Only a finisher, magic or a reaction command takes his last health. |
-
-## Your hero
-
-**Hero** on the title screen is where you make the hero you play: a man's or a woman's body, a face, the color of the eyes and of the skin, how the hair is worn (hats and helmets are among the choices) and its color, and an outfit. Each part of the outfit, and of a hat or helmet, has a line of its own for its color. Left and right change the line you are on, as does a click on a color or beside a name, and the hero beside the page puts on every choice a moment later. **Surprise me** makes all of them by chance and **Start over** returns to the hero you began with. What you choose is kept between sessions, and the others in a match see you as you made yourself.
 
 ## Controls
 
@@ -134,7 +142,7 @@ Options for the game come after `--`, for example `Markwardt.ActionSim.x86_64 --
 | `--server` | Only hosts, without a player |
 | `--port=<number>` | The port to host on |
 | `--name=<text>` | The name of the player, or of the match of a dedicated server |
-| `--look=<code>` | What the player's hero looks like, as the settings file keeps it, instead of the hero made on the title screen |
+| `--look=<code>` | What the player's hero looks like, as the settings file keeps it, instead of the one it has. A new journey begins with it as far as a new hero may wear it |
 | `--seed=<number>` | What the random draws of the match start from, instead of a number picked by chance |
 
 ## Dedicated server

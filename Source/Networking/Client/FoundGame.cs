@@ -9,5 +9,5 @@ namespace Markwardt.ActionSim;
 /// <param name="IsCompatible">Whether its host runs the same version of the game.</param>
 /// <param name="Beat">The part of the story it tells, or null for a match.</param>
 /// <param name="Battle">The kind of battle of a match.</param>
-/// <param name="IsUnderway">Whether a match has left the lobby.</param>
+/// <param name="IsUnderway">Whether a match has left the lobby, or the party of a story has made its heroes.</param>
 internal sealed record FoundGame(IPEndPoint Address, string Name, int Players, int Capacity, int Round, bool IsCompatible, StoryBeat? Beat = null, BattleKind Battle = BattleKind.Rounds, bool IsUnderway = false);

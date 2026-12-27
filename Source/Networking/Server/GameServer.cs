@@ -11,7 +11,7 @@ internal sealed class GameServer
     {
         this.transport = transport;
         this.options = options;
-        World = new World(content, options.Seed, options.Journey);
+        World = new World(content, options.Seed, options.Journey, options.Gathers);
         World.Director.Prepare(options.Battle);
     }
 
@@ -118,7 +118,7 @@ internal sealed class GameServer
                         Round = (uint)World.Match.Round,
                         Beat = World.Story is null ? 0 : (uint)World.Story.State.Beat + 1,
                         Battle = (uint)World.Match.Kind,
-                        IsUnderway = World.Match.Phase != MatchPhase.Lobby
+                        IsUnderway = World.Story is { } story ? !story.State.IsGathering : World.Match.Phase != MatchPhase.Lobby
                     }
                 });
                 break;
@@ -152,7 +152,7 @@ internal sealed class GameServer
     {
         string name = NetConfig.Clean(request.Name, NetConfig.MaxName);
 
-        if (World.Add(name.Length == 0 ? "Wanderer" : name, Appearance.Read(request.Look.Span), HeroRecord.Read(request.Hero.Span)) is not { } player)
+        if (World.Add(name.Length == 0 ? "Wanderer" : name, Appearance.Read(request.Look.Span), HeroRecord.Read(request.Hero.Span), request.Designs) is not { } player)
         {
             return null;
         }
@@ -192,6 +192,10 @@ internal sealed class GameServer
                 if (command.BodyCase == ClientCommand.BodyOneofCase.Start && World.Story is null)
                 {
                     World.Director.Start(peer.Player.Id);
+                }
+                else if (command.BodyCase == ClientCommand.BodyOneofCase.Look)
+                {
+                    World.Story?.Dress(peer.Player, Appearance.Read(command.Look.Span));
                 }
                 else if (command.BodyCase == ClientCommand.BodyOneofCase.Request)
                 {

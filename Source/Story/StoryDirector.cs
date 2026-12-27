@@ -9,7 +9,8 @@ internal sealed class StoryDirector
     /// <summary>Makes a teller.</summary>
     /// <param name="world">The world the story happens in.</param>
     /// <param name="journey">How far the story has come.</param>
-    public StoryDirector(World world, JourneyRecord journey)
+    /// <param name="gathers">Whether the story waits until everyone who has come has made a hero.</param>
+    public StoryDirector(World world, JourneyRecord journey, bool gathers = false)
     {
         this.world = world;
         this.journey = journey.Sanitize();
@@ -22,6 +23,7 @@ internal sealed class StoryDirector
         State.Beat = this.journey.Beat;
         State.TrainColor = this.journey.TrainColor;
         State.TrainName = this.journey.TrainName;
+        State.IsGathering = gathers;
         Errands = this.journey.Errands;
     }
 
@@ -39,6 +41,7 @@ internal sealed class StoryDirector
     private readonly int blindTicks = 36;
     private readonly int silentTicks = SimTime.Ticks(12);
     private readonly int longestTicks = SimTime.Ticks(30);
+    private readonly int gatheredTicks = SimTime.Ticks(3);
     private Cue? cue;
     private int lostSince;
     private bool isBegun;
@@ -95,6 +98,12 @@ internal sealed class StoryDirector
             player.Pressed = player.Input.Sanitize().Buttons & ~player.State.Held;
         }
 
+        if (State.IsGathering)
+        {
+            Gather();
+            return;
+        }
+
         if (!isBegun)
         {
             isBegun = true;
@@ -113,6 +122,12 @@ internal sealed class StoryDirector
         }
 
         folk.RemoveAll(somebody => somebody.LeavesAt != 0 && (!somebody.IsWalking || world.Tick >= somebody.LeavesAt));
+
+        // Whoever comes along without a hero makes one while the others play on, and nothing can happen to it meanwhile.
+        foreach (Player player in world.Players.Where(player => State.IsDesigning(player.Id)))
+        {
+            Stage.Hold(player);
+        }
     }
 
     /// <summary>Looks after the heroes, once everyone has moved.</summary>
@@ -159,8 +174,10 @@ internal sealed class StoryDirector
     /// <summary>Lets a player into the story.</summary>
     /// <param name="player">The player.</param>
     /// <param name="hero">What the player's hero brings.</param>
-    public void Admit(Player player, HeroRecord hero)
+    /// <param name="designs">Whether the player still has to make that hero. While the party gathers, everybody can go over theirs.</param>
+    public void Admit(Player player, HeroRecord hero, bool designs = false)
     {
+        State.Design(player.Id, designs || State.IsGathering);
         PlayerState state = player.State;
         hero.Sanitize().Equip(state);
         state.Scene = world.Scene;
@@ -185,6 +202,22 @@ internal sealed class StoryDirector
         }
     }
 
+    /// <summary>Takes note that a player has left the story.</summary>
+    /// <param name="player">The player.</param>
+    public void Release(Player player)
+        => State.Design(player.Id, false);
+
+    /// <summary>Changes what a hero looks like, which only its player can ask for and only while they still make it.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="look">The look.</param>
+    public void Dress(Player player, Appearance look)
+    {
+        if (State.IsDesigning(player.Id))
+        {
+            player.Look = look;
+        }
+    }
+
     /// <summary>Carries out what a player asks for.</summary>
     /// <param name="player">The player.</param>
     /// <param name="kind">What.</param>
@@ -197,6 +230,15 @@ internal sealed class StoryDirector
         {
             case RequestKind.See:
                 player.CanSee = value != 0;
+                break;
+
+            case RequestKind.Ready when value != 0 && State.IsDesigning(player.Id):
+                State.Design(player.Id, false);
+                Stage.Free(player);
+                break;
+
+            case RequestKind.Ready when value == 0 && State.IsGathering:
+                State.Design(player.Id, true);
                 break;
 
             case RequestKind.Choose:
@@ -395,6 +437,26 @@ internal sealed class StoryDirector
         }
     }
 
+    // Nothing is told until everyone who has come has made a hero. The moment that is left then is for whoever wants to go over theirs once more, or comes just in time.
+    private void Gather()
+    {
+        Stage.Freeze();
+
+        if (State.Designing != 0)
+        {
+            State.GatheredAt = 0;
+        }
+        else if (State.GatheredAt == 0)
+        {
+            State.GatheredAt = world.Tick + gatheredTicks;
+        }
+        else if (world.Tick >= State.GatheredAt)
+        {
+            State.GatheredAt = 0;
+            State.IsGathering = false;
+        }
+    }
+
     // Whoever comes along later in the story than they have been themselves is not left without a tool, or without anything to learn from.
     private void Provide(PlayerState state)
     {
@@ -542,7 +604,7 @@ internal sealed class StoryDirector
     // When all have fallen the picture goes dark, and the party finds itself where the fight began.
     private void Lose()
     {
-        if (world.Players.Any(player => player.State.IsAlive))
+        if (world.Players.Any(player => player.State.IsAlive && !State.IsDesigning(player.Id)) || world.Players.All(player => State.IsDesigning(player.Id)))
         {
             lostSince = 0;
             return;

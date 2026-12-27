@@ -26,7 +26,9 @@ internal sealed partial class GameScreen : Node
         this.content = content;
         this.keys = keys;
         this.sounds = sounds;
-        Node3D stage = new();
+        this.kit = kit;
+        this.views = views;
+        stage = new Node3D();
         AddChild(stage);
         backdrop = new Backdrop(kit, views, content.Places);
         stage.AddChild(backdrop);
@@ -69,6 +71,13 @@ internal sealed partial class GameScreen : Node
         lobby.Moved += () => sounds.Play(SoundKind.MenuMove, -8);
         lobby.Started += Client.Start;
         lobby.Closed += Unpack;
+        fitting = new FittingScreen(ui, wardrobe);
+        layer.AddChild(fitting);
+        fitting.Dressed += Client.Dress;
+        fitting.Locked += isLocked => Client.Ask(RequestKind.Ready, isLocked ? 1 : 0);
+        fitting.Turned += by => room?.Turn(by);
+        fitting.Moved += () => sounds.Play(SoundKind.MenuMove, -10);
+        fitting.Confirmed += () => sounds.Play(SoundKind.MenuConfirm, -6);
         pause = new PauseMenu(ui, keys);
         layer.AddChild(pause);
         pause.Resumed += () => Pause(false);
@@ -94,14 +103,19 @@ internal sealed partial class GameScreen : Node
     private readonly IInputBindings keys;
     private readonly SoundStage sounds;
     private readonly IGameContent content;
+    private readonly IModelKit kit;
+    private readonly IWorldViews views;
+    private readonly Node3D stage;
     private readonly FrameClock clock = new();
     private readonly Backdrop backdrop;
     private readonly PackScreen pack;
     private readonly LobbyScreen lobby;
+    private readonly FittingScreen fitting;
     private readonly double longestWait = 25;
     private readonly Hud hud;
     private readonly PauseMenu pause;
     private readonly EventDirector director;
+    private FittingRoom? room;
     private bool isOver;
     private double waited;
     private bool isBehind;
@@ -127,6 +141,9 @@ internal sealed partial class GameScreen : Node
 
     /// <summary>The player's controls.</summary>
     public PlayerControls Controls { get; }
+
+    // Whether the player's hands move the hero, rather than a pilot or whatever page lies over the game.
+    private bool IsPlaying => pilot is null && !pause.Visible && !fitting.Visible;
 
     private bool IsLeader => World.Match.Leader == World.SelfId;
 
@@ -330,6 +347,7 @@ internal sealed partial class GameScreen : Node
         }
 
         backdrop.Show(story, (float)World.Tick, step, Camera.Lens.GlobalPosition, Camera.Focus);
+        bool isDressing = Fit(story, step);
 
         if (place != story.Scene)
         {
@@ -338,14 +356,21 @@ internal sealed partial class GameScreen : Node
         }
 
         // The picture stays dark until everything is there, but not forever: a slow machine shows what it has.
-        waited += step;
+        waited = story.IsGathering ? 0 : waited + step;
         bool canSee = (backdrop.IsReady && World.IsSettled) || waited > longestWait;
-        hud.Story.Veil.IsReady = canSee;
+        hud.Story.Veil.IsReady = canSee && !isDressing;
 
         if (canSee != isSeen)
         {
             isSeen = canSee;
             Client.Ask(RequestKind.See, canSee ? 1 : 0);
+        }
+
+        if (isDressing)
+        {
+            sounds.Music(MusicTrack.Calm);
+            sounds.Ambience(AmbienceKind.None);
+            return;
         }
 
         sounds.Music(story.Track);
@@ -366,6 +391,53 @@ internal sealed partial class GameScreen : Node
             {
                 Unpack();
             }
+        }
+    }
+
+    // Lets the player make the hero of the journey: everybody before the story begins, and whoever comes along later without one. Nothing else is seen or heard until then.
+    private bool Fit(StoryState story, float step)
+    {
+        bool isDressing = pilot is null && (story.IsGathering || story.IsDesigning(World.SelfId));
+
+        if (isDressing)
+        {
+            if (room is null)
+            {
+                room = new FittingRoom(kit, views, content.Arenas.All[0]);
+                AddChild(room);
+                room.Lens.MakeCurrent();
+                fitting.Open(ticket.Look, keeper is not { Kept.IsBegun: true });
+                Show(false);
+            }
+
+            fitting.Follow(story, Client.Roster, World.SelfId, Host?.Port);
+            room.Show(Client.Roster, World.SelfId, fitting.Look, fitting.Shot, step);
+
+            // The town is built as soon as nothing has to be sewn any more.
+            if (fitting.IsLocked && story.IsGathering)
+            {
+                backdrop.Prepare(SceneId.Town);
+            }
+        }
+        else if (room is not null)
+        {
+            keeper?.Dress(fitting.Look);
+            fitting.Visible = false;
+            RemoveChild(room);
+            room.QueueFree();
+            room = null;
+            Camera.Lens.MakeCurrent();
+            Show(true);
+        }
+
+        return isDressing;
+
+        void Show(bool isShown)
+        {
+            stage.Visible = isShown;
+            hud.Visible = isShown;
+            Controls.IsEnabled = IsPlaying;
+            Look(IsPlaying);
         }
     }
 
@@ -416,8 +488,8 @@ internal sealed partial class GameScreen : Node
     {
         pack.Visible = false;
         lobby.Visible = false;
-        Controls.IsEnabled = pilot is null && !pause.Visible;
-        Look(pilot is null && !pause.Visible);
+        Controls.IsEnabled = IsPlaying;
+        Look(IsPlaying);
     }
 
     private void Pause(bool isPaused)
@@ -431,8 +503,13 @@ internal sealed partial class GameScreen : Node
             pause.Visible = false;
         }
 
-        Controls.IsEnabled = !isPaused && pilot is null;
-        Look(!isPaused && pilot is null);
+        Controls.IsEnabled = IsPlaying;
+        Look(IsPlaying);
+
+        if (!isPaused && fitting.Visible)
+        {
+            fitting.Resume();
+        }
     }
 
     private void Look(bool isLooking)

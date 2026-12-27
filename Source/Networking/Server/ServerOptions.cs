@@ -14,4 +14,7 @@ internal sealed record ServerOptions
 
     /// <summary>How far the story has come that is told, or null for a match.</summary>
     public JourneyRecord? Journey { get; init; }
+
+    /// <summary>Whether the story waits until everyone who has come has made a hero.</summary>
+    public bool Gathers { get; init; }
 }

@@ -52,5 +52,8 @@ internal enum RequestKind
     Arena,
 
     /// <summary>To end the battle and return to the lobby.</summary>
-    Stop
+    Stop,
+
+    /// <summary>To say whether the player's hero is made and ready for the story. The value is one once it is, and zero to go on making it, which only a party that still gathers waits for.</summary>
+    Ready
 }

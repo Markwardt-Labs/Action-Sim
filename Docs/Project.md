@@ -32,7 +32,8 @@ Coverage counts everything but the generated code and the types that no test may
 
 `AutoPilot` plays the game by itself and writes pictures, which shows on a virtual display what a change looks like: `xvfb-run -a -s "-screen 0 1600x900x24" godot --audio-driver Dummy --path . -- --auto=<scenario> --out=<folder>`. Without `--out` the pictures go to `user://shots`.
 
-- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty, a hero dressed on its page, and the pack of the story.
+- `menu` - the title screen and every page behind it, with a second match hosted beside it so that the list of matches is not empty, and the pack of the story.
+- `fitting` - a new journey from the page its hero is made on: every basic outfit, two friends who join, the lock in and the first pictures of the story, then somebody who joins a story under way without a hero.
 - `gallery` - heroes of chance in the middle of a few actions and forms, one of them struck and with its eyes shut, then rows that stand still to be compared, each from the front and from behind: both bodies, every outfit, every way to wear the hair and every face, the last two also with the heads close up.
 - `portrait` - one look (`--look`) on a man and a woman: with the arms out the way bodies are built, at ease from all sides, their heads from close by, and the blade.
 - `moves` - a strip of film of every move of the hero and of everything else it does (a guard held and broken and a sprint among them), from the side and from the front, then the hilt of the blade by itself from all sides.

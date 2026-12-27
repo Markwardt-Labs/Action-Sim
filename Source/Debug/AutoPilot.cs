@@ -64,6 +64,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     await ShowMenu();
                     break;
 
+                case "fitting":
+                    await ShowFitting();
+                    break;
+
                 case "match":
                     await PlayMatch();
                     break;
@@ -1107,13 +1111,8 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         foreach (MenuTab tab in Enum.GetValues<MenuTab>())
         {
             main.Menu?.Open(tab);
-            await Wait(tab is MenuTab.Join or MenuTab.Hero ? 1.6 : 0.4);
+            await Wait(tab is MenuTab.Join or MenuTab.Company ? 1.6 : 0.4);
             await Shoot($"menu_{tab.ToString().ToLowerInvariant()}");
-
-            if (tab == MenuTab.Hero && main.Menu is { } menu)
-            {
-                await Dress(menu);
-            }
         }
 
         // The pack belongs to the story, but needs nothing of it to be looked at.
@@ -1127,32 +1126,104 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Shoot("menu_pack");
     }
 
-    // A few choices made on the page of the hero the way a player makes them. The scenario runs on the player's own settings, so their hero is put back afterwards.
-    private async Task Dress(MenuScreen menu)
+    // A party that makes its heroes: every basic outfit on its body, two friends who come meanwhile, and the story that begins with all three. Then somebody comes along later, without a hero.
+    private async Task ShowFitting()
     {
-        Appearance before = main.Settings.Look;
-        LookPicker Line(string label)
-            => Lines(menu).First(line => line.Label.Trim() == label);
-        Line("Body").Step(1);
-        Line("Hair and headwear").Pick(14);
-        Line("Outfit").Pick(2);
-        Line("Robe").Pick((int)Dye.Teal);
-        Line("Outfit").GrabFocus();
-        await Wait(1.6);
-        await Shoot("menu_hero_outfit");
-        Line("Hair and headwear").Pick(4);
-        Line("Hair color").Pick(10);
-        Line("Eyes").Pick(7);
-        Line("Face").Pick(4);
+        int port = options.Port ?? 27986;
+        main.Tell(new JourneyRecord(), null, options.Name ?? "Ava", options.Look ?? main.Wardrobe.Starter, port, null, true);
+        await Wait(3);
+        await Shoot("fitting_alone");
+
+        for (int body = 0; body < 2; body++)
+        {
+            for (int outfit = 0; outfit < 3; outfit++)
+            {
+                Line("Outfit").GrabFocus();
+                Line("Hair and headwear").Step(outfit == 0 ? 0 : 3);
+                await Wait(1.6);
+                await Shoot($"fitting_body{body}_{Line("Outfit").Named}");
+                Line("Outfit").Step(1);
+            }
+
+            Line("Body").Step(1);
+        }
+
         Line("Face").GrabFocus();
+        await Wait(1.4);
+        await Shoot("fitting_head");
+        Line("Outfit").GrabFocus();
+        Befriend("Ben", 5);
+        Befriend("Cyd", 8);
+        await Wait(3);
+        await Shoot("fitting_friends");
+        Nodes(main).OfType<CheckButton>().Single().ButtonPressed = true;
+        Line("Outfit").Pick(4);
         await Wait(1.6);
-        await Shoot("menu_hero_face");
-        main.Settings.Look = before;
-        menu.Open(MenuTab.Hero);
+        await Shoot("fitting_mixed");
+        Push("Lock in");
+        guests[0].Ask(RequestKind.Ready, 1);
+        await Wait(2);
+        await Shoot("fitting_locked");
+        guests[1].Ask(RequestKind.Ready, 1);
+        await Wait(1.5);
+        await Shoot("fitting_ready");
+
+        for (int shot = 0; shot < 4; shot++)
+        {
+            await Wait(2.5);
+            await Shoot($"fitting_story_{shot}");
+        }
+
+        guests.ForEach(guest => guest.Dispose());
+        guests.Clear();
+
+        // It takes a journey nobody has begun, which is as it was again in the end.
+        if (Enumerable.Range(0, main.Journeys.Count).Where(slot => !main.Journeys.Read(slot).IsBegun).Select(slot => (int?)slot).LastOrDefault() is not { } free)
+        {
+            GD.Print("All journeys are begun, so nobody comes late.");
+            return;
+        }
+
+        using ServerRunner? other = main.Matchmaker.Serve("Mira's story", port + 1, 7, out string _, new Shortcut().To(StoryBeat.Fair, WeaponId.Knife));
+        Befriend("Mira", 3, port + 1);
+        await Wait(2);
+        main.Accompany($"127.0.0.1:{port + 1}", free, "Ava", main.Wardrobe.Starter);
+
+        for (double waited = 0; waited < 20 && !Nodes(main).OfType<FittingScreen>().Any(page => page.Visible); waited += 0.25)
+        {
+            await Wait(0.25);
+        }
+
+        await Wait(3);
+        await Shoot("fitting_late");
+        Push("Lock in");
+        await Wait(0.3);
+        await Shoot("fitting_late_locked");
+        await Wait(12);
+        await Shoot("fitting_late_story");
+        main.ShowMenu("");
+        main.Journeys.Write(free, new JourneyRecord());
+
+        LookPicker Line(string label)
+            => Nodes(main).OfType<LookPicker>().First(line => line.Label == label && !line.IsQueuedForDeletion());
+
+        void Push(string text)
+            => Nodes(main).OfType<Button>().Single(button => button.Text == text && button.IsVisibleInTree()).EmitSignal(BaseButton.SignalName.Pressed);
+
+        void Befriend(string name, int seed, int? at = null)
+        {
+            StoryInput input = new(main.Content, WeaponId.Knife, SkillId.Roll);
+            Outfitter outfitter = new(main.Wardrobe, main.Wardrobe.Starter, true);
+            outfitter.Roll(new Random(seed));
+            GameClient guest = main.Matchmaker.Connect(new MatchTicket(new IPEndPoint(IPAddress.Loopback, at ?? port), name, outfitter.Look, null, null, true), input);
+            input.Client = guest;
+            guests.Add(guest);
+            guest.Ask(RequestKind.See, 1);
+        }
     }
 
-    private IEnumerable<LookPicker> Lines(Node node)
-        => node.GetChildren().SelectMany(child => child is LookPicker line ? [line] : Lines(child));
+    private IEnumerable<Node> Nodes(Node node)
+        => node.GetChildren().SelectMany(Nodes).Prepend(node);
 
     // A whole battle of any kind played by bots: the one whose picture is shown hosts, the others join it over the loopback.
     private async Task PlayMatch()

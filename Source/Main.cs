@@ -58,21 +58,24 @@ internal sealed partial class Main : Node
     public void ShowMenu(string notice)
     {
         MenuScreen menu = Screens.Menu(notice);
-        menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, Settings.Look, Settings.Port)).CallDeferred();
-        menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, Settings.Look)).CallDeferred();
-        menu.Hosted += (port, battle) => Callable.From(() => Host(Settings.Name, Settings.Look, port, null, null, Own, battle)).CallDeferred();
-        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, Settings.Look, null, Own)).CallDeferred();
+        menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, LookOf(slot), Settings.Port)).CallDeferred();
+        menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, LookOf(slot))).CallDeferred();
+        menu.Hosted += (port, battle) => Callable.From(() => Host(Settings.Name, LookOf(Journeys.Last), port, null, null, Own, battle)).CallDeferred();
+        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, LookOf(Journeys.Last), null, Own)).CallDeferred();
         menu.Quit += Leave;
         Show(menu);
     }
 
-    /// <summary>Goes on with one of the player's journeys, which friends can join.</summary>
+    /// <summary>Goes on with one of the player's journeys, which friends can join. A new one begins with everybody who has come making a hero.</summary>
     /// <param name="slot">Which journey.</param>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="port">The port to listen on, if it is free.</param>
     public void Tell(int slot, string name, Appearance look, int port)
-        => Tell(Journeys.Read(slot), new JourneyKeeper(Journeys, slot, true), name, look, port, null);
+    {
+        JourneyRecord journey = Journeys.Read(slot);
+        Tell(journey, new JourneyKeeper(Journeys, slot, true), name, look, port, null, !journey.IsBegun);
+    }
 
     /// <summary>Tells the story from where a journey stands.</summary>
     /// <param name="journey">The journey.</param>
@@ -81,10 +84,11 @@ internal sealed partial class Main : Node
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="port">The port to listen on, if it is free.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    public void Tell(JourneyRecord journey, JourneyKeeper? keeper, string name, Appearance look, int port, IInputSource? pilot)
+    /// <param name="gathers">Whether the story waits until everyone who has come has made a hero.</param>
+    public void Tell(JourneyRecord journey, JourneyKeeper? keeper, string name, Appearance look, int port, IInputSource? pilot, bool gathers = false)
     {
         // Whoever plays alone does not care about the port, so a story is told on any other when that one is taken.
-        MatchTicket? ticket = Matchmaker.Host(name, look, port, null, out string problem, journey) ?? Matchmaker.Host(name, look, 0, null, out problem, journey);
+        MatchTicket? ticket = Matchmaker.Host(name, look, port, null, out string problem, journey, gathers: gathers) ?? Matchmaker.Host(name, look, 0, null, out problem, journey, gathers: gathers);
 
         if (ticket is null)
         {
@@ -102,7 +106,9 @@ internal sealed partial class Main : Node
     /// <param name="look">What the player's hero looks like.</param>
     public void Accompany(string address, int slot, string name, Appearance look)
     {
-        if (Matchmaker.Join(address, name, look, out string problem, Journeys.Read(slot).Hero, true) is { } ticket)
+        JourneyRecord journey = Journeys.Read(slot);
+
+        if (Matchmaker.Join(address, name, look, out string problem, journey.Hero, true, !journey.IsBegun) is { } ticket)
         {
             Play(ticket, null, new JourneyKeeper(Journeys, slot, false));
         }
@@ -212,15 +218,16 @@ internal sealed partial class Main : Node
 
         if (options.Story is { } slot)
         {
-            Tell(Math.Clamp(slot - 1, 0, Journeys.Count - 1), options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port);
+            int chosen = Math.Clamp(slot - 1, 0, Journeys.Count - 1);
+            Tell(chosen, options.Name ?? Settings.Name, options.Look ?? LookOf(chosen), options.Port ?? Settings.Port);
         }
         else if (options.IsHost)
         {
-            Host(options.Name ?? Settings.Name, options.Look ?? Settings.Look, options.Port ?? Settings.Port, (uint?)options.Seed, null, Own, options.Battle ?? BattleKind.Rounds);
+            Host(options.Name ?? Settings.Name, options.Look ?? LookOf(Journeys.Last), options.Port ?? Settings.Port, (uint?)options.Seed, null, Own, options.Battle ?? BattleKind.Rounds);
         }
         else if (options.Join is { Length: > 0 } address)
         {
-            Join(address, options.Name ?? Settings.Name, options.Look ?? Settings.Look, null, Own);
+            Join(address, options.Name ?? Settings.Name, options.Look ?? LookOf(Journeys.Last), null, Own);
         }
         else
         {
@@ -252,6 +259,10 @@ internal sealed partial class Main : Node
     /// <inheritdoc />
     public override void _ExitTree()
         => server?.Dispose();
+
+    // What the hero of a journey looks like. One that nobody has designed yet begins with the look in the settings, and so does one from before heroes were designed on their journeys.
+    private Appearance LookOf(int slot)
+        => Journeys.Read(slot).Look ?? Settings.Look;
 
     private void Play(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper = null)
     {

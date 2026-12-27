@@ -12,25 +12,23 @@ internal sealed partial class Atmosphere : Node3D
         sky.SetShaderParameter("noise", kit.Noise);
         sky.SetShaderParameter("sun_direction", toSun);
 
-        AddChild(new WorldEnvironment
+        Environment = new Godot.Environment
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Sky,
-                Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size64 },
-                AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
-                TonemapMode = Godot.Environment.ToneMapper.Linear,
-                GlowEnabled = true,
-                GlowIntensity = 0.75f,
-                GlowBloom = 0.05f,
-                GlowHdrThreshold = 1.05f,
-                GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
-                FogEnabled = true,
-                FogLightColor = new Color(0.86f, 0.6f, 0.62f),
-                FogDensity = 0.0022f,
-                FogSkyAffect = 0
-            }
-        });
+            BackgroundMode = Godot.Environment.BGMode.Sky,
+            Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size64 },
+            AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
+            TonemapMode = Godot.Environment.ToneMapper.Linear,
+            GlowEnabled = true,
+            GlowIntensity = 0.75f,
+            GlowBloom = 0.05f,
+            GlowHdrThreshold = 1.05f,
+            GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
+            FogEnabled = true,
+            FogLightColor = new Color(0.86f, 0.6f, 0.62f),
+            FogDensity = 0.0022f,
+            FogSkyAffect = 0
+        };
+        AddChild(new WorldEnvironment { Environment = Environment });
 
         // Light comes from over the camera's usual shoulder rather than from the painted sun, so that faces are lit and shadows fall away.
         DirectionalLight3D sun = new()
@@ -45,4 +43,7 @@ internal sealed partial class Atmosphere : Node3D
         AddChild(sun);
         sun.LookAtFromPosition(new Vector3(-9, 16, 11), Vector3.Zero, Vector3.Up);
     }
+
+    /// <summary>The sky and how the picture is finished.</summary>
+    public Godot.Environment Environment { get; }
 }

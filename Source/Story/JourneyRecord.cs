@@ -20,11 +20,14 @@ internal sealed record JourneyRecord
     /// <summary>The player's own hero.</summary>
     public HeroRecord Hero { get; init; } = new();
 
-    /// <summary>Whether anything has been played yet.</summary>
-    public bool IsBegun => Beat > StoryBeat.BreadRound || Hero.Kit != Kit.None;
+    /// <summary>What the player's own hero looks like, or null while nobody has designed it. A journey from before heroes were designed on theirs has none either.</summary>
+    public Appearance? Look { get; init; }
+
+    /// <summary>Whether the journey is under way: its hero is designed, or something of it was played already.</summary>
+    public bool IsBegun => Look is not null || Beat > StoryBeat.BreadRound || Hero.Kit != Kit.None;
 
     /// <summary>The record as the text it is saved as.</summary>
-    public string Code => string.Join(mark, (int)Beat, (int)Errands, TrainColor, TrainName, Convert.ToHexString(Hero.Bytes.Span));
+    public string Code => string.Join(mark, (int)Beat, (int)Errands, TrainColor, TrainName, Convert.ToHexString(Hero.Bytes.Span)) + (Look is null ? "" : mark + Look.Code);
 
     /// <summary>Reads a record from text, and makes good whatever could not be.</summary>
     /// <param name="code">The text.</param>
@@ -33,13 +36,13 @@ internal sealed record JourneyRecord
     {
         string[] parts = code.Split(mark);
 
-        if (parts.Length != 5 || !parts.Take(4).All(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _)) || parts[4].Length % 2 != 0 || !parts[4].All(char.IsAsciiHexDigit))
+        if (parts.Length is not (5 or 6) || !parts.Take(4).All(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _)) || !parts.Skip(4).All(part => part.Length % 2 == 0 && part.All(char.IsAsciiHexDigit)))
         {
             return new JourneyRecord();
         }
 
         int[] numbers = [.. parts.Take(4).Select(part => int.Parse(part, CultureInfo.InvariantCulture))];
-        return new JourneyRecord { Beat = (StoryBeat)numbers[0], Errands = (Errands)numbers[1], TrainColor = numbers[2], TrainName = numbers[3], Hero = HeroRecord.Read(Convert.FromHexString(parts[4])) }.Sanitize();
+        return new JourneyRecord { Beat = (StoryBeat)numbers[0], Errands = (Errands)numbers[1], TrainColor = numbers[2], TrainName = numbers[3], Hero = HeroRecord.Read(Convert.FromHexString(parts[4])), Look = parts.Length > 5 ? Appearance.Parse(parts[5]) : null }.Sanitize();
     }
 
     /// <summary>Makes good whatever could not be.</summary>

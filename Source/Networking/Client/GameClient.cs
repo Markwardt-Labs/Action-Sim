@@ -1,7 +1,7 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>A player's end of a match: it sends inputs to the host, predicts its own player and keeps what the host tells of everything else.</summary>
-internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look, HeroRecord? hero = null) : IDisposable
+internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameContent content, IInputSource input, string name, Appearance look, HeroRecord? hero = null, bool designs = false) : IDisposable
 {
     private readonly SnapshotCodec snapshots = new();
     private readonly InputCodec inputs = new();
@@ -126,6 +126,11 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
     public void Start()
         => commands.Add(new ClientCommand { Id = ++nextCommand, Start = new StartMatch() });
 
+    /// <summary>Tells the host what the own hero is to look like, which it only listens to while the player makes that hero.</summary>
+    /// <param name="wanted">The look.</param>
+    public void Dress(Appearance wanted)
+        => commands.Add(new ClientCommand { Id = ++nextCommand, Look = ByteString.CopyFrom(wanted.Bytes.Span) });
+
     /// <summary>Asks the host for something besides fighting.</summary>
     /// <param name="kind">What.</param>
     /// <param name="value">A number whose meaning depends on that.</param>
@@ -156,7 +161,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
         else if (time - joinTime >= knockSeconds)
         {
             joinTime = time;
-            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Look = ByteString.CopyFrom(look.Bytes.Span), Hero = ByteString.CopyFrom((hero ?? new HeroRecord()).Bytes.Span) } });
+            Send(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = name, Look = ByteString.CopyFrom(look.Bytes.Span), Hero = ByteString.CopyFrom((hero ?? new HeroRecord()).Bytes.Span), Designs = designs } });
         }
     }
 

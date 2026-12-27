@@ -38,9 +38,15 @@ They must never be in the way. A `Passerby` walks around whoever stands before t
 
 What a hero owns is a set of flags (`Kit`) in the player's private state. The skill, the charms and the clothes are worked into `Talents`, health and look by `StoryDirector.Refit`, so the motor reads plain numbers and the prediction needs to know nothing of the story.
 
+## Gathering
+
+A new journey is hosted with `ServerOptions.Gathers`: the story is nowhere yet, everybody who joins is marked in `StoryState.Designing`, and only while a player is marked does the host take a new look from them (`StoryDirector.Dress`). `RequestKind.Ready` takes the mark away and, as long as the party gathers, puts it back. A few seconds after the last mark is gone the story begins; whoever leaves takes theirs along. The host cannot tell a basic outfit from another, since it does not read looks, so what a new hero may wear is only a matter of the page it is made on.
+
+A guest without a hero who joins a story under way is marked as well. `Stage.Hold` keeps that hero still and safe until its player is ready. Until then no foe goes after it (`World.Standing`), and it does not count when all others have fallen.
+
 ## Journeys
 
-A `JourneyRecord` holds how far a story is and the hero of whoever hosts it; a `HeroRecord` is what a guest brings along. The host reads both as hostile: kit that cannot be had, more energy than there is or a charm that is not owned is cut to what the rules allow. `JourneyKeeper` writes a journey whenever something about it changes. A guest's own journey keeps what their hero has found, and goes on to the beat reached with a friend only when it was at the same place, so nobody's story is skipped. `IJourneyStore` keeps three journeys in the player's folder.
+A `JourneyRecord` holds how far a story is and the hero of whoever hosts it, with the look it was given at the start; a `HeroRecord` is what a guest brings along. The host reads both as hostile: kit that cannot be had, more energy than there is or a charm that is not owned is cut to what the rules allow. `JourneyKeeper` writes a journey whenever something about it changes. A guest's own journey keeps what their hero has found, and goes on to the beat reached with a friend only when it was at the same place, so nobody's story is skipped. `IJourneyStore` keeps three journeys in the player's folder.
 
 ## Words
 

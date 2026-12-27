@@ -5,7 +5,7 @@ An online cooperative action RPG in the manner of the lock-on action RPGs of the
 ## Pillars
 
 - **Fights with flow.** Lock on, chain ground and air combos into finishers, guard and counter, dodge, cast from a command menu, take a form and answer a monster with a reaction command. Attacks seek their target, so that skill lies in choosing and timing more than in aiming.
-- **A hero of one's own.** Body, face, hair or headwear, outfit and the color of each part are the player's choice, and change nothing about the fight.
+- **A hero of one's own.** It is designed at the start of a journey: body, face, hair or headwear, one of six basic outfits and the color of each part are the player's choice, and change nothing about the fight.
 - **Easy to get into together.** One player hosts and the others join, on the local network or by address. The story can be played alone or by a party of up to three, whatever tools and skills its heroes have.
 - **Story first.** The main menu offers story mode, the cooperative adventure that the game is built around, and battle mode, a side feature: free for all, teams, tournaments and rounds of monsters for up to 32 players.
 - **A wistful mystery.** The universe ended long ago, and what remains are echoes of it. The heroes begin in a sleepy town without knowing that.

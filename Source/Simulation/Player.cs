@@ -3,7 +3,7 @@ namespace Markwardt.ActionSim;
 /// <summary>A player as the host keeps it.</summary>
 /// <param name="id">The entity.</param>
 /// <param name="name">The player's name.</param>
-/// <param name="look">What the player's hero looks like, which the host only passes on.</param>
+/// <param name="look">What the player's hero looks like at first.</param>
 internal sealed class Player(int id, string name, Appearance look)
 {
     /// <summary>The entity.</summary>
@@ -12,8 +12,8 @@ internal sealed class Player(int id, string name, Appearance look)
     /// <summary>The player's name.</summary>
     public string Name => name;
 
-    /// <summary>What the player's hero looks like.</summary>
-    public Appearance Look => look;
+    /// <summary>What the player's hero looks like, which the host only passes on.</summary>
+    public Appearance Look { get; set; } = look;
 
     /// <summary>The state the network carries.</summary>
     public PlayerState State { get; set; } = new();

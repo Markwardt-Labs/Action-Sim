@@ -178,26 +178,43 @@ internal sealed class Stage(World world, StoryDirector story)
     {
         foreach (Player player in Party)
         {
-            PlayerState state = player.State;
-
-            if (state.IsAlive && state.Riding == 0 && state.Action != PlayerAction.Talk)
-            {
-                state.Action = PlayerAction.Talk;
-                state.Param = 0;
-                state.ActionStart = Tick;
-                state.TalkLine = 0;
-                state.Target = 0;
-                state.Focus = 0;
-            }
-
-            state.SafeUntil = Math.Max(state.SafeUntil, Tick + 40);
+            Hold(player);
         }
+    }
+
+    /// <summary>Keeps one hero where it stands, for as long as this is said again on every tick.</summary>
+    /// <param name="player">The hero.</param>
+    public void Hold(Player player)
+    {
+        PlayerState state = player.State;
+
+        if (state.IsAlive && state.Riding == 0 && state.Action != PlayerAction.Talk)
+        {
+            state.Action = PlayerAction.Talk;
+            state.Param = 0;
+            state.ActionStart = Tick;
+            state.TalkLine = 0;
+            state.Target = 0;
+            state.Focus = 0;
+        }
+
+        state.SafeUntil = Math.Max(state.SafeUntil, Tick + 40);
     }
 
     /// <summary>Gives the party its feet back.</summary>
     public void Thaw()
     {
-        foreach (Player player in Party.Where(player => player.State.Action == PlayerAction.Talk && player.State.Param == 0))
+        foreach (Player player in Party.Where(player => !State.IsDesigning(player.Id)))
+        {
+            Free(player);
+        }
+    }
+
+    /// <summary>Gives one hero its feet back.</summary>
+    /// <param name="player">The hero.</param>
+    public void Free(Player player)
+    {
+        if (player.State is { Action: PlayerAction.Talk, Param: 0 })
         {
             player.State.Action = PlayerAction.Idle;
             player.State.Held |= player.Input.Buttons;

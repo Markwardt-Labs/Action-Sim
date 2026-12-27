@@ -1,8 +1,8 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>
-/// The page of the title screen a player makes their hero on, and the lines it is made of: built for real, played with a gamepad
-/// and the mouse the way the engine reports them, and read back through what they write and through the settings they change.
+/// The page a player makes the hero of a journey on, and the lines it is made of: built for real, played with a gamepad
+/// and the mouse the way the engine reports them, and read back through what they write and what they tell the host.
 /// </summary>
 /// <param name="testScene">The scene the tests run in.</param>
 internal sealed class DressingTests(Node testScene) : TestClass(testScene)
@@ -179,115 +179,195 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
 
     /// <summary>
     /// The page lists every choice with what the hero has now, and under the hair and the outfit a line for the color of each of
-    /// their parts. A choice is kept at once and shown on the hero beside the page, another way to wear the hair or another outfit
-    /// brings the lines of its own parts, and the place on the page is kept through it.
+    /// their parts. Another way to wear the hair or another outfit brings the lines of its own parts, another body the hair and
+    /// outfits made for it, and the place on the page is kept through it. The host is told of every look the page comes to rest on.
     /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
-    public async Task TheHeroIsDressedOnItsPage()
+    public async Task TheHeroIsMadeOnItsPage()
     {
         watch.Found.Clear();
-        Settings.Look = Wardrobe.Starter;
-        MenuScreen menu = Show(Made.Menu(""));
+        FittingScreen page = Show(new FittingScreen(Ui, Wardrobe));
+        List<Appearance> told = [];
+        page.Dressed += told.Add;
+        page.Open(Wardrobe.Starter, true);
         await driver.Frames(3);
-        driver.Below(menu).OfType<LookPicker>().ShouldBeEmpty();
-        driver.Press(menu, "Hero");
-        await driver.Frames(3);
-        OutfitStyle outfit = Wardrobe.Outfit(Settings.Look);
-        Labels(menu).ShouldBe([.. usualLines, .. outfit.Parts.Select(part => part.Name)]);
-        Lines(menu).Select(line => line.Named).ShouldBe(["Male", "Bright", "Leaf", "Peach", "Tousled", "Auburn", "Wayfarer", .. outfit.Parts.Select(part => part.Dye.ToString())]);
-        Lines(menu)[0].HasFocus().ShouldBeTrue();
-        driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "YOUR HERO");
-        PlayerView hero = driver.Below(menu).OfType<PlayerView>().Single();
-        (await driver.Until(() => hero.Tint == Wardrobe.Tint(Settings.Look))).ShouldBeTrue();
+        OutfitStyle outfit = Wardrobe.Outfit(page.Look);
+        Labels(page).ShouldBe([.. usualLines, .. outfit.Parts.Select(part => part.Name)]);
+        Lines(page).Select(line => line.Named).ShouldBe(["Masculine", "Bright", "Leaf", "Peach", "Tousled", "Auburn", "Wayfarer", .. outfit.Parts.Select(part => part.Dye.ToString())]);
+        Lines(page)[0].HasFocus().ShouldBeTrue();
+        page.Shot.ShouldBe(FittingShot.Body);
+        await driver.Wait(0.4);
+        told.ShouldBeEmpty();
 
-        // The gamepad goes down the lines and changes the one it is on.
+        // The gamepad goes down the lines and changes the one it is on. Another body comes with hair and an outfit made for it.
         await driver.Tap(JoyButton.DpadRight);
-        Settings.Look.ShouldBe(Wardrobe.Starter.With(LookPart.Body, 1));
-        Lines(menu)[0].Named.ShouldBe("Female");
+        Lines(page)[0].Named.ShouldBe("Feminine");
+        Lines(page)[0].HasFocus().ShouldBeTrue();
+        Wardrobe.Hair(page.Look).Fashion.ShouldBe(Fashion.Feminine);
+        Wardrobe.Outfit(page.Look).Fashion.ShouldBe(Fashion.Feminine);
+        (await driver.Until(() => told.Count == 1)).ShouldBeTrue();
+        told[0].ShouldBe(page.Look);
         await driver.Tap(JoyButton.DpadDown);
         await driver.Tap(JoyButton.DpadDown);
-        Lines(menu)[2].HasFocus().ShouldBeTrue();
+        Lines(page)[2].HasFocus().ShouldBeTrue();
+        page.Shot.ShouldBe(FittingShot.Head);
         await driver.Tap(JoyButton.DpadLeft);
-        Settings.Look[LookPart.Eyes].ShouldBe(Wardrobe.Starter[LookPart.Eyes] - 1);
-        Line(menu, "Eyes").Named.ShouldBe(Wardrobe.EyeColors[Settings.Look[LookPart.Eyes]].Name);
+        page.Look[LookPart.Eyes].ShouldBe(Wardrobe.Starter[LookPart.Eyes] - 1);
 
         // A hat has parts of its own, each with a line for its color, and the line that brought them keeps the focus.
-        int pointed = Wardrobe.Hairs.ToList().FindIndex(hair => hair.Name == "Pointed hat");
-        LookPicker hairs = Line(menu, "Hair and headwear");
+        LookPicker hairs = Line(page, "Hair and headwear");
         hairs.GrabFocus();
-        hairs.Pick(pointed);
+        hairs.Pick(Wardrobe.Hairs.Where(hair => hair is { IsOffered: true, Fashion: Fashion.Feminine }).ToList().FindIndex(hair => hair.Name == "Pointed hat"));
         await driver.Frames(3);
         GodotObject.IsInstanceValid(hairs).ShouldBeFalse();
-        HairStyle hat = Wardrobe.Hair(Settings.Look);
+        HairStyle hat = Wardrobe.Hair(page.Look);
         hat.Name.ShouldBe("Pointed hat");
-        hat.Parts.Count.ShouldBe(3);
-        Labels(menu).ShouldBe([.. usualLines[..6], .. hat.Parts.Select(part => part.Name), "Outfit", .. outfit.Parts.Select(part => part.Name)]);
-        Line(menu, "Hair and headwear").HasFocus().ShouldBeTrue();
-        Line(menu, "Hair and headwear").Named.ShouldBe("Pointed hat");
-
-        for (int index = 0; index < hat.Parts.Count; index++)
-        {
-            Line(menu, hat.Parts[index].Name).Named.ShouldBe(hat.Parts[index].Dye.ToString());
-            Settings.Look[LookPart.HeadFirst + index].ShouldBe((int)hat.Parts[index].Dye);
-        }
-
-        // A color for a part is kept and leaves the page as it is.
-        LookPicker band = Line(menu, hat.Parts[1].Name);
+        Labels(page).ShouldBe([.. usualLines[..6], .. hat.Parts.Select(part => part.Name), "Outfit", .. Wardrobe.Outfit(page.Look).Parts.Select(part => part.Name)]);
+        Line(page, "Hair and headwear").HasFocus().ShouldBeTrue();
+        LookPicker band = Line(page, hat.Parts[1].Name);
         band.Pick((int)Dye.Lime);
         await driver.Frames(2);
-        Settings.Look[LookPart.HeadSecond].ShouldBe((int)Dye.Lime);
-        Wardrobe.Color(Settings.Look, LookPart.HeadSecond).ShouldBe(Wardrobe.Dyes[(int)Dye.Lime].Color);
-        GodotObject.IsInstanceValid(band).ShouldBeTrue();
-        Line(menu, hat.Parts[1].Name).ShouldBeSameAs(band);
-
-        // Another outfit comes with its own parts in its own colors, and the color of the hat stays.
-        Appearance before = Settings.Look;
-        Line(menu, "Outfit").GrabFocus();
-        Line(menu, "Outfit").Step(1);
-        await driver.Frames(3);
-        OutfitStyle next = Wardrobe.Outfit(Settings.Look);
-        next.ShouldBeSameAs(Wardrobe.Outfits[1]);
-        Settings.Look.ShouldBe(Wardrobe.Pick(before, LookPart.Outfit, 1));
-        Settings.Look[LookPart.HeadSecond].ShouldBe((int)Dye.Lime);
-        Labels(menu).ShouldBe([.. usualLines[..6], .. hat.Parts.Select(part => part.Name), "Outfit", .. next.Parts.Select(part => part.Name)]);
-        Line(menu, "Outfit").HasFocus().ShouldBeTrue();
-        Line(menu, next.Parts[0].Name).Step(-1);
-        Settings.Look[LookPart.OutfitFirst].ShouldBe(Mathf.PosMod((int)next.Parts[0].Dye - 1, Wardrobe.Dyes.Count));
-        (await driver.Until(() => hero.Tint == Wardrobe.Tint(Settings.Look))).ShouldBeTrue();
-        hero.Tint.ShouldBe(Wardrobe.Dyes[Settings.Look[LookPart.OutfitFirst]].Color);
+        page.Look[LookPart.HeadSecond].ShouldBe((int)Dye.Lime);
+        Line(page, hat.Parts[1].Name).ShouldBeSameAs(band);
 
         // A click on a color of a part takes it.
-        LookPicker last = Line(menu, next.Parts[^1].Name);
+        LookPicker last = Lines(page)[^1];
         await driver.Click(last, new Vector2(200 + ((last.Size.X - 200) * ((int)Dye.Teal + 0.5f) / Wardrobe.Dyes.Count), 15));
-        last.HasFocus().ShouldBeTrue();
-        Settings.Look[LookPart.OutfitFirst + next.Parts.Count - 1].ShouldBe((int)Dye.Teal);
+        page.Look[LookPart.OutfitFirst + Wardrobe.Outfit(page.Look).Parts.Count - 1].ShouldBe((int)Dye.Teal);
 
         // Chance makes a whole new hero, and the look a hero starts with is one press away.
-        Appearance dressed = Settings.Look;
-        driver.Press(menu, "Surprise me");
+        Appearance dressed = page.Look;
+        driver.Press(page, "Surprise me");
         await driver.Frames(3);
-        Settings.Look.ShouldNotBe(dressed);
-        Enum.GetValues<LookPart>().ShouldAllBe(part => Settings.Look[part] < Wardrobe.Count(part));
-        Lines(menu).Length.ShouldBe(7 + Wardrobe.Hair(Settings.Look).Parts.Count + Wardrobe.Outfit(Settings.Look).Parts.Count);
-        Line(menu, "Outfit").Named.ShouldBe(Wardrobe.Outfit(Settings.Look).Name);
-        Line(menu, "Skin").Named.ShouldBe(Wardrobe.Skins[Settings.Look[LookPart.Skin]].Name);
-        driver.Press(menu, "Start over");
+        page.Look.ShouldNotBe(dressed);
+        Line(page, "Outfit").Named.ShouldBe(Wardrobe.Outfit(page.Look).Name);
+        Line(page, "Body").Pick(0);
+        driver.Press(page, "Start over");
         await driver.Frames(3);
-        Settings.Look.ShouldBe(Wardrobe.Starter);
-        Labels(menu).ShouldBe([.. usualLines, .. outfit.Parts.Select(part => part.Name)]);
-
-        // The page closes with the pages after it, and what was chosen is written down when the screen is left.
-        menu.Open(MenuTab.Controls);
-        await driver.Frames(3);
-        driver.Below(menu).OfType<LookPicker>().ShouldBeEmpty();
-        int saves = Settings.Saves;
-        await Leave(menu);
-        Settings.Saves.ShouldBe(saves + 1);
+        page.Look.ShouldBe(Wardrobe.Starter);
+        (await driver.Until(() => told[^1] == page.Look)).ShouldBeTrue();
+        await Leave(page);
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The panel lies behind everything on its page and ends where the page does, whichever page follows whichever: one with just as many lines, as when a player leafs through the outfits, too.</summary>
+    /// <summary>Hair and outfits made for the other body are only offered once the player wants that, which is off at first.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task HairAndOutfitsCanBeMixed()
+    {
+        watch.Found.Clear();
+        FittingScreen page = Show(new FittingScreen(Ui, Wardrobe));
+        page.Open(Wardrobe.Starter, true);
+        await driver.Frames(2);
+        (await Shown(Line(page, "Outfit"))).ShouldContain("1 / 3");
+        CheckButton toggle = driver.Below(page).OfType<CheckButton>().Single();
+        toggle.ButtonPressed.ShouldBeFalse();
+        toggle.Text.ShouldEndWith("off");
+        toggle.ButtonPressed = true;
+        await driver.Frames(2);
+        driver.Below(page).OfType<CheckButton>().Single().Text.ShouldEndWith("on");
+        (await Shown(Line(page, "Outfit"))).ShouldContain("1 / 6");
+        (await Shown(Line(page, "Hair and headwear"))).ShouldContain($"1 / {Wardrobe.Offered(LookPart.Hair).Count}");
+        Line(page, "Outfit").Pick(5);
+        await driver.Frames(2);
+        Wardrobe.Outfit(page.Look).Fashion.ShouldBe(Fashion.Feminine);
+        page.Look[LookPart.Body].ShouldBe(0);
+        driver.Below(page).OfType<CheckButton>().Single().ButtonPressed = false;
+        await driver.Frames(2);
+        Wardrobe.Outfit(page.Look).Fashion.ShouldBe(Fashion.Masculine);
+        await Leave(page);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The page tells who has come and who is ready. Once locked in nothing can be changed until the player goes back to it, which is only possible while the party still gathers.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ThePageTellsWhoIsReady()
+    {
+        watch.Found.Clear();
+        FittingScreen page = Show(new FittingScreen(Ui, Wardrobe));
+        List<string> asked = [];
+        page.Dressed += _ => asked.Add("look");
+        page.Locked += isLocked => asked.Add(isLocked ? "ready" : "not ready");
+        StoryState story = new() { IsGathering = true };
+        Dictionary<int, RosterName> players = new() { [World.FirstPlayerId] = new RosterName("Ada", Appearance.Plain) };
+        story.Design(World.FirstPlayerId, true);
+        page.Open(Wardrobe.Starter, true);
+        page.Follow(story, players, World.FirstPlayerId, 4567);
+        string[] texts = Texts(page);
+        texts.ShouldContain("Ada");
+        texts.ShouldContain("choosing");
+        texts.ShouldContain(text => text.Contains("4567", StringComparison.Ordinal));
+
+        players[World.FirstPlayerId + 1] = new RosterName("Bob", Appearance.Plain);
+        players[World.FirstPlayerId + 2] = new RosterName("Cyd", Appearance.Plain);
+        story.Design(World.FirstPlayerId + 1, true);
+        page.Follow(story, players, World.FirstPlayerId, 4567);
+        Texts(page).ShouldContain("Bob");
+        Texts(page).Count(text => text == "ready").ShouldBe(1);
+        Texts(page).ShouldNotContain(text => text.Contains("4567", StringComparison.Ordinal));
+
+        // What was just picked is told before the player is ready with it.
+        Line(page, "Skin").Step(1);
+        driver.Press(page, "Lock in");
+        asked.ShouldBe(["look", "ready"]);
+        page.IsLocked.ShouldBeTrue();
+        page.Shot.ShouldBe(FittingShot.Party);
+        page.Follow(story, players, World.FirstPlayerId, 4567);
+        Texts(page).ShouldContain("Waiting for Bob");
+        Lines(page).ShouldAllBe(line => line.IsLocked);
+        driver.Below(page).OfType<CheckButton>().Single().Disabled.ShouldBeTrue();
+        story.Design(World.FirstPlayerId, false);
+        story.Design(World.FirstPlayerId + 1, false);
+        page.Follow(story, players, World.FirstPlayerId, 4567);
+        Texts(page).ShouldContain("The story begins");
+        driver.Press(page, "Change something");
+        asked[^1].ShouldBe("not ready");
+        Lines(page).ShouldAllBe(line => !line.IsLocked);
+
+        // In a story that is under way there is no way back.
+        story.IsGathering = false;
+        page.Follow(story, players, World.FirstPlayerId, null);
+        driver.Press(page, "Lock in");
+        page.Follow(story, players, World.FirstPlayerId, null);
+        Texts(page).ShouldContain("On your way...");
+        driver.Below(page).OfType<Button>().Single(button => button.Text == "Lock in").Disabled.ShouldBeTrue();
+        await Leave(page);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The panel ends where the page does and leaves room on the screen, whatever the hero wears.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ThePageFitsWhateverIsWorn()
+    {
+        watch.Found.Clear();
+        FittingScreen page = Show(new FittingScreen(Ui, Wardrobe));
+        page.Open(Wardrobe.Starter, true);
+        driver.Below(page).OfType<CheckButton>().Single().ButtonPressed = true;
+
+        foreach ((string label, int choices) in new[] { ("Outfit", 6), ("Hair and headwear", Wardrobe.Offered(LookPart.Hair).Count) })
+        {
+            for (int choice = 0; choice < choices; choice++)
+            {
+                Line(page, label).Step(1);
+                await driver.Frames(2);
+                PanelContainer panel = driver.Below(page).OfType<PanelContainer>().First();
+                Control inner = panel.GetChildren().OfType<Control>().Single();
+                Rect2 whole = panel.GetGlobalRect();
+                string name = Line(page, label).Named;
+                driver.Below(inner).OfType<Control>().ShouldAllBe(part => whole.Encloses(part.GetGlobalRect()), name);
+                (whole.End.Y - inner.GetGlobalRect().End.Y).ShouldBeInRange(1, 20, name);
+                whole.End.Y.ShouldBeLessThan(890, name);
+            }
+        }
+
+        await Leave(page);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The panel lies behind everything on its page and ends where the page does, whichever page follows whichever.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
     public async Task ThePanelFitsEveryPage()
@@ -306,18 +386,6 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
             await Fits($"{to} after {from}");
         }
 
-        menu.Open(MenuTab.Hero);
-        await Fits("the page of the hero");
-
-        foreach ((string label, int choices) in new[] { ("Outfit", Wardrobe.Outfits.Count), ("Hair and headwear", Wardrobe.Hairs.Count) })
-        {
-            for (int choice = 0; choice < choices; choice++)
-            {
-                Line(menu, label).Step(1);
-                await Fits(Line(menu, label).Named);
-            }
-        }
-
         await Leave(menu);
         watch.Found.ShouldBeEmpty();
 
@@ -332,71 +400,19 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>While the hero is dressed it is seen from close by, from closer still while its head is chosen for, and from afar again on the other pages.</summary>
-    /// <returns>A task that ends with the test.</returns>
-    [Test]
-    public async Task TheHeroIsSeenFromCloseBy()
-    {
-        watch.Found.Clear();
-        Settings.Look = Wardrobe.Pick(Wardrobe.Starter, LookPart.Hair, Wardrobe.Hairs.ToList().FindIndex(hair => hair.Name == "Knight helm"));
-        MenuScreen menu = Show(Made.Menu(""));
-        Camera3D lens = driver.Below(menu).OfType<Camera3D>().Single();
-        PlayerView hero = driver.Below(menu).OfType<PlayerView>().Single();
-        (await driver.Until(() => Away(lens) > 6.2f)).ShouldBeTrue();
-        float turned = Turning(hero, lens);
-        menu.Open(MenuTab.Hero);
-        (await driver.Until(() => Away(lens) is > 3.5f and < 4.1f)).ShouldBeTrue();
-        lens.Position.Y.ShouldBeLessThan(1.6f);
+    private string[] Texts(Node screen)
+        => [.. driver.Below(screen).OfType<Label>().Where(label => !label.IsQueuedForDeletion()).Select(label => label.Text)];
 
-        // The hero turns to show itself while it is dressed, and stands as it stood on the other pages.
-        (await driver.Until(() => MathF.Abs(Mathf.AngleDifference(turned, Turning(hero, lens))) > 0.4f, 8)).ShouldBeTrue();
-
-        foreach (string label in new[] { "Eyes", "Plume" })
-        {
-            Line(menu, label).GrabFocus();
-            (await driver.Until(() => Away(lens) < 2)).ShouldBeTrue(label);
-            Line(menu, "Outfit").GrabFocus();
-            (await driver.Until(() => Away(lens) is > 3.5f and < 4.1f)).ShouldBeTrue(label);
-        }
-
-        foreach (string label in new[] { "Body", Wardrobe.Outfits[0].Parts[^1].Name })
-        {
-            Line(menu, "Hair color").GrabFocus();
-            (await driver.Until(() => Away(lens) < 2)).ShouldBeTrue(label);
-            Line(menu, label).GrabFocus();
-            (await driver.Until(() => Away(lens) is > 3.5f and < 4.1f)).ShouldBeTrue(label);
-        }
-
-        // The head is in the picture from close by: the camera looks at about its height.
-        Line(menu, "Face").GrabFocus();
-        (await driver.Until(() => Away(lens) < 1.9f)).ShouldBeTrue();
-        lens.Position.Y.ShouldBeInRange(1.3f, 1.8f);
-        menu.Open(MenuTab.Settings);
-        (await driver.Until(() => Away(lens) > 6.2f)).ShouldBeTrue();
-        float after = 0;
-        (await driver.Until(() => MathF.Abs(after = Mathf.AngleDifference(turned, Turning(hero, lens))) < 0.05f)).ShouldBeTrue($"turned by {after}");
-        await Leave(menu);
-        watch.Found.ShouldBeEmpty();
-    }
-
-    // How far the camera is from where the hero stands, over the ground.
-    private float Away(Camera3D lens)
-        => new Vector2(lens.Position.X, lens.Position.Z).Length();
-
-    // Where the hero faces, seen from where the camera is: both go around the plaza together, so this only changes when the hero turns by itself.
-    private float Turning(PlayerView hero, Camera3D lens)
-        => Mathf.AngleDifference(MathF.Atan2(lens.Position.X, lens.Position.Z), hero.Rotation.Y);
-
-    private LookPicker[] Lines(Node menu)
-        => [.. driver.Below(menu).OfType<LookPicker>().Where(line => !line.IsQueuedForDeletion())];
+    private LookPicker[] Lines(Node page)
+        => [.. driver.Below(page).OfType<LookPicker>().Where(line => !line.IsQueuedForDeletion())];
 
     // The lines by what they choose, without the space that sets the parts of something in from it.
-    private string[] Labels(Node menu)
-        => [.. Lines(menu).Select(line => line.Label.Trim())];
+    private string[] Labels(Node page)
+        => [.. Lines(page).Select(line => line.Label.Trim())];
 
     // The first line by a label: a part of what is worn on the head comes before a part of the outfit by the same name.
-    private LookPicker Line(Node menu, string label)
-        => Lines(menu).First(line => line.Label.Trim() == label);
+    private LookPicker Line(Node page, string label)
+        => Lines(page).First(line => line.Label.Trim() == label);
 
     // What a line writes when it is drawn anew.
     private async Task<List<string>> Shown(LookPicker line)

@@ -44,6 +44,8 @@ message JoinRequest {
   bytes look = 5;
   // What the player's hero owns and has learned in the story, as HeroRecord writes it.
   bytes hero = 6;
+  // Whether the player still has to make that hero, for a story that is under way already. While the party gathers, everybody does.
+  bool designs = 7;
 }
 
 message Challenge {
@@ -85,7 +87,7 @@ message ServerInfo {
   uint32 beat = 6;
   // The kind of battle of a match.
   uint32 battle = 7;
-  // Whether the match has left the lobby.
+  // Whether the match has left the lobby, or the party of the story has made its heroes.
   bool is_underway = 8;
 }
 
@@ -117,6 +119,8 @@ message ClientCommand {
     // Starts the battle out of the lobby, or returns to the lobby after a match. Only the leader is obeyed.
     StartMatch start = 2;
     Request request = 3;
+    // What the player's hero is to look like, written as in JoinRequest. Only obeyed while the player makes that hero.
+    bytes look = 4;
   }
 }
 

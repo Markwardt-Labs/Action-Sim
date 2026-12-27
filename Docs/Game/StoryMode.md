@@ -22,7 +22,9 @@ The cooperative adventure, and the heart of the game. Its first chapter can be p
 
 ## Journeys
 
-A player has three journeys, kept by themselves from part to part. Each holds how far the story has come, the hero's gear and skill, and the color and name of the train. The look of the hero is the one made on the hero's page.
+A player has three journeys, kept by themselves from part to part. Each holds how far the story has come, the hero's gear and skill, and the color and name of the train. Each has a hero of its own.
+
+A new journey begins with designing its hero, in one of six plain outfits: three masculine and three feminine. Hair and outfits are sorted the same way and only those made for the chosen body are offered, unless the player switches that off. Friends can join meanwhile and design theirs, and the story starts once everyone is locked in. A friend without a hero who joins later designs one while the others play on.
 
 ## Planned
 

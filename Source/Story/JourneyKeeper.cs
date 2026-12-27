@@ -11,6 +11,17 @@ internal sealed class JourneyKeeper(IJourneyStore store, int slot, bool isOwn)
     /// <summary>The journey as it was last written.</summary>
     public JourneyRecord Kept { get; private set; } = store.Read(slot);
 
+    /// <summary>Takes note of what the player has made their hero look like, with which the journey is under way.</summary>
+    /// <param name="look">The look.</param>
+    public void Dress(Appearance look)
+    {
+        if (Kept.Look != look)
+        {
+            Kept = Kept with { Look = look };
+            store.Write(slot, Kept);
+        }
+    }
+
     /// <summary>Takes note of where the story is and of what the hero has. To be called each frame, since it only writes when either has changed.</summary>
     /// <param name="story">How far the story is.</param>
     /// <param name="self">The player's own hero.</param>

@@ -6,10 +6,11 @@ internal sealed class TestGame
     /// <summary>Opens a match, or a story.</summary>
     /// <param name="journey">How far the story has come, or null for a match.</param>
     /// <param name="battle">The kind of battle the match begins with.</param>
-    public TestGame(JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds)
+    /// <param name="gathers">Whether the story waits until everyone who has come has made a hero.</param>
+    public TestGame(JourneyRecord? journey = null, BattleKind battle = BattleKind.Rounds, bool gathers = false)
     {
         transport = Network.Open();
-        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3, Journey = journey, Battle = battle });
+        Server = new GameServer(transport, TestWorld.Content, new ServerOptions { Name = "Test Match", Seed = 3, Journey = journey, Battle = battle, Gathers = gathers });
     }
 
     private readonly List<GameClient> clients = [];
@@ -38,10 +39,11 @@ internal sealed class TestGame
     /// <param name="name">The player's name.</param>
     /// <param name="pilot">What plays.</param>
     /// <param name="hero">What the hero brings into a story, or null.</param>
+    /// <param name="designs">Whether the player still has to make that hero.</param>
     /// <returns>The player's client.</returns>
-    public GameClient Join(string name, IInputSource pilot, HeroRecord? hero = null)
+    public GameClient Join(string name, IInputSource pilot, HeroRecord? hero = null, bool designs = false)
     {
-        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, Appearance.Plain.With(LookPart.Outfit, clients.Count), hero);
+        GameClient client = new(Network.Open(), Host, TestWorld.Content, pilot, name, Appearance.Plain.With(LookPart.Outfit, clients.Count), hero, designs);
         clients.Add(client);
         return client;
     }
@@ -51,9 +53,10 @@ internal sealed class TestGame
     /// <param name="input">What the player's input is taken from.</param>
     /// <param name="look">What the player's hero looks like, or null for the plainest one.</param>
     /// <param name="hero">What the player's hero brings to a story, or null for a new one.</param>
+    /// <param name="designs">Whether the player still has to make that hero.</param>
     /// <returns>The player's client.</returns>
-    public GameClient Connect(string name, IInputSource input, Appearance? look = null, HeroRecord? hero = null)
-        => new(Network.Open(), Host, TestWorld.Content, input, name, look ?? Appearance.Plain, hero);
+    public GameClient Connect(string name, IInputSource input, Appearance? look = null, HeroRecord? hero = null, bool designs = false)
+        => new(Network.Open(), Host, TestWorld.Content, input, name, look ?? Appearance.Plain, hero, designs);
 
     /// <summary>Finds the player a client controls, as the host has it.</summary>
     /// <param name="client">The client.</param>

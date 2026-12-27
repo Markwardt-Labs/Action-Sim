@@ -4,9 +4,9 @@ A hero is built in code from what its player chose. `Appearance` is the choice a
 
 ## A look is fifteen numbers
 
-An `Appearance` holds one byte for each `LookPart`: body, face, eyes, skin, hair, hair color, three colors for what is worn on the head, outfit, and five colors for its parts. It is written as hexadecimal text in the settings and for `--look`, and sent as its bytes when a player joins. The host hands it on in the roster without reading it, since the simulation has no use for it.
+An `Appearance` holds one byte for each `LookPart`: body, face, eyes, skin, hair, hair color, three colors for what is worn on the head, outfit, and five colors for its parts. It is written as hexadecimal text with the journey and for `--look`, and sent as its bytes when a player joins and while they make their hero. The host hands it on in the roster without reading it, since the simulation has no use for it.
 
-`Wardrobe` holds the lists the numbers point into and makes the choices. Every list goes around, so any number means something and nothing a stranger sends can ask for what is not there. Another outfit, or another way to wear the hair, comes in the colors it has by itself, because its parts are other parts. Hats and helmets are ways to wear the hair rather than a choice of their own: each needs the hair cut to fit under it. What only the story hands out, such as the clothes of the townsfolk, is in the same lists without being offered. The people of the story are made of these lists as well (`FolkBook`), each with a body, a face and clothes of their own.
+`Wardrobe` holds the lists the numbers point into and makes the choices. Every list goes around, so any number means something and nothing a stranger sends can ask for what is not there. Another outfit, or another way to wear the hair, comes in the colors it has by itself, because its parts are other parts. Hats and helmets are ways to wear the hair rather than a choice of their own: each needs the hair cut to fit under it. What only the story hands out, such as the clothes of the townsfolk, is in the same lists without being offered. Every outfit and every way to wear the hair names the body it is made for (`Fashion`), although each is cut to fit both, and six outfits are basic. `Outfitter` goes by both when it says what a new hero may wear: the basic outfits, and nothing made for the other body unless the player wants them mixed. The people of the story are made of these lists as well (`FolkBook`), each with a body, a face and clothes of their own.
 
 Since a number is a place in a list, the lists are part of the protocol. Taking an entry out or changing their order would make two builds show the same hero differently, so it bumps the version; a new entry goes at the end.
 
@@ -44,7 +44,7 @@ A body takes some tenths of a second to build and paint, which no frame has to s
 
 ## Why in code
 
-Models from a modeling program were rejected. Nothing has to be bought or borrowed; two bodies, eight faces, twenty three ways to wear the hair and eight outfits fit together without one combination made by hand; every part takes any color; and a test can read a body back. The price is that a shape is only as fine as someone was willing to describe it.
+Models from a modeling program were rejected. Nothing has to be bought or borrowed; two bodies and every face, way to wear the hair and outfit fit together without one combination made by hand; every part takes any color; and a test can read a body back. The price is that a shape is only as fine as someone was willing to describe it.
 
 ## Checked, not watched
 

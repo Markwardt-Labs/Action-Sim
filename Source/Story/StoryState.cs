@@ -81,6 +81,15 @@ internal sealed class StoryState : IEntityState
     /// <summary>Whether the heroes are out of the picture, because they are inside something that is shown from outside.</summary>
     public bool IsHidden { get; set; }
 
+    /// <summary>Whether the party still gathers and makes its heroes, before anything of the story has been told.</summary>
+    public bool IsGathering { get; set; }
+
+    /// <summary>Which players are still making their heroes: one bit for each place in the party.</summary>
+    public int Designing { get; set; }
+
+    /// <summary>When the story begins, now that everybody who has gathered is ready, or zero.</summary>
+    public int GatheredAt { get; set; }
+
     /// <inheritdoc />
     public void Pass(FieldStream stream)
     {
@@ -110,6 +119,9 @@ internal sealed class StoryState : IEntityState
         Scene = (SceneId)stream.Whole((int)Scene);
         SceneStart = stream.Whole(SceneStart);
         IsHidden = stream.Truth(IsHidden);
+        IsGathering = stream.Truth(IsGathering);
+        Designing = stream.Whole(Designing);
+        GatheredAt = stream.Whole(GatheredAt);
     }
 
     /// <summary>Copies the state.</summary>
@@ -117,10 +129,25 @@ internal sealed class StoryState : IEntityState
     public StoryState Clone()
         => (StoryState)MemberwiseClone();
 
+    /// <summary>Tells whether a player still makes their hero.</summary>
+    /// <param name="player">The player's entity.</param>
+    /// <returns>Whether they do.</returns>
+    public bool IsDesigning(int player)
+        => (Designing & Place(player)) != 0;
+
+    /// <summary>Notes whether a player still makes their hero.</summary>
+    /// <param name="player">The player's entity.</param>
+    /// <param name="isDesigning">Whether they do.</param>
+    public void Design(int player, bool isDesigning)
+        => Designing = isDesigning ? Designing | Place(player) : Designing & ~Place(player);
+
     /// <summary>Tells how dark the picture is.</summary>
     /// <param name="tick">The tick, with its fraction.</param>
     /// <param name="fade">How many ticks it takes to go dark or to come back.</param>
     /// <returns>From nothing at zero to black at one.</returns>
     public float Darkness(float tick, float fade)
         => DarkFrom == 0 ? 0 : MathF.Min(Math.Clamp((tick - DarkFrom) / fade, 0, 1), DarkUntil == 0 ? 1 : Math.Clamp((DarkUntil + fade - tick) / fade, 0, 1));
+
+    private int Place(int player)
+        => 1 << (player - World.FirstPlayerId);
 }

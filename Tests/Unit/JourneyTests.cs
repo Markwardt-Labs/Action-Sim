@@ -28,13 +28,21 @@ internal sealed class JourneyTests(Node testScene) : TestClass(testScene)
         journey.IsBegun.ShouldBeTrue();
         new JourneyRecord().IsBegun.ShouldBeFalse();
         (new JourneyRecord() with { Hero = seasoned }).IsBegun.ShouldBeTrue();
+
+        // A journey with a hero that has been designed is under way, and one from before there were any looks in it has none.
+        journey.Look.ShouldBeNull();
+        journey.Code.Count(letter => letter == '/').ShouldBe(4);
+        JourneyRecord dressed = new() { Look = new Wardrobe().Shuffle(new Random(6)) };
+        dressed.IsBegun.ShouldBeTrue();
+        JourneyRecord.Parse(dressed.Code).ShouldBe(dressed);
+        JourneyRecord.Parse((journey with { Look = dressed.Look }).Code).ShouldBe(journey with { Look = dressed.Look });
     }
 
     /// <summary>Text that is none becomes a new journey, and numbers that cannot be are made good.</summary>
     [Test]
     public void WhatCannotBeIsMadeGood()
     {
-        foreach (string code in new[] { "", "nonsense", "1/2/3", "1/2/3/4/zz", "-1/0/0/0/00", "1/2/3/4/5/6", "99999999999/0/0/0/00", "1/1/1/1/123" })
+        foreach (string code in new[] { "", "nonsense", "1/2/3", "1/2/3/4/zz", "-1/0/0/0/00", "1/2/3/4/5/6", "1/2/3/4/00/zz", "1/2/3/4/00/00/00", "99999999999/0/0/0/00", "1/1/1/1/123" })
         {
             JourneyRecord.Parse(code).ShouldBe(new JourneyRecord(), code);
         }
@@ -104,6 +112,22 @@ internal sealed class JourneyTests(Node testScene) : TestClass(testScene)
         keeper.Follow(story, new PlayerState());
         store.Writes.ShouldBe(writes);
         store.Read(1).Hero.Kit.ShouldBe(Kit.BakersButton);
+    }
+
+    /// <summary>The look of a hero is written down once it is made, and stays while the story goes on.</summary>
+    [Test]
+    public void TheLookIsKeptWithTheJourney()
+    {
+        FakeJourneys store = new();
+        JourneyKeeper keeper = new(store, 2, true);
+        Appearance look = new Wardrobe().Shuffle(new Random(8));
+        keeper.Dress(look);
+        keeper.Dress(look);
+        store.Writes.ShouldBe(1);
+        store.Read(2).Look.ShouldBe(look);
+        keeper.Follow(new StoryState { Beat = StoryBeat.Reeds }, new PlayerState { Kit = Kit.BakersButton });
+        store.Read(2).Beat.ShouldBe(StoryBeat.Reeds);
+        store.Read(2).Look.ShouldBe(look);
     }
 
     /// <summary>A guest always keeps what the hero earned, and the place in the story only when they were just as far.</summary>

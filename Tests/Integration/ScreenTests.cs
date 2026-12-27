@@ -77,7 +77,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = [.. driver.Below(menu).OfType<Button>()];
-        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Hero", "Controls", "Settings", "Quit"]);
+        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Controls", "Settings", "Quit"]);
         driver.Below(menu).OfType<PlayerView>().Count().ShouldBe(1);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
@@ -418,6 +418,107 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
 
         main.Accompany("1:2:3", 1, "Ada", backstage.Wardrobe.Starter);
         driver.Below(main.Menu.ShouldNotBeNull()).OfType<Label>().ShouldContain(label => label.Text == "'1:2:3' is not an address a match can be found at.");
+        own.Sounds.Hush();
+        await driver.Wait(0.2);
+        await Strike(main);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A new journey begins with making its hero, and the title screen has no page for that. A friend who comes meanwhile makes
+    /// theirs, both see what the other looks like, and once both have locked in the story begins and the look is kept with the journey.
+    /// </summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ANewJourneyBeginsWithItsHero()
+    {
+        watch.Found.Clear();
+        FakeJourneys journeys = backstage.Journeys;
+        journeys.Write(0, new JourneyRecord());
+        journeys.Write(1, new JourneyRecord());
+        journeys.Last = 1;
+        Wardrobe wardrobe = backstage.Wardrobe;
+        Screens own = backstage.Screens(matchmaker);
+        SceneTree tree = TestScene.GetTree();
+        bool accepts = tree.AutoAcceptQuit;
+        Settings.Port = 0;
+        Settings.Look = wardrobe.Pick(wardrobe.Starter, LookPart.Outfit, 1);
+        Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own });
+        tree.AutoAcceptQuit = accepts;
+        await driver.Frames(3);
+        MenuScreen title = main.Menu.ShouldNotBeNull();
+        driver.Below(title).OfType<Button>().ShouldNotContain(button => button.Text == "Hero");
+        title.Open(MenuTab.Story);
+        driver.Press(title, "2.  New journey");
+        (await driver.Until(() => main.Game is not null)).ShouldBeTrue();
+        GameScreen game = main.Game.ShouldNotBeNull();
+        FittingScreen page = driver.Below(game).OfType<FittingScreen>().Single();
+        (await driver.Until(() => page.Visible, 6)).ShouldBeTrue();
+        FittingRoom room = driver.Below(game).OfType<FittingRoom>().Single();
+        room.Lens.Current.ShouldBeTrue();
+        game.Controls.IsEnabled.ShouldBeFalse();
+        game.World.IsVisibleInTree().ShouldBeFalse();
+        wardrobe.Outfit(page.Look).Name.ShouldBe("Wayfarer", "a new hero begins in one of the basic outfits");
+        LookPicker eyes = driver.Below(page).OfType<LookPicker>().First(line => line.Label == "Eyes");
+        eyes.GrabFocus();
+        eyes.Pick(7);
+        float near = room.Lens.Position.Length();
+        (await driver.Until(() => room.Lens.Position.Length() < near - 0.5f)).ShouldBeTrue("the head is seen from close by");
+
+        // The player's own hero turns when the mouse is dragged beside the page.
+        float yaw = room.Heroes[game.World.SelfId].Rotation.Y;
+        Vector2 beside = page.GetViewport().GetFinalTransform() * new Vector2(1200, 500);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = beside, GlobalPosition = beside, ScreenRelative = new Vector2(200, 0), ButtonMask = MouseButtonMask.Left });
+        await driver.Frames(3);
+        MathF.Abs(Mathf.AngleDifference(yaw, room.Heroes[game.World.SelfId].Rotation.Y)).ShouldBeGreaterThan(0.8f);
+
+        // The menu lies over the page and gives the line back that had the focus.
+        await driver.Tap(Key.Escape);
+        driver.Below(game).OfType<PauseMenu>().Single().Visible.ShouldBeTrue();
+        await driver.Tap(Key.Escape);
+        eyes.HasFocus().ShouldBeTrue();
+        game.Controls.IsEnabled.ShouldBeFalse();
+
+        Appearance other = wardrobe.Shuffle(new Random(12));
+        int port = game.Host.ShouldNotBeNull().Port;
+        using GameClient friend = matchmaker.Connect(matchmaker.Join($"127.0.0.1:{port}", "Bob", wardrobe.Starter, out string _, null, true, true).ShouldNotBeNull(), new BotInput(1));
+        Stopwatch time = Stopwatch.StartNew();
+        double last = 0;
+        driver.EachFrame = () =>
+        {
+            friend.Update(time.Elapsed.TotalSeconds - last);
+            last = time.Elapsed.TotalSeconds;
+        };
+        (await driver.Until(() => friend.Status == ClientStatus.Playing && room.Heroes.Count == 2)).ShouldBeTrue();
+        friend.Dress(other);
+        friend.Ask(RequestKind.See, 1);
+        (await driver.Until(() => game.Client.Roster[friend.PlayerId].Look == other)).ShouldBeTrue();
+        driver.Press(page, "Lock in");
+        (await driver.Until(() => game.World.Story is { } story && !story.IsDesigning(game.World.SelfId))).ShouldBeTrue();
+        await driver.Wait(0.3);
+        page.Visible.ShouldBeTrue("Bob is not ready");
+        journeys.Read(1).IsBegun.ShouldBeFalse();
+        Appearance made = page.Look;
+        friend.Roster[game.World.SelfId].Look.ShouldBe(made);
+        friend.Ask(RequestKind.Ready, 1);
+        (await driver.Until(() => !page.Visible, 8)).ShouldBeTrue();
+        driver.Below(game).OfType<FittingRoom>().Count(old => !old.IsQueuedForDeletion()).ShouldBe(0);
+        game.Camera.Lens.Current.ShouldBeTrue();
+        game.World.IsVisibleInTree().ShouldBeTrue();
+        game.Controls.IsEnabled.ShouldBeTrue();
+        journeys.Read(1).Look.ShouldBe(made);
+        journeys.Read(1).IsBegun.ShouldBeTrue();
+        journeys.Read(0).IsBegun.ShouldBeFalse();
+        made[LookPart.Eyes].ShouldBe(7);
+        (await driver.Until(() => game.World.Story?.Scene == SceneId.Town, 8)).ShouldBeTrue();
+        await driver.Tap(Key.Escape);
+        driver.Press(game, "Leave the story");
+        (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
+
+        // The hero of the journey stands beside the title.
+        PlayerView hero = driver.Below(main.Menu.ShouldNotBeNull()).OfType<PlayerView>().Single();
+        (await driver.Until(() => hero.Tint == wardrobe.Tint(made))).ShouldBeTrue();
+        driver.EachFrame = null;
         own.Sounds.Hush();
         await driver.Wait(0.2);
         await Strike(main);
