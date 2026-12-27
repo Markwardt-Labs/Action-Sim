@@ -63,16 +63,24 @@ internal sealed class ShotBook
         [
             new(0, new Vector3(113.8f, 4.7f, -7), new Vector3(117.6f, 4.4f, -3.6f), 38), new(240, new Vector3(114.8f, 4.6f, -6.2f), new Vector3(117.6f, 4.45f, -3.6f), 30)
         ]),
-        [ShotId.Leaving] = new(720,
+        [ShotId.Leaving] = new(860,
         [
-            new(0, new Vector3(136, 5, -13), new Vector3(121, 4, -7.4f), 50), new(260, new Vector3(152, 7, -8), new Vector3(140, 4, -3), 48), new(260, new Vector3(9, 7, 13), new Vector3(0, 1.6f, -6), 54), new(720, new Vector3(6.4f, 4.4f, 12), new Vector3(0, 2, -10), 48)
+            new(0, new Vector3(136, 5, -13), new Vector3(121, 4, -7.4f), 50), new(260, new Vector3(152, 7, -8), new Vector3(140, 4, -3), 48), new(260, new Vector3(9, 7, 13), new Vector3(0, 1.6f, -6), 54), new(520, new Vector3(7.4f, 4.4f, 11), new Vector3(0, 2, -8), 50),
+            new(520, new Vector3(5.6f, 6.6f, -13), new Vector3(-2, 1.6f, 30), 52), new(700, new Vector3(5, 7.4f, -9), new Vector3(-7, 0.6f, 46), 46), new(860, new Vector3(3.6f, 8.2f, -1), new Vector3(-5.6f, -1.2f, 70), 30)
         ])
-        { Follows = PropKind.Engine, FollowsFrom = 260 },
-        [ShotId.Rising] = new(420,
+        { Follows = PropKind.Engine, FollowsFrom = 260, Reveal = 636 },
+        [ShotId.RailsEnd] = new(350,
         [
-            new(0, new Vector3(14, -1.6f, -11), new Vector3(0, 2, 0), 54), new(420, new Vector3(11, 5.4f, 14), new Vector3(0, 3, -14), 58)
+            new(0, new Vector3(4.6f, 3.2f, 1.6f), new Vector3(0.8f, 2.45f, -2.5f), 31), new(180, new Vector3(4.1f, 3.1f, 0.9f), new Vector3(0.8f, 2.5f, -2.5f), 28), new(180, new Vector3(3.6f, 2.9f, -1.7f), new Vector3(0, 2.55f, -3), 36), new(284, new Vector3(3.4f, 2.9f, -1.9f), new Vector3(0, 2.55f, -3), 34),
+            new(284, new Vector3(2.7f, 0.9f, 1.4f), new Vector3(0.7f, 0.1f, 14), 58), new(350, new Vector3(2.7f, 0.8f, 2.2f), new Vector3(0.7f, 0.1f, 14), 54)
         ])
-        { Follows = PropKind.Engine },
+        { Follows = PropKind.Engine, Lines = [14, 188] },
+        [ShotId.ThinAir] = new(600,
+        [
+            new(0, new Vector3(-19, 1.7f, 9), new Vector3(0, 1.4f, 4.6f), 34), new(120, new Vector3(-18, 1.5f, 3), new Vector3(0, 1.3f, -3), 36), new(120, new Vector3(-6.6f, 0.7f, 5.4f), new Vector3(0, 0.6f, 1), 46), new(236, new Vector3(-7.6f, 0.8f, 3), new Vector3(0, 0.75f, -4), 50),
+            new(236, new Vector3(-13, 3, 17), new Vector3(0, 1.6f, -5), 54), new(420, new Vector3(-17, 4, 8), new Vector3(0, 2, -6), 56), new(600, new Vector3(-13, 5.4f, -20), new Vector3(0, 3, 14), 58)
+        ])
+        { Follows = PropKind.Engine, Reveal = 210 },
         [ShotId.EndOfPlanks] = new(330,
         [
             new(0, new Vector3(3, 5, 13), new Vector3(0, 9, -40), 54), new(110, new Vector3(2, 8, 2), new Vector3(0, 11, -60), 52), new(330, new Vector3(4, 16, -48), new Vector3(0, 13.4f, -100), 44)
@@ -94,9 +102,9 @@ internal sealed class ShotBook
             new(0, new Vector3(-36.7f, 6.75f, -26.9f), new Vector3(-39.6f, 5.85f, -27.4f), 46), new(300, new Vector3(-36.5f, 6.85f, -29.9f), new Vector3(-39.6f, 5.85f, -30.7f), 44)
         ])
         { EndsBehind = true },
-        [ShotId.Away] = new(420,
+        [ShotId.Away] = new(480,
         [
-            new(0, new Vector3(5.6f, 3.4f, 13), new Vector3(-1, 7.4f, -27), 52), new(420, new Vector3(10, 6.4f, 25), new Vector3(-4, 13, -45), 44)
+            new(0, new Vector3(5.6f, 3.4f, 13), new Vector3(-1, 5.4f, -27), 52), new(190, new Vector3(9, 6, 21), new Vector3(-4, 8, -45), 46), new(190, new Vector3(54, 13, -34), new Vector3(0, 13, 6), 58), new(480, new Vector3(62, 19, -58), new Vector3(0, 19, 14), 62)
         ])
         { Follows = PropKind.Engine }
     };

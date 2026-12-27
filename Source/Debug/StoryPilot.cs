@@ -57,7 +57,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
 
         if (self.Action == PlayerAction.Talk || story.Shot != ShotId.None)
         {
-            return Listen(self, sight.Tick);
+            return Listen(self, sight.Tick, content.Dramas.Find((TalkId)self.Param) is not null || content.Shots[story.Shot].Lines.Count > 0);
         }
 
         if (!self.IsAlive)
@@ -99,7 +99,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
     private bool IsFoe(EnemyState foe)
         => content.Enemies[foe.Kind].IsFoe && foe.Action != EnemyAction.Dying;
 
-    private PlayerInput Listen(PlayerState self, int tick)
+    private PlayerInput Listen(PlayerState self, int tick, bool isTimed)
     {
         TalkId id = (TalkId)self.Param;
         Aim = $"listen {id} {self.TalkLine}";
@@ -116,7 +116,7 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
             return default;
         }
 
-        return PlayerInput.From(!(IsPatient && content.Dramas.Find(id) is not null) && tick % 16 < 2 ? InputButtons.Attack : InputButtons.None, Vector3.Zero);
+        return PlayerInput.From(!(IsPatient && isTimed) && tick % 16 < 2 ? InputButtons.Attack : InputButtons.None, Vector3.Zero);
     }
 
     private PlayerInput Fight(StorySight sight, bool isOdd)

@@ -8,6 +8,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
 {
     private readonly PlaceBook places = new();
     private readonly string breakName = "break_";
+    private readonly string railsName = "rails_";
     private readonly PlaceView[] views =
     [
         new("town_crook", SceneId.Town, 9, new Vector3(-37, 6.6f, -14), new Vector3(-36, 6, -34)) { Hero = new Vector3(-36.6f, 4.7f, -19) },
@@ -77,7 +78,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
 
         PlaceView opening = new(breakName, SceneId.Town, 18.8f, new Vector3(30, 5, 14), new Vector3(82, 46, -76)) { Mood = TownMood.Fair, Signs = Signs.Cracks, Fov = 54 };
 
-        foreach (IGrouping<SceneId, PlaceView> group in views.Append(opening).Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
+        foreach (IGrouping<SceneId, PlaceView> group in views.Append(opening).Append(opening with { Name = railsName }).Concat(Courses()).Concat(Homes()).Where(view => view.Name.StartsWith(options.Name ?? "", StringComparison.Ordinal)).GroupBy(view => view.Scene))
         {
             ScenePlan plan = places.Plan(group.Key)!;
             long start = Stopwatch.GetTimestamp();
@@ -108,6 +109,12 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
             if (group.Key == SceneId.Town && (options.Name ?? breakName).StartsWith(breakName, StringComparison.Ordinal))
             {
                 await Break(scene, sky);
+                camera.MakeCurrent();
+            }
+
+            if (group.Key == SceneId.Town && (options.Name ?? railsName).StartsWith(railsName, StringComparison.Ordinal))
+            {
+                await Leave(scene, sky);
                 camera.MakeCurrent();
             }
 
@@ -163,6 +170,48 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
         }
 
         ship.QueueFree();
+        rig.QueueFree();
+    }
+
+    // The train running off the end of the rails and out of the world, tick by tick as in the story.
+    private async Task Leave(SceneView scene, StorySky sky)
+    {
+        ShotBook shots = new();
+        TrainRun run = places.Departure;
+        CameraRig rig = new(main.Keys, main.Settings);
+        AddChild(rig);
+        (PropState State, PropView View)[] train = [.. new[] { (PropKind.Engine, 0), (PropKind.Car, 0), (PropKind.Car, 1) }.Select(part => (new PropState { Kind = part.Item1, Variant = part.Item2 }, main.Views.Prop(part.Item1)))];
+        Array.ForEach(train, part => AddChild(part.View));
+        StoryState state = new() { Scene = SceneId.Town, SceneStart = 2000, Hour = 13, Mood = TownMood.Hollow, Signs = Signs.NoDoor | Signs.Break | Signs.MillStopped | Signs.Gauges | Signs.Folding | Signs.EngineLit | Signs.TrainAway };
+        int tick = 0;
+
+        foreach (ShotId id in new[] { ShotId.Leaving })
+        {
+            ShotCourse course = shots[id];
+            (state.Shot, state.ShotStart) = (id, tick);
+
+            for (int gone = 0; gone < course.Length; gone++, tick++)
+            {
+                (state.Hour, state.Mood) = id == ShotId.Away || (id == ShotId.ThinAir && gone >= course.Reveal) ? (0, TownMood.Void) : (state.Hour, state.Mood);
+                ShotKey key = course.At(gone);
+                Transform3D from = run.At(tick * SimTime.Delta);
+                rig.Take(gone >= course.FollowsFrom ? key with { Eye = from * key.Eye, Look = from * key.Look } : key, SimTime.Delta);
+                rig.Lens.MakeCurrent();
+                scene.Show(state, tick, SimTime.Delta, rig.Lens.GlobalPosition);
+                sky.Show(state, tick, SimTime.Delta, rig.Lens.GlobalPosition);
+                Array.ForEach(train, part => part.View.Show(part.State, state, tick, SimTime.Delta));
+                await Frame();
+
+                if (gone % 30 == 0 && (id != ShotId.Leaving || gone >= 510))
+                {
+                    await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
+                    GetViewport().GetTexture().GetImage().SavePng($"{options.Out}/{railsName}{tick:0000}_{id}{gone:000}.png");
+                    GD.Print($"{railsName}{tick:0000}: {RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()):0.0} ms on the graphics card");
+                }
+            }
+        }
+
+        Array.ForEach(train, part => part.View.QueueFree());
         rig.QueueFree();
     }
 

@@ -69,7 +69,7 @@ internal sealed class PropMaker(IModelKit kit, IUiKit ui) : IPropMaker
             PropKind.Door => new DoorView(fitter, models.Door, handyman.DoorHinge),
             PropKind.Float => new FloatView(fitter, models.Float, handyman.FloatHook),
             PropKind.Airship => new AirshipView(fitter, models.Airship, models.Hook, sky),
-            PropKind.Engine or PropKind.Car => new TrainView(fitter, run ??= new LullmerePlan().Departure, part => new TrainBody(fitter, models, train, ui, part)),
+            PropKind.Engine or PropKind.Car => new TrainView(fitter, run ??= new LullmerePlan().Departure, train, part => new TrainBody(fitter, models, train, ui, part)),
             PropKind.Shed => new ShedView(fitter),
             _ => new BlankView(fitter)
         };

@@ -19,6 +19,9 @@ internal sealed class PlacePaints
         Grass = Made(kit, "Foliage");
         Crowns = Made(kit, "Crown");
         Mere = Made(kit, "Mere");
+
+        // The banks of mist drift over the water, so it is drawn before them.
+        Mere.RenderPriority = -1;
         Stream = Made(kit, "Mere");
         Mist = Made(kit, "Mist");
         Globe = Made(kit, "Globe");
@@ -78,6 +81,18 @@ internal sealed class PlacePaints
         {
             paint.SetShaderParameter("border", new Vector4(bounds.Position.X, bounds.Position.Y, bounds.End.X, bounds.End.Y));
             paint.SetShaderParameter("border_width", width);
+        }
+    }
+
+    /// <summary>Opens the mist somewhere, and takes the place away as it is left for what lies between the worlds.</summary>
+    /// <param name="opening">Where the mist opens as X and Z, how far around, and how far that has come.</param>
+    /// <param name="leaving">How much of the place has been left.</param>
+    public void Open(Vector4 opening, float leaving)
+    {
+        foreach (ShaderMaterial paint in all)
+        {
+            paint.SetShaderParameter("opening", opening);
+            paint.SetShaderParameter("leaving", leaving);
         }
     }
 

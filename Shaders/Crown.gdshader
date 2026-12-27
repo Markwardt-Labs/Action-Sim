@@ -50,5 +50,9 @@ void fragment() {
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	FOG = mist(world, CAMERA_POSITION_WORLD);
+	FOG = left(world, CAMERA_POSITION_WORLD, mist(world, CAMERA_POSITION_WORLD));
+
+	if (FOG.a < 0.0) {
+		discard;
+	}
 }

@@ -27,6 +27,10 @@ uniform float tremor = 0.0;
 // How brightly the sun shines, and whether the player wants to see clouds pass before it.
 uniform float sunshine = 0.0;
 global uniform float weather_life;
+// Where the mist opens, as X and Z, how far from there, and how far it has opened.
+uniform vec4 opening = vec4(0.0, 0.0, 1.0, 0.0);
+// How much of the world has been left behind for what lies between the worlds.
+uniform float leaving = 0.0;
 
 // How much of the shadow of a passing cloud lies here.
 float clouded(vec3 world) {
@@ -73,6 +77,16 @@ vec3 folded(vec3 world) {
 	return vec3(folding.y - sin(turn) * (radius - height) - (beyond - beyond * beyond / (beyond + 46.0)) * cos(turn * 0.5), radius - cos(turn) * (radius - height) + 0.8 * folding.x * sin(beyond * 0.11 + TIME * 0.4) * smoothstep(10.0, 60.0, beyond), world.z + 6.0 * folding.x * sin(beyond * 0.03 + TIME * 0.12) * smoothstep(20.0, 90.0, beyond));
 }
 
+// Whether the mist has opened over a place. It parts from one spot outward, with a torn rim.
+float opened(vec2 at, float drift) {
+	if (opening.w <= 0.0) {
+		return 0.0;
+	}
+
+	float reach = opening.z * opening.w;
+	return smoothstep(reach + 12.0, reach * 0.62, length(at - opening.xy) + drift * 60.0) * smoothstep(0.0, 0.3, opening.w);
+}
+
 // What of a place is lost in the mist, as seen from an eye.
 vec4 mist(vec3 world, vec3 eye) {
 	vec3 path = (folding.x > 0.001 ? folded(world) : world) - eye;
@@ -86,8 +100,26 @@ vec4 mist(vec3 world, vec3 eye) {
 	float inside = min(min(world.x - border.x, border.z - world.x), min(world.z - border.y, border.w - world.z));
 	float edge = smoothstep(border_width, 0.0, inside + drift * 34.0 - 4.0) * smoothstep(3.0, 24.0, far);
 	edge = mix(edge, smoothstep(104.0, 133.0, folding.y - world.x), min(folding.x * 2.0, 1.0) * step(world.x, folding.y));
-	float amount = 1.0 - (1.0 - thick * mist_shape.w) * (1.0 - edge);
+	float open = opened(world.xz, drift);
+	float amount = 1.0 - (1.0 - thick * mist_shape.w * (1.0 - open * 0.8)) * (1.0 - edge * (1.0 - open));
 	return vec4(air(way), clamp(amount, 0.0, 1.0));
+}
+
+// Takes the world away in shreds with a glowing rim as one leaves it, what is far off first. What is gone has less than no mist on it.
+vec4 left(vec3 world, vec3 eye, vec4 haze) {
+	if (leaving <= 0.0) {
+		return haze;
+	}
+
+	float shreds = texture(noise, world.xz * 0.011 + world.y * 0.03).r * 0.62 + texture(noise, world.xz * 0.053 - world.y * 0.08).r * 0.38;
+	float holds = clamp((shreds - 0.22) * 1.8, 0.0, 1.0) * 0.62 + exp(-length(world - eye) / 60.0) * 0.38 - smoothstep(0.02, 0.84, leaving) * 1.04 + 0.02;
+
+	if (holds < 0.0) {
+		return vec4(0.0, 0.0, 0.0, -1.0);
+	}
+
+	float rim = smoothstep(0.075, 0.0, holds);
+	return vec4(mix(haze.rgb, mix(vec3(0.36, 0.12, 0.9), vec3(0.75, 0.9, 1.0), rim * rim), rim), max(haze.a, rim));
 }
 
 vec3 blown(vec3 world, float reach, float phase) {

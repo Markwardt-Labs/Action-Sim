@@ -154,7 +154,12 @@ void fragment() {
 
 	// Water that hangs overhead mirrors nothing but the dark of the sky.
 	color = mix(color, air_middle * 0.8, smoothstep(25.0, 105.0, folding.y - world.x) * folding.x * 0.8);
-	vec4 haze = mist(world, CAMERA_POSITION_WORLD);
+	vec4 haze = left(world, CAMERA_POSITION_WORLD, mist(world, CAMERA_POSITION_WORLD));
+
+	if (haze.a < 0.0) {
+		discard;
+	}
+
 	ALBEDO = mix(mix(color, drained(color), 0.8), haze.rgb, haze.a);
 	FOG = vec4(0.0);
 }

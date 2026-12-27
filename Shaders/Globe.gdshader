@@ -39,7 +39,12 @@ void fragment() {
 	float spot = smoothstep(0.955, 0.985, dot(away, normalize(normalize(CAMERA_POSITION_WORLD - world) + vec3(-0.35, 0.75, 0.2))));
 	float low = smoothstep(0.55, 0.9, dot(away, normalize(normalize(CAMERA_POSITION_WORLD - world) * 0.5 + vec3(0.4, -0.8, 0.0)))) * 0.25;
 	color += (vec3(1.0) * spot * 0.55 + sky_high * low) * daylight;
-	vec4 haze = mist(world, CAMERA_POSITION_WORLD);
+	vec4 haze = left(world, CAMERA_POSITION_WORLD, mist(world, CAMERA_POSITION_WORLD));
+
+	if (haze.a < 0.0) {
+		discard;
+	}
+
 	ALBEDO = mix(color, haze.rgb, haze.a);
 	FOG = vec4(0.0);
 }

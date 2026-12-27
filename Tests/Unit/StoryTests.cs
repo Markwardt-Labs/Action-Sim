@@ -390,6 +390,51 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         magpie.State.Position.Y.ShouldBeGreaterThan(0);
     }
 
+    /// <summary>Posy speaks of the end of the rails only once the mist has opened over it and the train is still on them, and the world is left only after the wheels have run on nothing and begun to spark. Whoever cuts a shot short finds the train where the next one begins.</summary>
+    [Test]
+    public void TheRailsEndInSight()
+    {
+        foreach (bool isCut in new[] { false, true })
+        {
+            TestWorld test = Begin(StoryBeat.Departure, WeaponId.Knife);
+            World world = test.World;
+            StoryState story = world.Story!.State;
+            Player player = world.Players[0];
+            TrainRun run = TestWorld.Content.Places.Departure;
+            Run(test, WeaponId.Knife, () => story.Shot == ShotId.Leaving);
+            Clearing clearing = new(world.Story.Stage.Plan.Rails);
+            clearing.At(story, world.Tick).W.ShouldBe(0);
+
+            if (isCut)
+            {
+                test.Hold(player, 43, InputButtons.Attack);
+            }
+
+            test.RunUntil(() => IsSpeaking(), SimTime.Ticks(30)).ShouldBeTrue();
+            story.Shot.ShouldBe(ShotId.RailsEnd);
+            clearing.At(story, world.Tick).W.ShouldBe(1);
+            Gone().ShouldBeInRange(run.RailTime * 0.6f, run.RailTime - 4);
+            world.Story.Find(Townsfolk.Posy).ShouldNotBeNull().State.IsAboard.ShouldBeTrue();
+
+            if (isCut)
+            {
+                test.Hold(player, 43, InputButtons.Attack);
+            }
+
+            test.RunUntil(() => story.Shot == ShotId.ThinAir, SimTime.Ticks(12)).ShouldBeTrue();
+            IsSpeaking().ShouldBeFalse();
+            Gone().ShouldBeInRange(run.RailTime - 1.5f, run.RailTime);
+            test.RunUntil(() => story.Mood == TownMood.Void, SimTime.Ticks(12)).ShouldBeTrue();
+            Gone().ShouldBeGreaterThan(run.SparkTime + 1);
+
+            bool IsSpeaking()
+                => player.State is { Action: PlayerAction.Talk, Param: (int)TalkId.RailsEnd };
+
+            float Gone()
+                => (world.Tick - world.Story.Props.Single(prop => prop.State.Kind == PropKind.Engine).State.Since) * SimTime.Delta;
+        }
+    }
+
     /// <summary>The Magpie comes down onto the walk while the camera watches, and the fight begins with it already standing there.</summary>
     [Test]
     public void TheMagpieArrivesInItsShot()

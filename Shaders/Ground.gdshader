@@ -101,7 +101,11 @@ void fragment() {
 	ALBEDO = drained(painted(linear(color * 2.0), light));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	FOG = mist(world, CAMERA_POSITION_WORLD);
+	FOG = left(world, CAMERA_POSITION_WORLD, mist(world, CAMERA_POSITION_WORLD));
+
+	if (FOG.a < 0.0) {
+		discard;
+	}
 }
 
 void light() {

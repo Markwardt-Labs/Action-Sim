@@ -125,6 +125,48 @@ internal sealed class Stage(World world, StoryDirector story)
     public Cue Shot(ShotId id, Action<int>? passes = null)
         => Shot(id, false, passes);
 
+    /// <summary>Shows a course of the camera in which somebody speaks, line by line at the moments the course has for them. A button brings the next line sooner, and one kept pressed cuts all of it short.</summary>
+    /// <param name="id">Which one.</param>
+    /// <param name="talk">What is said.</param>
+    /// <returns>The step.</returns>
+    public Cue Shot(ShotId id, TalkId talk)
+    {
+        IReadOnlyList<int> lines = world.Content.Shots[id].Lines;
+        OpenTalk? spoken = null;
+        Cue shot = Shot(id, gone =>
+        {
+            int next = spoken is null ? 0 : spoken.Line + 1;
+
+            if (spoken is { IsOver: true } || next >= lines.Count || gone < lines[next])
+            {
+                return;
+            }
+
+            if (spoken is null)
+            {
+                spoken = story.Talks.Perform(talk, _ => { });
+            }
+            else
+            {
+                story.Talks.Advance(spoken);
+            }
+        });
+        return new Cue(() =>
+        {
+            if (!shot.IsOver!())
+            {
+                return false;
+            }
+
+            if (spoken is { IsOver: false })
+            {
+                story.Talks.Skip(spoken);
+            }
+
+            return true;
+        });
+    }
+
     // A shot that is on already goes on from where it is.
     private Cue Shot(ShotId id, bool isOn, Action<int>? passes)
     {
@@ -342,12 +384,29 @@ internal sealed class Stage(World world, StoryDirector story)
         somebody.Use = use ?? (talk == TalkId.None ? null : player => story.Talks.Begin(talk, player, somebody.Id));
         state.Scene = world.Scene;
         state.Position = habit is FolkGesture.Climb || habit.IsSeated ? place : world.Ground.Settle(place + new Vector3(0, 0.5f, 0));
+        state.IsAboard = false;
         state.Yaw = isNew ? yaw : state.Yaw;
         state.Holds = PropKind.None;
         state.Faint = 0;
         state.Verb = somebody.Use is null ? Verb.None : verb;
         somebody.Do(habit, Tick);
         StateCodec<FolkState>.Round(state);
+        return somebody;
+    }
+
+    /// <summary>Puts somebody on the engine, who goes wherever it goes.</summary>
+    /// <param name="who">Who. Wherever they were before, they are gone from there.</param>
+    /// <param name="place">Where, as seen from the engine: its front is along Z.</param>
+    /// <param name="yaw">Which way they look, where zero is ahead.</param>
+    /// <param name="habit">What they do.</param>
+    /// <returns>Them.</returns>
+    public Folk Seat(Townsfolk who, Vector3 place, float yaw, FolkGesture habit)
+    {
+        Dismiss(who);
+        Folk somebody = Cast(who, Vector3.Zero, yaw, habit);
+        somebody.State.Position = place;
+        somebody.State.IsAboard = true;
+        StateCodec<FolkState>.Round(somebody.State);
         return somebody;
     }
 

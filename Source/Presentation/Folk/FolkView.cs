@@ -62,6 +62,9 @@ internal sealed partial class FolkView : Node3D
     /// <summary>Whether the person is saying something at this moment, which moves the head and the hands with the words.</summary>
     public bool IsTalking { get; set; }
 
+    /// <summary>Whether something carries the person along, so that no step of their own goes with the way they come.</summary>
+    public bool IsRiding { get; set; }
+
     /// <summary>Whether the person is dressed on the spot, for pictures that must show it whole. Otherwise it is not seen until its look was built beside the game.</summary>
     public bool IsPrompt { get; init; }
 
@@ -121,7 +124,7 @@ internal sealed partial class FolkView : Node3D
         }
         else if (delta > 0)
         {
-            velocity = velocity.Lerp((position - last) / delta, 0.3f);
+            velocity = IsRiding ? Vector3.Zero : velocity.Lerp((position - last) / delta, 0.3f);
         }
 
         IsSettled = state.Gesture.IsSettled;

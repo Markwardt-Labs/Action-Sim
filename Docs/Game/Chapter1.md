@@ -100,7 +100,7 @@ As the mended engine catches, and while Posy coaxes it to draw enough to lift, i
 
 ## Departure
 
-Orrin, who has never once done it, blows the whistle and calls them aboard. The train runs down the trestle, reaches the end of the rails and keeps going, climbing off them into the air and out through the break. Behind, the town is a small dim glow. Ahead, there is no water, sky or direction, and the far wake of an airship.
+Orrin, who has never once done it, blows the whistle and calls them aboard. The train runs out along the trestle into the mist. The mist opens, and there are no more rails: the trestle breaks off over open water. Posy sees it and says so. Orrin is not troubled. The train goes straight on, level, first over nothing at all, and then on light that sparks from its wheels, while water and sky tear away around it. Behind, the town is a small dim glow. Ahead lies what is between the worlds: no water, sky or direction, but burning clouds of every color, wheels and curtains of light, and other worlds far off.
 
 ## First memories
 

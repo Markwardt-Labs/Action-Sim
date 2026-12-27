@@ -13,9 +13,11 @@ internal sealed partial class SceneView : Node3D
     private readonly double patience = 0.0045;
     private readonly IReadOnlyList<Fixture> globes;
     private readonly Horizon horizon;
+    private readonly Clearing clearing;
     private readonly List<(OmniLight3D Light, float Strength, bool IsInside)> lights = [];
     private readonly IGraphics graphics;
     private readonly List<(GeometryInstance3D Shown, float Reach, Vector3 Span, bool IsNear, float Room)> ranged = [];
+    private readonly PassingLights? flying;
     private int seen;
     private PlacePaints? paints;
     private bool hasMaps;
@@ -54,6 +56,14 @@ internal sealed partial class SceneView : Node3D
 
         globes = [.. stands.Where(fixture => fixture.Kind == FixtureKind.Globe)];
         horizon = new Horizon(plan);
+        clearing = new Clearing(plan.Rails);
+
+        if (plan.Id == SceneId.Train)
+        {
+            flying = new PassingLights(kit);
+            AddChild(flying);
+        }
+
         builder = new SceneBuilder(plan, kit.Places, stands);
         builder.Start();
     }
@@ -102,6 +112,7 @@ internal sealed partial class SceneView : Node3D
 
         float line = MathF.Min(30, eye.X - 62);
         paints.Show(light, plan.Water ?? 0, line, eye);
+        paints.Open(clearing.At(state, tick), plan.Id == SceneId.Train ? 0 : light.Void);
         lateEye = lateEye.DistanceTo(eye) > 30 ? eye : lateEye.Lerp(eye, 1 - MathF.Exp(-step * 0.8f));
         ringsFrom = light.Rings < 0.01f ? tick : ringsFrom;
         paints.Mere.SetShaderParameter("late_eye", lateEye);
@@ -114,7 +125,10 @@ internal sealed partial class SceneView : Node3D
 
         foreach ((Node3D piece, Fixture fixture) in pieces)
         {
+            // Set pieces have shaders of their own, which know nothing of the world being left behind.
+            piece.Visible = true;
             (piece as IStagePiece)?.Show(state, tick);
+            piece.Visible &= plan.Id == SceneId.Train || light.Void < 0.2f;
 
             if (light.Folding > 0 || isFolded)
             {
@@ -131,6 +145,8 @@ internal sealed partial class SceneView : Node3D
         {
             passing.Position = new Vector3(0, 0.6f * MathF.Sin((tick * 0.006f) + index), horizon.Passed(index, tick));
         }
+
+        flying?.Show(tick);
 
         foreach ((OmniLight3D lamp, float strength, bool isInside) in lights)
         {

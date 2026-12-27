@@ -525,6 +525,11 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
         Brush pile = new(Coating.Bark, colors.Pile);
         Brush beam = new(Coating.Wood, colors.Pile, 0, -0.1f);
 
+        if (deck.BreaksOff)
+        {
+            Stump(here, slope, random);
+        }
+
         // Boards between and beside the rails, for whoever walks over.
         foreach (float x in new[] { -1.32f, -1.04f, -0.42f, -0.14f, 0.14f, 0.42f, 1.04f, 1.32f })
         {
@@ -566,6 +571,32 @@ internal sealed class Joiner(ScenePlan plan, Func<Vector2, float> ground)
                 here.Main.Beam(beam.Varied(random), new Vector3(-1.35f, top - 0.2f, along) + off, new Vector3(1.5f, top - MathF.Min(deep, 2.1f), along) + off, 0.15f, 0.06f, Vector3.Back, random.Next(999));
                 here.Main.Beam(beam.Varied(random), new Vector3(1.35f, top - 0.2f, along) - off, new Vector3(-1.5f, top - MathF.Min(deep, 2.1f), along) - off, 0.15f, 0.06f, Vector3.Back, random.Next(999));
             }
+        }
+    }
+
+    // Where nobody has built on: the rails stick out a little way and droop, and what they once lay on hangs from them or is left as splinters.
+    private void Stump(Site here, Slope slope, Random random)
+    {
+        float end = slope.Length;
+        float level = slope.At(end);
+        Brush iron = new(Coating.Plain, new Color(0.46f, 0.36f, 0.33f), 0, -0.1f);
+        Brush wood = new(Coating.Wood, colors.Pile.Lightened(0.06f));
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            float reach = side < 0 ? 1.5f : 0.95f;
+            Vector3 bend = new(side * gauge, level + 0.09f, end + (reach * 0.45f));
+            Vector3 tip = new((side * gauge) + (side * 0.05f), level - (reach * 0.12f), end + reach);
+            here.Main.Beam(iron, new Vector3(side * gauge, level + 0.1f, end - 0.05f), bend, 0.075f, 0.15f, Vector3.Up);
+            here.Main.Beam(iron, bend - new Vector3(0, 0, 0.02f), tip, 0.075f, 0.15f, Vector3.Up);
+        }
+
+        here.Main.Slab(wood.Varied(random, 0.12f), new Vector3(-0.35f, level - 0.14f, end + 0.52f), new Vector3(1.5f, 0.09f, 0.12f), 0.02f, new Basis(Vector3.Up, 0.16f) * new Basis(Vector3.Back, 0.13f), 0.01f, random.Next(9999));
+
+        foreach (float x in new[] { -1.28f, -0.98f, -0.4f, -0.12f, 0.16f, 0.44f, 1.02f, 1.3f })
+        {
+            float reach = 0.12f + (random.NextSingle() * 0.55f);
+            here.Main.Beam(new Brush(Coating.Wood, colors.Walk.Darkened(0.06f)).Varied(random, 0.16f), new Vector3(x, level - 0.03f, end - 0.02f), new Vector3(x + ((random.NextSingle() - 0.5f) * 0.06f), level - 0.03f - (reach * 0.12f), end + reach), 0.2f, 0.045f, Vector3.Up, random.Next(999), 0.01f);
         }
     }
 

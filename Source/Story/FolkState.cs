@@ -33,6 +33,9 @@ internal sealed class FolkState : IEntityState
     /// <summary>What a hero can do with them.</summary>
     public Verb Verb { get; set; }
 
+    /// <summary>Whether they are on the engine of the train. Then the position and the yaw are measured from it.</summary>
+    public bool IsAboard { get; set; }
+
     /// <inheritdoc />
     public void Pass(FieldStream stream)
     {
@@ -46,6 +49,7 @@ internal sealed class FolkState : IEntityState
         Holds = (PropKind)stream.Whole((int)Holds);
         Faint = stream.Whole(Faint);
         Verb = (Verb)stream.Whole((int)Verb);
+        IsAboard = stream.Truth(IsAboard);
     }
 
     /// <summary>Copies the state.</summary>

@@ -113,7 +113,7 @@ internal sealed class PieceShots(Main main, LaunchOptions options, Func<double, 
         StoryState story = new() { Scene = SceneId.Town, Hour = 19, TrainColor = 3, TrainName = 1, Beat = StoryBeat.Departure, Signs = Signs.EngineLit | Signs.TrainAway };
         TrainRun run = new LullmerePlan().Departure;
         Vector3 start = run.At(0).Origin;
-        Vector3 rise = run.At(run.RailTime).Origin;
+        Vector3 end = run.At(run.RailTime).Origin;
         Vector3 way = run.At(run.RailTime).Basis.Z;
         Vector3 aside = run.At(run.RailTime).Basis.X;
         PropState engine = new() { Kind = PropKind.Engine, Position = start };
@@ -123,7 +123,7 @@ internal sealed class PieceShots(Main main, LaunchOptions options, Func<double, 
         ground.Position = new Vector3(0, start.Y - 0.02f, 0);
         Transform3D platform = run.At(0);
         await Film("train_departs", engine, story, [0, 150, 220, 270, 310, 350, 390, 440], platform * new Vector3(-15, 4.4f, 21), platform * new Vector3(4, 2.2f, 8), 76, coach, van);
-        await Film("train_rises", engine, story, [leaves - 30, leaves + 20, leaves + 60, leaves + 100, leaves + 150, leaves + 200, leaves + 260, leaves + 330], rise + (way * 62) + (aside * 40) + new Vector3(0, 4, 0), rise + (way * 34) + new Vector3(0, 11, 0), 72, coach, van);
+        await Film("train_sparks", engine, story, [leaves - 30, leaves + 30, leaves + 80, leaves + 100, leaves + 130, leaves + 170, leaves + 230, leaves + 300], end + (way * 40) + (aside * 26) + new Vector3(0, 3, 0), end + (way * 26) + new Vector3(0, 1, 0), 60, coach, van);
         ground.Position = new Vector3(0, -0.02f, 0);
     }
 

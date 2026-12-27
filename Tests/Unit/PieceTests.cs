@@ -310,7 +310,7 @@ internal sealed class PieceTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The train sets off from where it stands, keeps together, and goes up without a jolt.</summary>
+    /// <summary>The train sets off from where it stands, keeps together, and goes on level and straight where the rails end, without a jolt. Its wheels throw sparks only once they have run on nothing for a moment.</summary>
     [Test]
     public void TheTrainLeavesSmoothly()
     {
@@ -362,7 +362,27 @@ internal sealed class PieceTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        before[0].Y.ShouldBeGreaterThan(engine.Y + 25);
+        Vector2 end = plan.Draw().Rails[^1];
+        Heading.FlatDistance(run.At(run.RailTime).Origin, new Vector3(end.X, 0, end.Y)).ShouldBeLessThan(0.3f);
+        Vector3 off = run.At(run.RailTime + 0.5f).Basis.Z;
+
+        for (float seconds = 0; seconds < run.RailTime + 14; seconds += 0.5f)
+        {
+            Transform3D at = run.At(seconds);
+            at.Origin.Y.ShouldBe(engine.Y, 0.01f);
+            at.Basis.Z.Y.ShouldBe(0, 0.001f);
+
+            if (seconds > run.RailTime + 0.5f)
+            {
+                at.Basis.Z.Dot(off).ShouldBeGreaterThan(0.9999f);
+            }
+        }
+
+        WheelSparks sparks = new(kit, run, [new Vector2(1, 0)], 0);
+        Stage.AddChild(sparks);
+        run.SparkTime.ShouldBeGreaterThan(run.RailTime + 1);
+        sparks.Force(run.RailTime + 0.9f).ShouldBe(0);
+        sparks.Force(run.SparkTime + 1).ShouldBe(1);
         watch.Found.ShouldBeEmpty();
     }
 

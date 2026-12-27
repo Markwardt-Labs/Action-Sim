@@ -56,6 +56,12 @@ The land folds, the border mist rises and the world ends in `Place.gdshaderinc`,
 
 `DayBook` turns the hour, mood and signs of the story into a `DayLight`, and `DayTrack` goes from one to the next over a few seconds, or at once when a scene begins. Seen from the void the town is no longer drawn at all, only the glow that the sky has for it.
 
+## Between the worlds
+
+`void_color` in `Welkin.gdshader` paints what lies between the worlds, wherever it is seen: through the hole in the sky, from the leaving train and out of its windows. Clouds of gas in strong colors are bent by noise and cut by dark dust, and in front of them hang curtains of light, wheels of circles and rays, spiral galaxies, other worlds in their veils, comets, and stars in every color. Outside the windows `Horizon` lets colored wisps and torn land go by and `PassingLights` small lights, the nearer the faster, since the sky itself stands still.
+
+A place does not fade into it but is torn away: `left` in `Place.gdshaderinc` takes land and water apart in shreds with a glowing rim, the farthest first, and the sky opens by the same kind of noise. Set pieces have no part in that and go at its beginning. Once nothing of the ordinary sky is left it is no longer worked out, which pays for most of the void.
+
 ## The sky breaks
 
 The airship rams the cracked sky three times from outside and bursts through it at the next blow. Everything about that goes by one moment, the `Reveal` of its shot, or the ship would be there before the hole is. The host sets the signs and the mood in that tick and sounds the crash. The ship is put on the stage hidden and gets its start with the first tick of the shot, not when it is put there, since the shot waits until everybody sees the town. The camera sees hardly any wider for the first second after the burst, or the ship would seem to slip back while it comes nearer. `SkyBreak` works out the rest from the seconds before and after it: how far the sky is pressed in, how wide it stands open, the flash and the quake. `DayTrack` lays what lasts only for the moment over the light of the day, from which the sky, the lamps, the leaves and the water take it. `ShardFall` lets each piece of glass come loose when the hole in the sky has grown to its place, and `CameraRig` shakes with the quake, which dies away by itself when the shot is cut short.

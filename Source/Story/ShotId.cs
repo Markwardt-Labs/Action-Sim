@@ -51,10 +51,10 @@ internal enum ShotId
     /// <summary>The train runs out along the trestle.</summary>
     Leaving,
 
-    /// <summary>The train leaves its rails.</summary>
-    Rising,
+    /// <summary>The train leaves its rails and runs on over nothing, out of the world.</summary>
+    ThinAir,
 
-    /// <summary>The town, a small dim glow behind.</summary>
+    /// <summary>The train under way between the worlds, with the town a small glow behind it.</summary>
     Away,
 
     /// <summary>The end of the folded Planks.</summary>
@@ -70,5 +70,8 @@ internal enum ShotId
     Raft,
 
     /// <summary>Along the barrels on which the tools stand.</summary>
-    Tools
+    Tools,
+
+    /// <summary>In the cab, with the end of the rails ahead.</summary>
+    RailsEnd
 }

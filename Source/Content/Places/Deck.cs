@@ -25,6 +25,9 @@ internal sealed record Deck(Vector3 From, Vector3 To, float Width, DeckKind Kind
     /// <summary>How high it stands above the deck.</summary>
     public float KerbHeight => 0.13f;
 
+    /// <summary>Whether it breaks off at its far end, over nothing.</summary>
+    public bool BreaksOff { get; init; }
+
     /// <summary>Whether it is only seen.</summary>
     public bool IsDistant { get; init; }
 

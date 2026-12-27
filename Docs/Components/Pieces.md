@@ -24,4 +24,8 @@ What one stands on or bumps into is drawn where the solids of the `Fixture` are.
 
 ## The train under way
 
-`TrainRun` takes the train along the rails and then up and off them. It counts how far the train has come along its real way, so that the cars keep their distance on the slope, and rounds off the joints between the straight pieces of the rails, at which the train would jerk. Off the rails the engine lays two rails of light with ties between them, which let go and drift away behind the last car, and goes through the mist three times.
+`TrainRun` takes the train along the rails and, where they end, straight on over nothing, always level. It rounds off the joints between the straight pieces of the rails, at which the train would jerk. For a moment after the end the wheels run on nothing at all; from `SparkTime` on `WheelSparks` lets them throw sparks and leave bands of light behind. Every spark follows from the moment alone, so all players see the same, and the whole cloud hangs on the train, or the engine would cull it by where the train set out.
+
+The trestle breaks off in plain sight (`Deck.BreaksOff`). Until the camera is on it, a bank of mist lies across it; `Clearing` opens the mist from the end of the rails outward, by the `Reveal` of `ShotId.Leaving`, and keeps it open for the shots after.
+
+People ride on the engine by `Stage.Seat`: their place is told as seen from the engine (`FolkState.IsAboard`), and every client puts them where it shows the engine. A place in the world would be rounded for the network and tremble against the cab.

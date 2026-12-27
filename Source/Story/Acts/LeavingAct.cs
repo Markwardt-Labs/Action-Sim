@@ -7,7 +7,10 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
     private readonly Signs changed = Signs.NoDoor | Signs.Break | Signs.MillStopped | Signs.Gauges | Signs.Folding;
     private readonly int glideFrom = 130;
     private readonly int glideTicks = 260;
-    private readonly int duskFrom = 210;
+    private readonly int turnedBy = 10;
+
+    private readonly Vector3 posyPlace = new(1.02f, 1.1f, -2.95f);
+    private readonly Vector3 orrinPlace = new(-0.1f, 1.1f, -3.1f);
 
     private TownGuide Town => field ??= new TownGuide(Stage.World.Content.Places.Plan(SceneId.Town)!, Stage.World.Content.Places.Ground(SceneId.Town));
 
@@ -179,32 +182,55 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
             Stage.Put(PropKind.Engine, Town.Engine.Place, Town.Engine.Yaw).State.Since = Stage.Tick;
             Stage.Put(PropKind.Car, Town.Engine.Place, Town.Engine.Yaw, Verb.None, null, 0).State.Since = Stage.Tick;
             Stage.Put(PropKind.Car, Town.Engine.Place + new Vector3(0, 0, 0.5f), Town.Engine.Yaw, Verb.None, null, 1).State.Since = Stage.Tick;
+            Stage.Seat(Townsfolk.Posy, posyPlace, 0, FolkGesture.Point);
+            Stage.Seat(Townsfolk.Orrin, orrinPlace, 0, FolkGesture.Hips);
         });
         Stage.State.IsHidden = true;
-        yield return Stage.Run(Stage.Listen(ShotId.Leaving, TalkId.RailsEnd));
-        yield return Stage.Run(Rise());
+        yield return Stage.Shot(ShotId.Leaving);
+
+        // Nobody can see that the rails end before the mist has opened, so nobody speaks of it before either.
+        ShotBook shots = Stage.World.Content.Shots;
+        int reached = shots[ShotId.Leaving].Length;
+        RunOn(reached);
+        yield return Stage.Shot(ShotId.RailsEnd, TalkId.RailsEnd);
+        reached += shots[ShotId.RailsEnd].Length;
+        RunOn(reached);
+        bool isOut = false;
+        bool isAlight = false;
+        int alight = SimTime.Ticks(Stage.World.Content.Places.Departure.SparkTime) - reached;
+        yield return Stage.Shot(ShotId.ThinAir, gone =>
+        {
+            if (!isAlight && gone >= alight)
+            {
+                isAlight = true;
+                Stage.Sound(SoundKind.Energy);
+            }
+
+            if (!isOut && gone >= shots[ShotId.ThinAir].Reveal)
+            {
+                isOut = true;
+                LeaveWorld();
+            }
+        });
+        reached += shots[ShotId.ThinAir].Length;
+        LeaveWorld();
+        RunOn(reached);
         yield return Stage.Shot(ShotId.Away);
         Stage.Darken();
         yield return Stage.Seconds(1);
         Stage.State.IsHidden = false;
     }
 
-    // As the train climbs out of the world the sky of it is left below.
-    private IEnumerable<Cue> Rise()
+    private void LeaveWorld()
+        => Stage.Weather(0, TownMood.Void, changed | Signs.EngineLit | Signs.TrainAway);
+
+    // When a shot is cut short the train is already where the next one finds it.
+    private void RunOn(int gone)
     {
-        int start = Stage.Tick;
-        Cue shot = Stage.Shot(ShotId.Rising);
-        yield return Stage.Until(() =>
+        foreach (Prop part in Stage.Props.Where(prop => prop.State.Kind is PropKind.Engine or PropKind.Car && Stage.Tick - prop.State.Since < gone - turnedBy))
         {
-            bool isOver = shot.IsOver!();
-
-            if (isOver || Stage.Tick - start >= duskFrom)
-            {
-                Stage.Weather(0, TownMood.Void, changed | Signs.EngineLit | Signs.TrainAway);
-            }
-
-            return isOver;
-        });
+            part.State.Since = Stage.Tick - gone;
+        }
     }
 
     private IEnumerable<Cue> Memories()

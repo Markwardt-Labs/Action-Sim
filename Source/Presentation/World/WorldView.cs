@@ -335,6 +335,13 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             FolkView view = Find(people, id, () => Welcome(newest));
             (FolkState state, Vector3 position, float facing) = Blend(from.Folk.GetValueOrDefault(id), newest, weight, tick, state => state.Position, state => state.Yaw, state => state.GestureStart);
             position = newest.Who.IsResident ? Stroll(view, position, delta) : position;
+            view.IsRiding = newest.IsAboard;
+
+            if (newest.IsAboard)
+            {
+                (position, facing) = Aboard(to, position, facing, tick);
+            }
+
             view.IsTalking = Speaker == newest.Who;
             view.Show(state, position, facing, state.Look != 0 && centers.TryGetValue(state.Look, out Vector3 seen) ? seen + new Vector3(0, chestToEyes, 0) : null, delta);
             view.Visible &= !newest.Who.IsResident || Drama is not { } drama || Heading.FlatDistance(position, drama.At) > clearing;
@@ -345,6 +352,13 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
         Drop(people, folk, null);
         Fit();
+    }
+
+    // Whoever is on the engine is told of as seen from there, and goes along with it.
+    private (Vector3 Position, float Yaw) Aboard(DecodedFrame to, Vector3 position, float yaw, double tick)
+    {
+        Transform3D engine = content.Places.Departure.At((float)(tick - to.Props.Values.Where(prop => prop.Kind == PropKind.Engine).Select(prop => (double)prop.Since).DefaultIfEmpty(tick).First()) * SimTime.Delta);
+        return (engine * position, Heading.Of(engine.Basis.Z) + yaw);
     }
 
     // Those who only live in the town are dressed one after the other, whoever is near and in sight first, and only once the people of the story are.

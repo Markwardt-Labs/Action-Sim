@@ -399,7 +399,7 @@ internal sealed class LullmerePlan
 
         for (int index = 3; index + 1 < rails.Count; index++)
         {
-            yield return new Deck(new Vector3(rails[index].X, haltLevel + 0.12f, rails[index].Y), new Vector3(rails[index + 1].X, haltLevel + 0.12f, rails[index + 1].Y), 3.2f, DeckKind.Trestle) { Depth = 0.5f };
+            yield return new Deck(new Vector3(rails[index].X, haltLevel + 0.12f, rails[index].Y), new Vector3(rails[index + 1].X, haltLevel + 0.12f, rails[index + 1].Y), 3.2f, DeckKind.Trestle) { Depth = 0.5f, BreaksOff = index + 2 == rails.Count };
         }
     }
 

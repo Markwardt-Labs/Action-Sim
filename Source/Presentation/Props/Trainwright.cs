@@ -27,6 +27,12 @@ internal sealed class Trainwright
     /// <summary>How large the great wheels are that drive the engine, and how high above the rails they turn.</summary>
     public float DriverRadius { get; } = 0.74f;
 
+    /// <summary>How far to the side the small wheels are.</summary>
+    public float WheelsOut { get; } = 0.98f;
+
+    /// <summary>How far to the side the great wheels are.</summary>
+    public float DriversOut { get; } = 1.1f;
+
     /// <summary>How far from the middle of a great wheel the rods hold on to it.</summary>
     public float Crank { get; } = 0.3f;
 

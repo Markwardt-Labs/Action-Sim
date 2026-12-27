@@ -9,6 +9,7 @@ internal sealed class Horizon
     private readonly List<TreePlan> trees = [];
     private readonly List<Fixture> fixtures = [];
     private readonly float loop = 460;
+    private readonly Color[] dyes = [new(0.86f, 0.3f, 0.66f), new(0.3f, 0.62f, 0.95f), new(0.62f, 0.36f, 0.98f), new(0.22f, 0.82f, 0.74f), new(0.98f, 0.62f, 0.32f)];
 
     /// <summary>Thinks up what lies behind a place.</summary>
     /// <param name="plan">The place.</param>
@@ -104,11 +105,24 @@ internal sealed class Horizon
         }
 
         // Where a lane folds back on itself nobody sees where it goes.
-        foreach (Fold fold in plan.Folds.Where(_ => plan.Id == SceneId.Town))
+        foreach (Fold fold in plan.Folds.Where(fold => plan.Id == SceneId.Town && fold.Name != "trestle"))
         {
             for (int index = 0; index < 5; index++)
             {
                 Bank(fold.Middle + new Vector3((random.NextSingle() - 0.5f) * 12, 2.5f, (random.NextSingle() - 0.5f) * 12), 9 + (random.NextSingle() * 5), 4.5f, 0.75f);
+            }
+        }
+
+        // Across the trestle a whole bank of it lies, which nobody sees through until it opens.
+        if (plan is { Id: SceneId.Town, Rails.Count: > 0 })
+        {
+            Vector2 way = (plan.Rails[^1] - plan.Rails[^3]).Normalized();
+            Vector2 middle = plan.Rails[^3];
+
+            for (int index = 0; index < 44; index++)
+            {
+                Vector2 place = middle + (new Vector2(way.Y, -way.X) * (index - 21.5f) * 5.2f) + (way * ((random.NextSingle() - 0.5f) * 26));
+                Bank(new Vector3(place.X, 3 + (random.NextSingle() * 3), place.Y), 15 + (random.NextSingle() * 8), 6 + (random.NextSingle() * 5), 0.72f);
             }
         }
 
@@ -168,13 +182,14 @@ internal sealed class Horizon
         Random random = new((number * 37) + 11);
         float side = number % 2 == 0 ? 1 : -1;
         float far = 16 + (random.NextSingle() * 46);
+        Color dye = dyes[number % dyes.Length];
         Vector3 place = new(side * far, (random.NextSingle() - 0.4f) * far * 0.6f, 0);
 
         for (int index = 0; index < 5; index++)
         {
             float along = (index - 2) * far * 0.34f;
             float wide = far * (0.26f + (random.NextSingle() * 0.2f));
-            crowd.Add(new Transform3D(Basis.FromScale(new Vector3(wide, wide * (0.16f + (random.NextSingle() * 0.16f)), 1)), place + new Vector3(random.NextSingle() * 4, MathF.Sin((index * 0.9f) + number) * far * 0.07f, along)), Colors.White, new Vector4(random.NextSingle(), 0.6f, 0, 0.55f));
+            crowd.Add(new Transform3D(Basis.FromScale(new Vector3(wide, wide * (0.16f + (random.NextSingle() * 0.16f)), 1)), place + new Vector3(random.NextSingle() * 4, MathF.Sin((index * 0.9f) + number) * far * 0.07f, along)), dye.Lerp(dyes[(number + 1) % dyes.Length], index * 0.2f) with { A = 0.12f }, new Vector4(random.NextSingle(), 0.6f, 0, 0.62f));
         }
 
         return crowd;
