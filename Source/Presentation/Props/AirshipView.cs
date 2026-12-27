@@ -78,7 +78,7 @@ internal sealed partial class AirshipView : PropView
     private readonly Vector3 way;
     private readonly float height = 27;
     private readonly float length = 25;
-    private readonly float looming = 1.3f;
+    private readonly float looming = 1.05f;
     private readonly float coming = 6.4f;
     private readonly float through = 2.2f;
     private readonly float leaving = 9;

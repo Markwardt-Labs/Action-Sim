@@ -114,10 +114,16 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             Stage.Sound(SoundKind.SkyCrack);
             Prop airship = Stage.Put(PropKind.Airship, Hover, HoverYaw);
             ShotCourse course = Stage.World.Content.Shots[ShotId.SkyBreaks];
-            airship.State.Since = Stage.Tick + course.Reveal;
+            airship.State.Shown = false;
             yield return Stage.Shot(ShotId.SkyBreaks, passed =>
             {
-                if (course.Blows.Contains(passed))
+                if (passed == 0)
+                {
+                    // Not before the shot, which waits until everybody sees the town: a ship timed from when it was put there would come through a sky that is still whole, and then once more as it breaks.
+                    airship.State.Shown = true;
+                    airship.State.Since = Stage.Tick + course.Reveal;
+                }
+                else if (course.Blows.Contains(passed))
                 {
                     Stage.Sound(SoundKind.SkyRam);
                 }

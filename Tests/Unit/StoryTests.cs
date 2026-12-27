@@ -29,7 +29,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         world.Story!.State.Signs.HasFlag(Signs.Gauges).ShouldBeTrue();
     }
 
-    /// <summary>The sky breaks in the very tick the airship comes through it, with all of its noise, also for whoever cuts the shot short before.</summary>
+    /// <summary>The sky breaks in the very tick the airship comes through it, with all of its noise, also for whoever cuts the shot short before. However long the story waits until the town is seen, the ship comes only once.</summary>
     [Test]
     public void TheSkyBreaksAsTheShipComesThrough()
     {
@@ -39,10 +39,19 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
             World world = test.World;
             StoryState state = world.Story!.State;
             ShotCourse course = world.Content.Shots[ShotId.SkyBreaks];
-            test.RunUntil(() => state.Shot == ShotId.SkyBreaks, SimTime.Ticks(40)).ShouldBeTrue();
+            int early = 0;
+            int waited = 0;
+            test.RunUntil(() => state.Shot == ShotId.SkyBreaks, SimTime.Ticks(40), () => (early, waited) = (early + (IsThrough() ? 1 : 0), waited + (Ship() is null ? 0 : 1))).ShouldBeTrue();
+            waited.ShouldBeGreaterThan(course.Reveal, "the ship is there long before the shot begins");
             int start = state.ShotStart;
-            test.RunUntil(() => state.Signs.HasFlag(Signs.Break), course.Length, () => world.Players[0].Input = PlayerInput.From(isCut ? InputButtons.Jump : InputButtons.None, default)).ShouldBeTrue();
-            Prop ship = world.Story.Props.Single(prop => prop.State.Kind == PropKind.Airship);
+            Ship().ShouldNotBeNull().State.Since.ShouldBe(start + course.Reveal);
+            test.RunUntil(() => state.Signs.HasFlag(Signs.Break), course.Length, () =>
+            {
+                early += IsThrough() ? 1 : 0;
+                world.Players[0].Input = PlayerInput.From(isCut ? InputButtons.Jump : InputButtons.None, default);
+            }).ShouldBeTrue();
+            early.ShouldBe(0, "nobody sees the ship before the sky breaks");
+            Prop ship = Ship().ShouldNotBeNull();
             ship.State.Since.ShouldBe(world.Tick);
             (world.Tick - start).ShouldBeInRange(isCut ? 1 : course.Reveal, isCut ? course.Reveal - 1 : course.Reveal);
             state.Mood.ShouldBe(TownMood.Broken);
@@ -55,6 +64,12 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
             ship.State.Stage.ShouldBe(1);
             state.Track.ShouldBe(MusicTrack.Breach);
             test.Events.Count(happened => happened.Kind == GameEventKind.Sounded && happened.Value == (int)SoundKind.SkyBreak).ShouldBe(1);
+
+            Prop? Ship()
+                => world.Story.Props.SingleOrDefault(prop => prop.State.Kind == PropKind.Airship);
+
+            bool IsThrough()
+                => Ship() is { State: { Shown: true } shown } && world.Tick >= shown.Since;
         }
     }
 

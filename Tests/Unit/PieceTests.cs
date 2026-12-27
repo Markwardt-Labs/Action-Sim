@@ -210,6 +210,33 @@ internal sealed class PieceTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
+    /// <summary>As it bursts through the sky the airship comes at whoever watches: it never seems to slip back, neither on its way nor by the camera seeing wider.</summary>
+    [Test]
+    public void TheAirshipOnlyComesNearer()
+    {
+        AirshipView ship = Props.Make(PropKind.Airship).ShouldBeOfType<AirshipView>();
+        Stage.AddChild(ship);
+        ShotCourse course = new ShotBook()[ShotId.SkyBreaks];
+        PropState state = new() { Kind = PropKind.Airship, Position = new Vector3(107, 27, -30), Yaw = 0.25f, Since = course.Reveal };
+        (ship.Position, ship.Rotation) = (state.Position, new Vector3(0, state.Yaw, 0));
+        StoryState story = new();
+        float size = 0;
+        float away = float.MaxValue;
+
+        for (int tick = course.Reveal; tick < course.Reveal + SimTime.Ticks(1); tick++)
+        {
+            ship.Show(state, story, tick, frame);
+            ShotKey key = course.At(tick);
+            float far = (ship.Place - key.Eye).Dot((key.Look - key.Eye).Normalized());
+            float seen = ship.GetChild<Node3D>(0).Scale.X / (far * MathF.Tan(Mathf.DegToRad(key.Angle) * 0.5f));
+            far.ShouldBeLessThan(away, tick.ToString());
+            seen.ShouldBeGreaterThan(size, tick.ToString());
+            (size, away) = (seen, far);
+        }
+
+        watch.Found.ShouldBeEmpty();
+    }
+
     /// <summary>What somebody could use shimmers now and then, and what nobody can does not.</summary>
     [Test]
     public void WhatCanBeUsedShimmers()

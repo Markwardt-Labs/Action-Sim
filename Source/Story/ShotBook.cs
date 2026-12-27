@@ -24,7 +24,7 @@ internal sealed class ShotBook
         ]),
         [ShotId.SkyBreaks] = new(610,
         [
-            new(0, new Vector3(30, 5, 14), new Vector3(82, 46, -76), 54), new(196, new Vector3(32, 5, 13), new Vector3(83, 53, -80), 44), new(230, new Vector3(32.4f, 4.9f, 13.2f), new Vector3(82, 48, -72), 60), new(330, new Vector3(36, 9.4f, 15), new Vector3(83, 35, -46), 62), new(610, new Vector3(52, 13.5f, 19), new Vector3(105, 28, -34), 52)
+            new(0, new Vector3(30, 5, 14), new Vector3(82, 46, -76), 58), new(196, new Vector3(32, 5, 13), new Vector3(83, 53, -80), 48), new(230, new Vector3(32.4f, 4.9f, 13.2f), new Vector3(82, 48, -72), 48), new(330, new Vector3(36, 9.4f, 15), new Vector3(83, 35, -46), 53), new(610, new Vector3(52, 13.5f, 19), new Vector3(105, 28, -34), 52)
         ])
         { Reveal = 200, Blows = [46, 106, 158] },
         [ShotId.Descent] = new(330,

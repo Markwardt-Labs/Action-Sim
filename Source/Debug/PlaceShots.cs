@@ -154,7 +154,7 @@ internal sealed partial class PlaceShots(Main main, LaunchOptions options) : Nod
             await Frame();
             int off = tick - course.Reveal;
 
-            if (off is >= -6 and < 60 ? off % 6 == 0 : tick % 40 == 8)
+            if (off is >= -4 and < 72 ? off % 4 == 0 : tick % 40 == 8)
             {
                 await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
                 GetViewport().GetTexture().GetImage().SavePng($"{options.Out}/{breakName}{tick:000}.png");
