@@ -64,7 +64,7 @@ internal sealed class ToolTests(Node testScene) : TestClass(testScene)
     {
         foreach ((WeaponId weapon, int param, bool isRoll) in new[] { (WeaponId.Knife, 0, false), (WeaponId.Pole, 0, false), (WeaponId.Mallet, 0, false), (WeaponId.Bare, 0, false), (WeaponId.Knife, 1, true), (WeaponId.Mallet, 1, true), (WeaponId.Blade, 0, true), (WeaponId.Blade, 1, true) })
         {
-            foreach (float aim in new[] { 0, MathF.PI * 0.5f, MathF.PI, MathF.PI * -0.5f })
+            foreach (float aim in Enumerable.Range(0, 8).Select(part => Heading.Wrap(part * MathF.PI / 4)))
             {
                 PlayerView view = Hero();
                 Show(view, new PlayerState { Weapon = weapon }, 20);
@@ -74,13 +74,46 @@ internal sealed class ToolTests(Node testScene) : TestClass(testScene)
 
                 for (int time = 0; time < content.Weapons[weapon].StepTicks; time++)
                 {
-                    view.Show(new PlayerState { Weapon = weapon, Action = PlayerAction.Dodge, Param = param, ActionStart = 20 }, way * time, 0, 20 + time, wardrobe.Starter, "", frame);
+                    view.Show(new PlayerState { Weapon = weapon, Action = PlayerAction.Dodge, Param = isRoll ? param : new PlayerState().StepParam(aim), ActionStart = 20 }, way * time, 0, 20 + time, wardrobe.Starter, "", frame);
                     lowest = MathF.Min(lowest, Bone(view, BodyBone.Head).GlobalPosition.Y);
                     lifted = MathF.Max(lifted, MathF.Min(Bone(view, BodyBone.LeftFoot).GlobalPosition.Y, Bone(view, BodyBone.RightFoot).GlobalPosition.Y));
                 }
 
                 (lowest < 0.7f).ShouldBe(isRoll, $"{weapon}, {param} toward {aim}: {lowest}");
                 (lifted < 0.3f).ShouldBe(!isRoll, $"{weapon}, {param} toward {aim}: {lifted}");
+            }
+        }
+
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>A blow of the mallet that comes down on the ground lands there once, as its blow falls, with the head on the floor, and never in the air. No other tool lands.</summary>
+    [Test]
+    public void TheMalletLands()
+    {
+        foreach ((WeaponId weapon, MoveId id, bool isGrounded, bool isLanding) in new[] { (WeaponId.Mallet, MoveId.Mallet1, true, true), (WeaponId.Mallet, MoveId.MalletHalf, true, true), (WeaponId.Mallet, MoveId.MalletSmash, true, true), (WeaponId.Mallet, MoveId.MalletSmash, false, false), (WeaponId.Mallet, MoveId.MalletAir, false, false), (WeaponId.Knife, MoveId.Knife3, true, false), (WeaponId.Pole, MoveId.PoleFan, true, false) })
+        {
+            PlayerView view = Hero();
+            MoveDefinition move = content.Moves[id];
+            List<int> landed = [];
+
+            for (int time = 0; time < move.Duration; time++)
+            {
+                view.Show(new PlayerState { Weapon = weapon, Action = PlayerAction.Move, Param = (int)id, Grounded = isGrounded }, Vector3.Zero, 0, time, wardrobe.Starter, "", frame);
+
+                if (view.HasLanded)
+                {
+                    landed.Add(time);
+                    view.BladeTip.Y.ShouldBeLessThan(0.4f, $"{id} at {time}");
+                }
+            }
+
+            landed.Count.ShouldBe(isLanding ? 10 : 0, id.ToString());
+
+            if (isLanding)
+            {
+                (landed[^1] - landed[0]).ShouldBe(9, id.ToString());
+                landed[0].ShouldBeInRange(move.Hits[0].Start, move.Hits[0].End, id.ToString());
             }
         }
 

@@ -29,29 +29,6 @@ internal sealed class MoveArtBook : IMoveArtBook
 
         arts = new Dictionary<MoveId, MoveArt>
         {
-            [MoveId.Slash1] = Art([Step(0, rise, (0, 0.05f), (10, 0.19f), (17, 0.31f), (25, 0.43f)), Step(25, riseEnd, (25, 0), (42, 0.3f))]),
-            [MoveId.Slash2] = Art([Step(0, sweep, (0, 0.04f), (10, 0.2f), (17, 0.32f), (27, 0.53f)), Step(27, sweepEnd, (27, 0), (44, 0.3f))]),
-            [MoveId.Slash3] = Art([Step(0, thrust, (0, 0.05f), (12, 0.265f), (19, 0.38f), (30, 0.62f), (48, 1))]),
-            [MoveId.BreakFinish] = Art([Step(0, smash, (0, 0.05f), (25, 0.59f), (32, 0.71f), (46, 1), (74, 1.7f))]),
-            [MoveId.NovaFinish] = Art([Step(0, sweep, (0, 0), (13, 0.17f), (20, 0.26f), (47, 0.3f), (58, 0.53f)), Step(58, sweepEnd, (58, 0), (82, 0.5f))], new Twirl(11, 30, -1), new Twirl(31, 50, -1)),
-            [MoveId.Rush] = Art([Step(0, thrust, (0, 0.08f), (8, 0.265f), (18, 0.4f), (28, 0.65f), (44, 1))]),
-            [MoveId.Rising] = Art([Step(0, rise, (0, 0.05f), (11, 0.19f), (19, 0.33f), (28, 0.43f)), Step(28, riseEnd, (28, 0), (46, 0.3f))], new Twirl(5, 22, 1)) with
-            {
-                Flight = new(new(4, gathered, gathered, 6), new(11, raised, stretched, -6, 6), new(19, raised, stretched, -16, -6), new(30, hanging, trailing, -4), new(46, hanging, trailing, 4))
-            },
-            [MoveId.Launch] = Art([Step(0, rise, (0, 0.04f), (11, 0.19f), (18, 0.32f), (28, 0.43f)), Step(28, riseEnd, (28, 0), (46, 0.35f))]),
-            [MoveId.Air1] = Art([Step(0, rise, (0, 0.06f), (9, 0.19f), (16, 0.31f), (24, 0.43f)), Step(24, riseEnd, (24, 0), (40, 0.22f))]) with
-            {
-                Flight = new(new(0, gathered, gathered, 4, 6), new(8, raised, gathered, -4, 16), new(14, raised, stretched, 24, -10), new(24, gathered, trailing, 20, -8), new(40, hanging, trailing, 6))
-            },
-            [MoveId.Air2] = Art([Step(0, sweep, (0, 0.05f), (9, 0.2f), (16, 0.32f), (25, 0.53f)), Step(25, sweepEnd, (25, 0), (40, 0.22f))]) with
-            {
-                Flight = new(new(0, gathered, gathered, 10, -8), new(8, gathered, raised, -2, -16), new(14, stretched, raised, 24, 12), new(24, trailing, gathered, 20, 8), new(40, trailing, hanging, 6))
-            },
-            [MoveId.Air3] = Art([Step(0, sweep, (0, 0.04f), (10, 0.2f), (18, 0.3f), (27, 0.53f)), Step(27, sweepEnd, (27, 0), (44, 0.22f))], new Twirl(3, 21, -1)) with
-            {
-                Flight = new(new(0, gathered, gathered, 8, -8), new(9, raised, trailing, 30, -16), new(20, raised, trailing, 34, -12), new(29, gathered, trailing, 16, -4), new(44, hanging, trailing, 6))
-            },
             [MoveId.AirFinish] = Art([Step(0, rise, (0, 0.06f), (10, 0.19f), (17, 0.32f)), Step(16, sweep, (16, 0.1f), (20, 0.2f), (27, 0.33f), (31, 0.42f)), Step(30, smash, (30, 0.47f), (37, 0.6f), (45, 0.72f), (56, 1), (72, 1.5f))], new Twirl(27, 42, 0, 1)) with
             {
                 Flight = new(new(0, gathered, gathered, 4, 6), new(9, raised, gathered, -4, 12), new(15, raised, stretched, 20, -8), new(24, stretched, raised, 18, 10), new(31, tucked, tucked, 4), new(37, tucked, tucked, 10), new(43, trailing, stretched, 40), new(56, stretched, trailing, 26), new(72, hanging, trailing, 6))
@@ -64,7 +41,6 @@ internal sealed class MoveArtBook : IMoveArtBook
             {
                 Flight = new(new(0, gathered, gathered, 4), new(10, raised, trailing, 14, 8), new(22, raised, trailing, 16, 8), new(32, gathered, trailing, 8), new(48, hanging, trailing, 4))
             },
-            [MoveId.Counter] = Art([Step(0, rise, (0, 0.08f), (7, 0.19f), (15, 0.34f), (24, 0.43f)), Step(24, riseEnd, (24, 0), (54, 0.5f))], new Twirl(2, 18, 1)),
             [MoveId.Retaliate] = Art([Step(0, sweep, (0, 0.04f), (15, 0.2f), (23, 0.32f), (34, 0.53f)), Step(34, sweepEnd, (34, 0), (52, 0.25f))], new Twirl(0, 17, 0, -1)) with
             {
                 Flight = new(new(0, tucked, tucked), new(12, tucked, raised, 0, -6), new(19, stretched, raised, 28, 10), new(33, trailing, gathered, 18, 6), new(52, trailing, hanging, 6))
@@ -95,7 +71,7 @@ internal sealed class MoveArtBook : IMoveArtBook
             [MoveId.Rebound] = Art([Step(0, sweep, (0, 0.14f), (4, 0.22f), (14, 0.3f), (24, 0.53f)), Step(24, sweepEnd, (24, 0), (38, 0.3f))], new Twirl(0, 16, -1)),
             [MoveId.Clash] = Art([Step(0, thrust, (0, 0.08f), (11, 0.3f), (18, 0.38f), (40, 0.5f)), Step(27, smash, (27, 0), (54, 0.59f), (62, 0.73f), (86, 1.3f))])
         };
-        fallback = arts[MoveId.Slash1];
+        fallback = blade.Moves[MoveId.Slash1];
         Hover = new(new FlightBeat(0, gathered with { Lift = 40, Knee = 70 }, trailing with { Lift = -12 }, 6));
     }
 
@@ -114,6 +90,7 @@ internal sealed class MoveArtBook : IMoveArtBook
     private readonly LegPose tucked = new(90, 118, 20, 10);
     private readonly Dictionary<MoveId, MoveArt> arts;
     private readonly MoveArt fallback;
+    private readonly BladeArt blade = new();
     private readonly ToolArtBook tools = new();
 
     /// <inheritdoc />
@@ -121,7 +98,7 @@ internal sealed class MoveArtBook : IMoveArtBook
 
     /// <inheritdoc />
     public MoveArt Find(MoveId move, WeaponId weapon = WeaponId.Blade)
-        => arts.TryGetValue(move, out MoveArt? art) ? art : tools.Find(move, weapon) ?? fallback;
+        => arts.GetValueOrDefault(move) ?? blade.Moves.GetValueOrDefault(move) ?? tools.Find(move, weapon) ?? fallback;
 
     /// <inheritdoc />
     public ToolArt? Tool(WeaponId weapon)

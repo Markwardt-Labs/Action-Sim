@@ -244,13 +244,10 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
     private void Assemble()
         => Stage.Gather(Town.On(-35.9f, -29.3f), -MathF.PI * 0.5f);
 
-    // What a hero has in hand when it begins. Everyone picks, two may well pick the same, and until the last one has picked anybody can change their mind.
+    // Everyone takes all three along and picks the one to begin with, which goes into the hand at once. Any number may pick the same, and until the last one has picked anybody can change their mind.
     private IEnumerable<Cue> Choice(List<Prop> tools)
     {
         PropBook book = Stage.World.Content.Props;
-
-        // What each hero has from here, since a guest may have brought a tool along that is theirs to keep.
-        Dictionary<int, Kit> picked = [];
         Stage.Ask(ObjectiveId.TakeTool, tools[1].State.Position);
         Stage.Hint(HintId.None);
 
@@ -261,9 +258,11 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             tool.Can = player => player.Own != weapon;
             tool.Use = player =>
             {
-                player.State.Kit &= ~picked.GetValueOrDefault(player.Id);
-                picked[player.Id] = KitOf(weapon) & ~player.State.Kit;
-                Stage.Give(player, KitOf(weapon));
+                foreach (Kit kit in new[] { Kit.Knife, Kit.Pole, Kit.Mallet })
+                {
+                    Stage.Give(player, kit);
+                }
+
                 Stage.Choose(player, weapon);
                 Stage.Sound(SoundKind.PickUp, tool.State.Position);
             };
@@ -273,23 +272,13 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
 
         foreach (Prop tool in tools)
         {
-            bool isTaken = Stage.Party.Any(player => player.Own == book[tool.State.Kind].Tool);
             tool.State.Verb = Verb.None;
             tool.Use = null;
-            tool.Turn(isTaken ? book.Taken : book.Left, Stage.Tick);
+            tool.Turn(book.Taken, Stage.Tick);
         }
 
         Stage.Done();
     }
-
-    private Kit KitOf(WeaponId weapon)
-        => weapon switch
-        {
-            WeaponId.Knife => Kit.Knife,
-            WeaponId.Pole => Kit.Pole,
-            WeaponId.Mallet => Kit.Mallet,
-            _ => Kit.None
-        };
 
     private IEnumerable<Cue> Crossing(int mark)
     {

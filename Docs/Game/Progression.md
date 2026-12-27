@@ -4,7 +4,7 @@ How a hero grows from very weak to very strong.
 
 ## In chapter 1
 
-A hero starts with bare hands, no gauge and no echo energy. Chores give food, charms and clothes, the breach puts one of three tools into the hero's hands, and the first Myth leaves enough echo energy to train one of three skills. A hero carries two charms, and changes tool, charms and clothes whenever nothing is after them.
+A hero starts with bare hands, no gauge and no echo energy. Chores give food, charms and clothes, the breach gives the hero three tools, one of them in hand, and the first Myth leaves enough echo energy to train one of three skills. A hero carries two charms, and changes tool, charms and clothes whenever nothing is after them.
 
 ## Planned
 

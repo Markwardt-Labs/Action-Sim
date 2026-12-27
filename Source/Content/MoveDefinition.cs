@@ -68,4 +68,10 @@ internal sealed record MoveDefinition
 
     /// <summary>The tick from which the player no longer turns toward the target.</summary>
     public int TurnEnd { get; init; } = 8;
+
+    /// <summary>Tells which blow a hit belongs to.</summary>
+    /// <param name="hit">The place of the hit among the hits.</param>
+    /// <returns>The place of the first hit of the blow.</returns>
+    public int BlowOf(int hit)
+        => Hits[hit].IsPart ? hit - 1 : hit;
 }

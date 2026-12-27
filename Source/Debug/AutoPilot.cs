@@ -680,10 +680,10 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             [
                 ("stand", PlayerAction.Idle, 240, true, 0, 0),
                 ("guard", PlayerAction.Guard, 120, true, 0, 0),
-                ("step_ahead", PlayerAction.Dodge, tool.StepTicks, true, 0, 0),
-                ("step_left", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * 0.5f, 0),
-                ("step_right", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * -0.5f, 0),
-                ("step_back", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI, 0),
+                ("step_ahead", PlayerAction.Dodge, tool.StepTicks, true, 0, 2),
+                ("step_left", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * 0.5f, 18),
+                ("step_right", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI * -0.5f, 50),
+                ("step_back", PlayerAction.Dodge, tool.StepTicks, true, MathF.PI, 34),
                 ("roll", PlayerAction.Dodge, Tuning.DodgeTicks, true, 0, 1),
                 ("struck", PlayerAction.Flinch, 24, true, 0, 0),
                 ("fallen", PlayerAction.Fallen, 60, true, 0, 0),
@@ -716,7 +716,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
 
                 await ShowStrip(stage, $"{name}_{move.Id.ToString().ToLowerInvariant()}", () => main.Views.Player(true), (view, place, yaw, share) =>
                 {
-                    int last = (int)MathF.Round(share * move.Cancel);
+                    int last = (int)MathF.Round(share * (move.Duration + move.Cancel) / 2);
 
                     for (int tick = -12; tick <= last; tick++)
                     {
@@ -726,6 +726,8 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     }
                 }, gap);
             }
+
+            await ShowCombo(stage, name, tool, man, gap);
         }
 
         camera.Size = 6.2f;
@@ -748,6 +750,32 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
                     view.Hands.AddChild(main.Views.Carried(carry));
                 }
             });
+        }
+    }
+
+    // A whole combo as it is fought, with every blow cut short by the next, on as many strips as it takes to see it in steps of a few ticks.
+    private async Task ShowCombo(Node3D stage, string name, WeaponDefinition tool, Appearance look, float gap)
+    {
+        MoveDefinition[] moves = [.. tool.Style!.GroundChain.Append(tool.Style.GroundFinisher).Select(id => main.Content.Moves[id])];
+        int[] starts = [.. moves.Select((_, index) => moves.Take(index).Sum(move => move.Cancel))];
+        int end = starts[^1] + moves[^1].Duration;
+        int span = 32;
+
+        for (int part = 0; part * span < end; part++)
+        {
+            int first = part * span;
+
+            await ShowStrip(stage, $"{name}_combo_{part + 1}", () => main.Views.Player(true), (view, place, yaw, share) =>
+            {
+                int last = first + (int)MathF.Round(share * span * 6 / 7);
+
+                for (int tick = -12; tick <= last; tick++)
+                {
+                    int index = Math.Max(Array.FindLastIndex(starts, start => start <= tick), 0);
+                    PlayerState state = tick < 0 || tick >= end ? new() { Weapon = tool.Id, JumpTick = -20 } : new() { Weapon = tool.Id, Action = PlayerAction.Move, Param = (int)moves[index].Id, ActionStart = starts[index], ActionEnd = starts[index] + moves[index].Duration, JumpTick = -20 };
+                    view.Show(state, place, yaw, tick, look, "", SimTime.Delta);
+                }
+            }, gap);
         }
     }
 

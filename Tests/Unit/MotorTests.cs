@@ -227,6 +227,53 @@ internal sealed class MotorTests(Node testScene) : TestClass(testScene)
         player.State.Position.X.ShouldBeGreaterThan(2.5f);
     }
 
+    /// <summary>A step with a tool goes to any side and leaves the hero facing where it did: a target it is locked on to, or else what it looked at before the direction was pressed. Whoever sees the hero is told to which side it went.</summary>
+    [Test]
+    public void AStepAsideKeepsItsFacing()
+    {
+        foreach (WeaponId weapon in new[] { WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet })
+        {
+            for (int side = 0; side < 8; side++)
+            {
+                foreach ((bool isLocked, int before) in new[] { (false, 0), (false, 5), (true, 0), (true, 18) })
+                {
+                    string name = $"{weapon} to {side}, locked {isLocked}, pressed {before} before";
+                    float aim = Heading.Wrap(side * MathF.PI / 4);
+                    TestWorld test = new();
+                    Player player = test.Join();
+                    test.Place(player, open);
+                    player.State.Kit |= Kit.Knife | Kit.Pole | Kit.Mallet;
+                    player.State.Weapon = weapon;
+                    int target = isLocked ? test.Post.Id : 0;
+                    float facing = isLocked ? Heading.Of(Heading.Toward(player.State.Position, test.Post.State.Position, Vector3.Back)) : 0.4f;
+                    player.State.Yaw = facing;
+                    Vector3 way = Heading.Forward(facing + aim);
+                    Push(before, InputButtons.None);
+                    Vector3 from = player.State.Position;
+                    facing = isLocked ? Heading.Of(Heading.Toward(from, test.Post.State.Position, Vector3.Back)) : facing;
+                    Push(1, InputButtons.Guard);
+                    player.State.Action.ShouldBe(PlayerAction.Dodge, name);
+                    MathF.Abs(Heading.Wrap(player.State.StepAim - Heading.Wrap(Heading.Of(way) - facing))).ShouldBeLessThan(0.06f, name);
+                    player.Input = default;
+                    test.Run(TestWorld.Content.Weapons[weapon].StepTicks - 3);
+                    Vector3 gone = Heading.Flat(player.State.Position - from);
+                    gone.Length().ShouldBeInRange(1.6f, 4.8f, $"{name}: {from} to {player.State.Position}");
+                    gone.Normalized().Dot(way).ShouldBeGreaterThan(0.97f, $"{name}: {from} to {player.State.Position}, {way}");
+                    MathF.Abs(Heading.Wrap(player.State.Yaw - facing)).ShouldBeLessThan(0.1f, name);
+
+                    void Push(int ticks, InputButtons buttons)
+                    {
+                        for (int tick = 0; tick < ticks; tick++)
+                        {
+                            player.Input = PlayerInput.From(buttons, way) with { Target = target };
+                            test.Run();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>After a step aside there is a short rest before the next, however fast the button is hammered, while a press at its very end is still remembered.</summary>
     [Test]
     public void StepsAsideNeedARest()

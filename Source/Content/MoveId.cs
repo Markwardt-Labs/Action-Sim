@@ -154,5 +154,14 @@ internal enum MoveId
     Riposte,
 
     /// <summary>Skill: springing up from a fall with a blow.</summary>
-    SpringUp
+    SpringUp,
+
+    /// <summary>Third cut of the reed knife, a stab.</summary>
+    KnifeStab,
+
+    /// <summary>Fourth cut of the reed knife, there and back in one.</summary>
+    KnifeCross,
+
+    /// <summary>The wide sweep of the punt pole that ends its combo.</summary>
+    PoleFan
 }

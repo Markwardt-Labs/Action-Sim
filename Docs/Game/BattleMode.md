@@ -21,7 +21,7 @@ Whoever joins during a battle watches until the next one, or until the next roun
 
 ## Fairness between players
 
-A hero brings the looks, tools, clothes and learned skills found in the story. Health is the same for all, charms do not count, and every weapon does as much as the blade that everyone has, so that new and old heroes can meet. Everyone trains one skill, out of the memories they have found. An option gives everyone every weapon and skill, for those who have not played the story.
+A hero brings the looks, tools, clothes and learned skills found in the story. Health is the same for all, charms do not count, and every weapon is worth as much as the blade that everyone has, so that new and old heroes can meet. Everyone trains one skill, out of the memories they have found. An option gives everyone every weapon and skill, for those who have not played the story.
 
 Between players a blow does two fifths of what it does to a monster and staggers more briefly. Those numbers, and what the weapons are worth, belong to battle mode alone, so that tuning them leaves the story as it is.
 

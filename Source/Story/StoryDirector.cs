@@ -357,15 +357,13 @@ internal sealed class StoryDirector
     /// <param name="move">The move.</param>
     /// <param name="start">When it began.</param>
     /// <param name="index">Which of its hits.</param>
-    /// <param name="middle">The middle of the hit.</param>
-    /// <param name="radius">Its radius.</param>
-    public void Strike(Player player, MoveDefinition move, int start, int index, Vector3 middle, float radius)
+    public void Strike(Player player, MoveDefinition move, int start, int index)
     {
         foreach (Prop prop in props.ToArray())
         {
             if (world.Content.Props.BodyOf(prop.Id, prop.State) is not { IsTargetable: true } body
-                || !world.Combat.Touches(middle, radius, body.Position, body.Radius, body.Height, out Vector3 contact)
-                || !player.Hits.Mark(start, index, prop.Id))
+                || !world.Combat.Reaches(player.State.Position, player.State.Yaw, move.Hits[index], body.Position, body.Radius, body.Height, out Vector3 contact)
+                || !player.Hits.Mark(start, move.BlowOf(index), prop.Id))
             {
                 continue;
             }
@@ -532,13 +530,9 @@ internal sealed class StoryDirector
         Kit tools = Kit.Knife | Kit.Pole | Kit.Mallet;
         StoryBeat beat = isBegun ? State.Beat : journey.Beat;
 
-        if (beat > StoryBeat.Defeat)
+        if (beat > StoryBeat.Breach || (isBegun && beat == StoryBeat.Breach && Mark > 0))
         {
             state.Kit |= tools;
-        }
-        else if (beat > StoryBeat.Breach && (state.Kit & tools) == Kit.None)
-        {
-            state.Kit |= Kit.Knife;
         }
 
         if (beat > StoryBeat.Magpie)

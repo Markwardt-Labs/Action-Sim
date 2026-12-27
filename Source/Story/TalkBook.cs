@@ -186,7 +186,7 @@ internal sealed class TalkBook
             Say(Townsfolk.Posy, "What are THOSE?"));
         Add(TalkId.PickTool,
             Say(Townsfolk.Posy, "They're coming down in the square! Get hold of something! There, on the barrels!", FolkGesture.Point),
-            Say(Townsfolk.Posy, "The knife, the pole or the mallet. Pick one, you can't swing all three!", FolkGesture.Point));
+            Say(Townsfolk.Posy, "The knife, the pole, the mallet, take them all! But only one goes in your hands, so pick!", FolkGesture.Point));
         Add(TalkId.PosyTools,
             Say(Townsfolk.Posy, "The spade went right through it! But that thing of yours hit. Why did it hit?"),
             Say(Townsfolk.Posy, "I don't care why. Don't let go of it. Come on, the lane!"));

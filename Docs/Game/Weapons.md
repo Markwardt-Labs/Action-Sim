@@ -6,9 +6,11 @@ The gear that decides how a hero's basic fighting feels.
 
 The first tier is one plain tool for each of the first three classes, and all three come from the chores of chapter 1.
 
-- **Reed knife,** a duelist's: quick strings of three cuts, a short reach and a light side step.
-- **Punt pole,** a vanguard's: thrusts from a distance and a lunge that closes the gap, as the third blow or as the first at a foe far off.
-- **Boat mallet,** a breaker's: slow, wide swings, and a blow that is held back until it shakes and then let go, which carries on through small hits. Half held is worth something, and too long gives nothing more.
+- **Reed knife,** a duelist's: five quick cuts that flow into one another, a short reach and a light side step. It brings a single foe down faster than anything else, for whoever dives in and gets away in time.
+- **Punt pole,** a vanguard's: long thrusts, sweeps across a narrow cone ahead that drive off everyone in it, and a lunge at a foe far off. It does the least damage and is the safest: foes are kept away while they are worn down.
+- **Boat mallet,** a breaker's: slow swings with all its weight behind them, and a blow that is held back until it shakes and then let go, which carries on through small hits. It does the most damage at once, for whoever times it well. Half held is worth something, and too long gives nothing more.
+
+After the breach every hero has all three and picks the one to begin with.
 
 ## Planned
 
@@ -68,8 +70,8 @@ When two heroes with full gauges answer the same prompt, they strike as one, wit
 
 | Style | Class | Tool | Its move |
 | --- | --- | --- | --- |
-| Comboing | Duelist | A reed knife | A quick, smooth three-hit combo |
-| Lunging | Vanguard | A punt pole | A long lunge |
+| Comboing | Duelist | A reed knife | A quick, smooth five-hit combo |
+| Keeping away | Vanguard | A punt pole | A sweep that clears the way, and a long lunge |
 | Charge attacking | Breaker | A boat mallet | A charged hit, held through small blows |
 
 Each style belongs to its class, so choosing the weapon chooses the style.

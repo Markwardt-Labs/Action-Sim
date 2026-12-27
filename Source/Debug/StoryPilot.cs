@@ -176,7 +176,9 @@ internal sealed class StoryPilot(IGameContent content, Action<RequestKind, int> 
             return PlayerInput.From(sight.Tick < chargeUntil ? InputButtons.Attack : InputButtons.None, gap > 1 ? toward : Vector3.Zero, id);
         }
 
-        return PlayerInput.From(sight.Tick % 10 < 5 ? InputButtons.Attack : InputButtons.None, gap > 1 ? toward : Vector3.Zero, id);
+        // A pole is for staying out of reach: its bearer steps back from whoever comes close.
+        (float near, float far) = self.Weapon == WeaponId.Pole ? (1.5f, 2.3f) : (0, 1);
+        return PlayerInput.From(sight.Tick % 10 < 5 ? InputButtons.Attack : InputButtons.None, gap > far ? toward : gap < near ? -toward : Vector3.Zero, id);
     }
 
     private PlayerInput Try(StorySight sight)

@@ -23,6 +23,86 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         player.State.Damage.ShouldBe((int)slash.Hits[0].Power);
     }
 
+    /// <summary>A sweep reaches everybody in the cone before the hero and nobody beside or behind it.</summary>
+    [Test]
+    public void ASweepIsACone()
+    {
+        TestWorld test = new();
+        Player player = test.Join();
+        test.Slay();
+        test.Place(player, new Vector3(0, 0, -4));
+        Wield(player, WeaponId.Pole);
+        HitDefinition sweep = TestWorld.Content.Moves[MoveId.Pole2].Hits[0];
+        sweep.Spread.ShouldBeInRange(30, 60);
+        Dictionary<int, Enemy> ring = Enumerable.Range(0, 8).ToDictionary(side => side * 45, side => test.Spawn(EnemyKind.Dummy, player.State.Position + (Heading.Forward(Mathf.DegToRad(side * 45)) * 2.6f)));
+        player.State.Action = PlayerAction.Move;
+        player.State.Param = (int)MoveId.Pole2;
+        player.State.ActionStart = test.World.Tick;
+        player.State.ActionEnd = test.World.Tick + TestWorld.Content.Moves[MoveId.Pole2].Duration;
+        player.State.MoveYaw = 0;
+        test.RunTo(player, move => move.Hits[0].End);
+        ring.Where(pair => pair.Value.State.Health < pair.Value.State.MaxHealth).Select(pair => pair.Key).ShouldBe([0, 45, 315], true);
+    }
+
+    /// <summary>The first three tools each have a strength of their own. Whoever keeps striking one enemy brings it down first with the knife and last with the pole, no blow is as hard as the full one of the mallet, and the pole strikes from the farthest and the most at once.</summary>
+    [Test]
+    public void TheToolsPlayDifferently()
+    {
+        Dictionary<WeaponId, float> flow = [];
+        Dictionary<WeaponId, float> reach = [];
+        Dictionary<WeaponId, int> struck = [];
+        float hardest = Hits(WeaponId.Mallet).Max(hit => hit.Power);
+
+        foreach (WeaponId weapon in new[] { WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet })
+        {
+            TestWorld test = new();
+            Player player = test.Join();
+            test.Slay();
+            Enemy one = test.Spawn(EnemyKind.Dummy, new Vector3(0, 0, 0));
+            one.State.Health = one.State.MaxHealth = 5000;
+            test.Place(player, new Vector3(0, 0, -1.8f));
+            Wield(player, weapon);
+            int time = SimTime.Ticks(12);
+
+            for (int tick = 0; tick < time; tick++)
+            {
+                player.Input = PlayerInput.From(tick % 4 == 0 ? InputButtons.Attack : InputButtons.None, Vector3.Zero) with { Target = one.Id };
+                test.Run();
+            }
+
+            flow[weapon] = (5000 - one.State.Health) / 12f / TestWorld.Content.Weapons[weapon].BattleScale;
+            reach[weapon] = TestWorld.Content.Weapons[weapon].Style!.GroundChain.SelectMany(move => TestWorld.Content.Moves[move].Hits).Max(hit => hit.Reach + hit.Radius);
+
+            TestWorld crowd = new();
+            Player other = crowd.Join();
+            crowd.Slay();
+            crowd.Place(other, new Vector3(0, 0, -4));
+            Wield(other, weapon);
+            Enemy[] many = [.. Enumerable.Range(-2, 5).Select(side => crowd.Spawn(EnemyKind.Dummy, other.State.Position + (Heading.Forward(side * 0.36f) * 2.5f)))];
+            crowd.Tap(other, InputButtons.Attack);
+            crowd.RunTo(other, move => move.Cancel);
+            crowd.Tap(other, InputButtons.Attack);
+            crowd.RunTo(other, move => move.Cancel);
+            struck[weapon] = many.Count(enemy => enemy.State.Health < enemy.State.MaxHealth);
+        }
+
+        flow[WeaponId.Knife].ShouldBeGreaterThan(flow[WeaponId.Mallet] * 1.1f);
+        flow[WeaponId.Mallet].ShouldBeGreaterThan(flow[WeaponId.Pole] * 1.15f);
+        flow[WeaponId.Pole].ShouldBeGreaterThan(flow[WeaponId.Knife] * 0.45f, "it is weaker, but not useless");
+        hardest.ShouldBeGreaterThan(Hits(WeaponId.Knife).Max(hit => hit.Power) * 3);
+        hardest.ShouldBeGreaterThan(Hits(WeaponId.Pole).Max(hit => hit.Power) * 3);
+        reach[WeaponId.Pole].ShouldBeGreaterThan(MathF.Max(reach[WeaponId.Knife], reach[WeaponId.Mallet]) * 1.2f);
+        struck[WeaponId.Pole].ShouldBe(5);
+        struck[WeaponId.Knife].ShouldBeLessThan(4);
+
+        IEnumerable<HitDefinition> Hits(WeaponId id)
+        {
+            WeaponDefinition weapon = TestWorld.Content.Weapons[id];
+            FormDefinition style = weapon.Style.ShouldNotBeNull();
+            return style.GroundChain.Append(style.GroundFinisher).Append(weapon.ChargeFull).Where(move => move != MoveId.None).SelectMany(move => TestWorld.Content.Moves[move].Hits);
+        }
+    }
+
     /// <summary>The guard button during a chain launches a light enemy, attacks in the air keep it up, and the finisher slams it back to the ground.</summary>
     [Test]
     public void ALauncherStartsAJuggle()
@@ -811,5 +891,11 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         {
             enemy.ReadyAt[attack] = enemy.Definition.Attacks[attack] == wanted ? 0 : int.MaxValue;
         }
+    }
+
+    private void Wield(Player player, WeaponId weapon)
+    {
+        player.State.Kit |= Kit.Knife | Kit.Pole | Kit.Mallet;
+        player.State.Weapon = weapon;
     }
 }

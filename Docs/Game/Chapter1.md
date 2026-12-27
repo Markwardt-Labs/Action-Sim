@@ -19,7 +19,7 @@ A sleepy town, the day something breaks into it, and the train that leaves to fo
 - Combos, lunges and charged hits are not skills. They come with the weapon class a hero chooses.
 - Heroes have no echo energy and know nothing of skills until they defeat the first boss at the end of the chapter, a very weak Myth. It is not destroyed: wounded, it sheds some energy and flees. That is the heroes' first echo energy, and by absorbing it they become Myths themselves.
 - There is no magic, air combo, counter or reaction command before the first memories. Magic and advanced fighting come later.
-- The heroes fight with tools, not real weapons. The tools stand for the first three weapon classes: comboing, lunging and charge attacking.
+- The heroes fight with tools, not real weapons. The tools stand for the first three weapon classes: comboing, keeping away and charge attacking.
 - Weapons and charms are both gear. The three tools are the first tier of weapons, and real weapons open only after this chapter.
 - By the end the heroes still do not know what a singularity is or what is happening, only that taking that thing is what causes it.
 
@@ -70,7 +70,7 @@ The knocking of the days before was the airship, which has no engine, battering 
 
 ## Defeat
 
-Creatures pour through the break. The first are Motes, and every creature of the chapter can be reached from the ground. Posy sends the friends to three barrels in the Crook, on which stand a reed knife, a punt pole and a boat mallet. They take one each, and find that it works: a tool used for long enough holds enough of an echo to strike a thing with no firm shape. They fight down Long Lane and over the Long Walk. Through the waiting room window they see a masked figure with the box in hand, stopped to listen, until a voice tells it to hurry. The lid shuts and the phrase breaks off. From then on nobody in the town hears it, and only the game's score carries it, in fights.
+Creatures pour through the break. The first are Motes, and every creature of the chapter can be reached from the ground. Posy sends the friends to three barrels in the Crook, on which stand a reed knife, a punt pole and a boat mallet. They take all three along, each picks the one to begin with, and they find that it works: a tool used for long enough holds enough of an echo to strike a thing with no firm shape. They fight down Long Lane and over the Long Walk. Through the waiting room window they see a masked figure with the box in hand, stopped to listen, until a voice tells it to hurry. The lid shuts and the phrase breaks off. From then on nobody in the town hears it, and only the game's score carries it, in fights.
 
 They reach the outsiders as they climb back up their lines. That fight can be played well and cannot be won: the outsiders brush it aside almost gently. As the box goes up out of reach, the lanes across the water begin to stretch and fold. Posy says it first: it started when they took it. There is no game over, only the friends waking on the platform, across the water from a changed town.
 
@@ -128,7 +128,7 @@ A hero goes from someone who does chores to someone who can hold their own with 
 | 12 | Orrin blows the whistle, and the train leaves its rails | Traveling coat |
 | 13 | In the cars, the things from the shelf remember, and the friends try what they saw | First skill |
 
-- **Tools** come in three classes, each with its own swing, reach, block and side step: the **reed knife** makes a duelist, with a three-hit combo, the **punt pole** a vanguard, with a lunge, and the **boat mallet** a breaker, with a charged hit. The chores put all three in every hero's hands before the breach. A hero takes one into the fighting, any number of heroes may take the same one, and it can be swapped outside combat. The tools are the first tier of weapons: plain, one to a class, with no traits of their own.
+- **Tools** come in three classes, each with its own swing, reach, block and side step: the **reed knife** makes a duelist, with a five-hit combo, the **punt pole** a vanguard, with sweeps and a lunge, and the **boat mallet** a breaker, with a charged hit. The chores put all three in every hero's hands before the breach. From the breach on a hero has all three with one in hand, any number of heroes may fight with the same one, and it can be swapped outside combat. The tools are the first tier of weapons: plain, one to a class, with no traits of their own.
 - **Charms** are the chapter's gear. Small things found on chores and in the corners of town give a small bonus each: more health (a baker's button), a block that holds more (a knot of net twine), more from food (a cork float), harder blows (a bent nail), a quicker side step (a heron's feather) and blows that glance off (a chip of lamp glass). A hero carries two. What the friends picked up without knowing why is what helps them later.
 - **Items** are the food earned on chores, so a diligent morning means a fuller bag.
 - **Looks** come as town clothes, Dot's spare apron and Maud's old oilskin, for chores, and a traveling coat at departure.

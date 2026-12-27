@@ -51,9 +51,9 @@ internal sealed class StoryWords
 
     private readonly Dictionary<WeaponId, string> tools = new()
     {
-        [WeaponId.Knife] = "Fast and light",
-        [WeaponId.Pole] = "Long reach",
-        [WeaponId.Mallet] = "Slow, but hits hardest"
+        [WeaponId.Knife] = "Cuts one down fast",
+        [WeaponId.Pole] = "Keeps a crowd away",
+        [WeaponId.Mallet] = "One great blow"
     };
 
     private readonly Dictionary<TitleId, (string Head, string Line)> titles = new()
@@ -88,8 +88,8 @@ internal sealed class StoryWords
         [HintId.Roll] = ("Roll", "Move and press {guard} in a fight to roll. Nothing touches you while you do."),
         [HintId.Riposte] = ("Riposte", "Hold {guard} to block a blow, then press {attack} at once to answer it."),
         [HintId.SpringUp] = ("Spring up", "When you are knocked over, press {attack} to come up swinging."),
-        [HintId.Knife] = ("The reed knife", "Quick cuts, one after another. Keep pressing {attack}."),
-        [HintId.Pole] = ("The punt pole", "It reaches far. {attack} three times, or {attack} at a distance, lunges."),
+        [HintId.Knife] = ("The reed knife", "Quick cuts at one foe, five in a row. Keep pressing {attack}, and step away with {guard}."),
+        [HintId.Pole] = ("The punt pole", "It reaches far, and its sweeps drive off whatever stands before you. {attack} at a distance lunges."),
         [HintId.Mallet] = ("The boat mallet", "Slow and heavy. Keep {attack} pressed until it shakes, then let go."),
         [HintId.Sprint] = ("Sprinting", "Hold {sprint} while you walk to sprint, whenever nobody is out to fight you.")
     };
@@ -270,7 +270,7 @@ internal sealed class StoryWords
     /// <param name="own">The tool that the player has already, or null for none.</param>
     /// <returns>A heading and a line.</returns>
     public (string Head, string Line) Choice(string? own)
-        => own is null ? ("Choose one of the three", "You will come by the other two later on.") : (own, "The others are still choosing. You can change your mind.");
+        => own is null ? ("Which one goes in your hand?", "You take all three along, and can swap them when nothing is after you.") : (own, "The others are still choosing. You can change your mind.");
 
     /// <summary>Gets what a party is asked to do, as one line.</summary>
     /// <param name="id">What.</param>

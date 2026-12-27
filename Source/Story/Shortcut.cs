@@ -13,8 +13,7 @@ internal sealed class Shortcut
         kit |= beat > StoryBeat.Parcels ? Kit.BakersButton | Kit.Apron | Kit.CorkFloat : Kit.None;
         kit |= beat > StoryBeat.Reeds ? Kit.TwineKnot : Kit.None;
         kit |= beat > StoryBeat.Tipping ? Kit.Oilskin : Kit.None;
-        kit |= beat > StoryBeat.Breach ? HoldOf(tool) : Kit.None;
-        kit |= beat > StoryBeat.Halt ? Kit.Knife | Kit.Pole | Kit.Mallet : Kit.None;
+        kit |= beat > StoryBeat.Breach ? Kit.Knife | Kit.Pole | Kit.Mallet : Kit.None;
         kit |= beat > StoryBeat.LongRise ? Kit.BentNail | Kit.HeronFeather | Kit.GlassChip | Kit.Top | Kit.OarBlade | Kit.Doll : Kit.None;
         kit |= beat > StoryBeat.Departure ? Kit.TravelingCoat : Kit.None;
         HeroRecord hero = new()
@@ -29,12 +28,4 @@ internal sealed class Shortcut
         };
         return new JourneyRecord { Beat = beat, Errands = beat > StoryBeat.LongRise ? Errands.All : Errands.None, Hero = hero }.Sanitize();
     }
-
-    private Kit HoldOf(WeaponId tool)
-        => tool switch
-        {
-            WeaponId.Pole => Kit.Pole,
-            WeaponId.Mallet => Kit.Mallet,
-            _ => Kit.Knife
-        };
 }

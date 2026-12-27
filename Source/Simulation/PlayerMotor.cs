@@ -24,6 +24,10 @@ internal sealed class PlayerMotor(IGameContent content)
     private readonly float puntDeck = 0.3f;
     private readonly float sinkSpeed = 1.6f;
     private readonly float sharpest = 0.2f;
+    private readonly float farTurn = 0.7f;
+    private readonly int turnMemory = 14;
+    private readonly float stepTurnRate = 32;
+    private readonly float stepBrake = 0.12f;
 
     /// <summary>Advances a player by one tick.</summary>
     /// <param name="state">The player, which is changed in place.</param>
@@ -67,7 +71,7 @@ internal sealed class PlayerMotor(IGameContent content)
         switch (state.Action)
         {
             case PlayerAction.Idle:
-                Walk(state, input, form, state.Carry == PropKind.None ? 1 : Tuning.CarryPace, runs);
+                Walk(state, input, tick, form, state.Carry == PropKind.None ? 1 : Tuning.CarryPace, runs);
 
                 if (!Act(state, input, tick, bodies, form))
                 {
@@ -310,9 +314,17 @@ internal sealed class PlayerMotor(IGameContent content)
         }
     }
 
-    private void Walk(PlayerState state, PlayerInput input, FormDefinition form, float scale, bool runs = false)
+    private void Walk(PlayerState state, PlayerInput input, int tick, FormDefinition form, float scale, bool runs = false)
     {
         Vector3 wish = input.Wish;
+
+        // A direction is pressed a moment before the step into it. Where the hero faced until then is kept, or every step would go ahead.
+        if (state.Action != PlayerAction.Move && wish.Length() > tilt && tick - state.TurnedTick > turnMemory && MathF.Abs(Heading.Wrap(Heading.Of(wish) - state.Yaw)) > farTurn)
+        {
+            state.MoveYaw = state.Yaw;
+            state.TurnedTick = tick;
+        }
+
         Vector3 flat = Heading.Flat(state.Velocity);
         float run = Tuning.RunSpeed * form.SpeedScale * scale;
         float pace = flat.Length();
@@ -398,7 +410,7 @@ internal sealed class PlayerMotor(IGameContent content)
 
             case BufferedKind.Guard:
                 state.Buffered = BufferedKind.None;
-                return Defend(state, input, tick);
+                return Defend(state, input, tick, bodies);
 
             default:
                 return false;
@@ -559,7 +571,7 @@ internal sealed class PlayerMotor(IGameContent content)
         return true;
     }
 
-    private bool Defend(PlayerState state, PlayerInput input, int tick)
+    private bool Defend(PlayerState state, PlayerInput input, int tick, IReadOnlyList<BodyInfo> bodies)
     {
         Vector3 wish = input.Wish;
         bool pushes = wish.Length() > tilt;
@@ -579,11 +591,14 @@ internal sealed class PlayerMotor(IGameContent content)
             }
 
             bool rolls = weapon.Id == WeaponId.Blade || Has(state, Talents.Roll);
+            float facing = Find(bodies, input.Target) is { IsTargetable: true } target ? Heading.Of(Heading.Toward(state.Position, target.Position, Heading.Forward(state.Yaw)))
+                : state.TurnedTick > 0 && tick - state.TurnedTick <= turnMemory ? state.MoveYaw
+                : state.Yaw;
             state.MoveYaw = Heading.Of(wish);
             state.Yaw = rolls ? state.MoveYaw : state.Yaw;
             state.SafeUntil = Math.Max(state.SafeUntil, tick + (rolls ? Math.Max(weapon.StepSafeTicks, Tuning.RollSafeTicks) : weapon.StepSafeTicks));
             state.StepFrom = tick + weapon.StepTicks + Tuning.DodgeRestTicks;
-            Enter(state, PlayerAction.Dodge, rolls ? 1 : 0, tick, weapon.StepTicks);
+            Enter(state, PlayerAction.Dodge, rolls ? 1 : state.StepParam(state.MoveYaw - facing), tick, weapon.StepTicks);
             return true;
         }
 
@@ -647,6 +662,7 @@ internal sealed class PlayerMotor(IGameContent content)
         state.ActionEnd = tick + duration;
         state.Buffered = BufferedKind.None;
         state.Gliding = false;
+        state.TurnedTick = 0;
     }
 
     private void Free(PlayerState state)
@@ -677,7 +693,7 @@ internal sealed class PlayerMotor(IGameContent content)
 
         if (move.IsMobile)
         {
-            Walk(state, input, form, 0.8f);
+            Walk(state, input, tick, form, 0.8f);
 
             if (target is { } aimed)
             {
@@ -792,7 +808,7 @@ internal sealed class PlayerMotor(IGameContent content)
                 }
 
                 state.Buffered = BufferedKind.None;
-                return Defend(state, input, tick);
+                return Defend(state, input, tick, bodies);
 
             case BufferedKind.Jump when state.Grounded || (state.AirJumps < 1 && Has(state, Talents.AirJump)):
                 Free(state);
@@ -878,10 +894,11 @@ internal sealed class PlayerMotor(IGameContent content)
         WeaponDefinition weapon = content.Weapons[state.Wielded];
         bool rolls = state.Param == 1;
         float start = weapon.StepSpeed * (state.Wears(CharmId.HeronFeather) ? Tuning.FeatherPace : 1) * (rolls && weapon.Id != WeaponId.Blade ? Tuning.RollPace : 1);
-        float speed = Mathf.Lerp(start, start * 0.3f, (float)time / weapon.StepTicks);
+        float share = (float)time / weapon.StepTicks;
+        float speed = rolls ? Mathf.Lerp(start, start * 0.3f, share) : start * Mathf.Lerp(1, stepBrake, Mathf.SmoothStep(0.3f, 0.85f, share));
         Vector3 flat = Heading.Forward(state.MoveYaw) * speed;
         state.Velocity = new Vector3(flat.X, state.Velocity.Y, flat.Z);
-        state.Yaw = rolls ? state.MoveYaw : state.Yaw;
+        state.Yaw = rolls ? state.MoveYaw : Heading.Turn(state.Yaw, state.MoveYaw - state.StepAim, stepTurnRate * delta);
 
         if (time >= weapon.StepTicks - 5 && Act(state, input, tick, bodies, form))
         {
@@ -899,12 +916,12 @@ internal sealed class PlayerMotor(IGameContent content)
     {
         WeaponDefinition weapon = content.Weapons[state.Wielded];
         int time = tick - state.ActionStart;
-        Walk(state, input, form, Tuning.ChargePace);
+        Walk(state, input, tick, form, Tuning.ChargePace);
 
         if (state.Buffered == BufferedKind.Guard)
         {
             state.Buffered = BufferedKind.None;
-            Defend(state, input, tick);
+            Defend(state, input, tick, bodies);
             return;
         }
 

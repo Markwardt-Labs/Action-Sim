@@ -469,44 +469,76 @@ internal sealed class MoveBook
             {
                 Id = MoveId.Knife1,
                 Name = "Reed Cut",
-                Duration = 34,
-                Cancel = 17,
-                LungeStart = 2,
-                LungeEnd = 9,
-                LungeSpeed = 13,
-                Advance = 2.5f,
-                Reach = 0.85f,
-                TurnEnd = 9,
-                Hits = [new() { Start = 8, End = 13, Reach = 0.95f, Radius = 1.15f, Power = 9, Push = 1.5f, Stun = 30 }]
+                Duration = 30,
+                Cancel = 14,
+                LungeStart = 1,
+                LungeEnd = 8,
+                LungeSpeed = 15,
+                Advance = 3,
+                Reach = 0.8f,
+                TurnEnd = 8,
+                Hits = [new() { Start = 7, End = 11, Reach = 0.95f, Radius = 1.05f, Power = 8, Push = 0.8f, Stun = 28 }]
             },
             new()
             {
                 Id = MoveId.Knife2,
                 Name = "Back Cut",
-                Duration = 34,
-                Cancel = 17,
-                LungeStart = 2,
+                Duration = 30,
+                Cancel = 14,
+                LungeStart = 1,
+                LungeEnd = 8,
+                LungeSpeed = 14,
+                Advance = 3,
+                Reach = 0.8f,
+                TurnEnd = 8,
+                Hits = [new() { Start = 7, End = 11, Reach = 0.95f, Radius = 1.05f, Power = 8, Push = 0.8f, Stun = 28 }]
+            },
+            new()
+            {
+                Id = MoveId.KnifeStab,
+                Name = "Reed Thrust",
+                Duration = 32,
+                Cancel = 15,
+                LungeStart = 1,
                 LungeEnd = 9,
-                LungeSpeed = 13,
-                Advance = 2.5f,
-                Reach = 0.85f,
+                LungeSpeed = 16,
+                Advance = 4,
+                Reach = 0.8f,
                 TurnEnd = 9,
-                Hits = [new() { Start = 8, End = 13, Reach = 0.95f, Radius = 1.15f, Power = 9, Push = 1.5f, Stun = 32 }]
+                Hits = [new() { Start = 8, End = 12, Reach = 1.1f, Radius = 0.95f, Power = 10, Push = 0.8f, Stun = 30 }]
+            },
+            new()
+            {
+                Id = MoveId.KnifeCross,
+                Name = "Crossing Cuts",
+                Duration = 38,
+                Cancel = 21,
+                LungeStart = 1,
+                LungeEnd = 13,
+                LungeSpeed = 14,
+                Advance = 3,
+                Reach = 0.8f,
+                TurnEnd = 13,
+                Hits =
+                [
+                    new() { Start = 6, End = 10, Reach = 0.95f, Radius = 1.05f, Power = 6, Push = 0.6f, Stun = 28 },
+                    new() { Start = 13, End = 17, Reach = 0.95f, Radius = 1.05f, Power = 8, Push = 0.8f, Stun = 30 }
+                ]
             },
             new()
             {
                 Id = MoveId.Knife3,
                 Name = "Last Cut",
-                Duration = 50,
-                Cancel = 34,
+                Duration = 48,
+                Cancel = 28,
                 IsFinisher = true,
-                LungeStart = 3,
+                LungeStart = 2,
                 LungeEnd = 13,
-                LungeSpeed = 15,
+                LungeSpeed = 16,
                 Advance = 4,
-                Reach = 0.9f,
+                Reach = 0.85f,
                 TurnEnd = 13,
-                Hits = [new() { Start = 13, End = 19, Reach = 1.1f, Radius = 1.35f, Power = 17, Push = 7, Lift = 3, Stun = 44, Flags = HitFlags.Finisher }]
+                Hits = [new() { Start = 13, End = 18, Reach = 1.05f, Radius = 1.2f, Power = 18, Push = 4, Stun = 42, Flags = HitFlags.Finisher }]
             },
             new()
             {
@@ -525,7 +557,7 @@ internal sealed class MoveBook
             }
         ];
 
-    // Long and even. The far end of the pole is where it strikes, and the last blow carries its holder along.
+    // Long and even. The far end of the pole is where it strikes, its sweeps clear what stands ahead, and none of its blows but the lunge brings its holder close.
     private IEnumerable<MoveDefinition> Pole()
         =>
         [
@@ -534,32 +566,47 @@ internal sealed class MoveBook
                 Id = MoveId.Pole1,
                 Name = "Pole Thrust",
                 Duration = 44,
-                Cancel = 25,
+                Cancel = 24,
                 LungeStart = 3,
                 LungeEnd = 12,
-                LungeSpeed = 11,
-                Advance = 2,
-                Reach = 1.9f,
+                LungeSpeed = 9,
+                Advance = 1.5f,
+                Reach = 2.3f,
                 TurnEnd = 12,
                 Hits =
                 [
-                    new() { Start = 12, End = 17, Reach = 2.5f, Radius = 0.8f, Power = 14, Push = 3, Stun = 36 },
-                    new() { Start = 12, End = 17, Reach = 1.1f, Radius = 0.8f, Power = 9, Push = 3, Stun = 30 }
+                    new() { Start = 12, End = 17, Reach = 2.75f, Radius = 0.75f, Power = 11, Push = 4.5f, Stun = 36 },
+                    new() { Start = 12, End = 17, Reach = 1.2f, Radius = 0.9f, Power = 8, Push = 4.5f, Stun = 32, IsPart = true }
                 ]
             },
             new()
             {
                 Id = MoveId.Pole2,
                 Name = "Pole Sweep",
-                Duration = 48,
-                Cancel = 28,
+                Duration = 50,
+                Cancel = 27,
                 LungeStart = 3,
                 LungeEnd = 12,
-                LungeSpeed = 9,
-                Advance = 1.5f,
-                Reach = 1.7f,
+                LungeSpeed = 6,
+                Advance = 1,
+                Reach = 2.1f,
                 TurnEnd = 12,
-                Hits = [new() { Start = 13, End = 20, Reach = 1.3f, Radius = 1.75f, Power = 11, Push = 4, Stun = 36 }]
+                Hits = [new() { Start = 13, End = 20, Reach = 0, Radius = 3.1f, Spread = 45, Power = 9, Push = 8, Stun = 42 }]
+            },
+            new()
+            {
+                Id = MoveId.PoleFan,
+                Name = "Wide Sweep",
+                Duration = 64,
+                Cancel = 40,
+                IsFinisher = true,
+                LungeStart = 4,
+                LungeEnd = 16,
+                LungeSpeed = 6,
+                Advance = 1,
+                Reach = 2.1f,
+                TurnEnd = 16,
+                Hits = [new() { Start = 17, End = 25, Reach = 0, Radius = 3.3f, Spread = 60, Power = 15, Push = 12, Lift = 3, Stun = 54, Flags = HitFlags.Finisher }]
             },
             new()
             {
@@ -572,9 +619,9 @@ internal sealed class MoveBook
                 LungeEnd = 24,
                 LungeSpeed = 27,
                 Advance = 17,
-                Reach = 1.5f,
+                Reach = 1.9f,
                 TurnEnd = 16,
-                Hits = [new() { Start = 12, End = 26, Reach = 2.1f, Radius = 1.1f, Power = 21, Push = 9, Lift = 3, Stun = 46, Flags = HitFlags.Finisher }]
+                Hits = [new() { Start = 12, End = 26, Reach = 2.3f, Radius = 1, Power = 16, Push = 9, Lift = 3, Stun = 46, Flags = HitFlags.Finisher }]
             },
             new()
             {
@@ -590,7 +637,7 @@ internal sealed class MoveBook
                 Advance = 2,
                 Reach = 1.6f,
                 TurnEnd = 12,
-                Hits = [new() { Start = 11, End = 18, Reach = 2, Height = 0.6f, Radius = 1.05f, Power = 13, Push = 4, Stun = 34 }]
+                Hits = [new() { Start = 11, End = 18, Reach = 2, Height = 0.6f, Radius = 1.05f, Power = 11, Push = 6, Stun = 36 }]
             }
         ];
 
@@ -602,75 +649,75 @@ internal sealed class MoveBook
             {
                 Id = MoveId.Mallet1,
                 Name = "Mallet Swing",
-                Duration = 56,
-                Cancel = 36,
-                LungeStart = 6,
-                LungeEnd = 18,
-                LungeSpeed = 10,
+                Duration = 78,
+                Cancel = 52,
+                LungeStart = 14,
+                LungeEnd = 28,
+                LungeSpeed = 9,
                 Advance = 2.5f,
                 Reach = 1,
-                TurnEnd = 18,
-                Hits = [new() { Start = 18, End = 25, Reach = 1.2f, Radius = 1.6f, Power = 19, Push = 5, Stun = 42 }]
+                TurnEnd = 28,
+                Hits = [new() { Start = 28, End = 34, Reach = 1.25f, Height = 0.8f, Radius = 1.6f, Power = 26, Push = 6, Stun = 50 }]
             },
             new()
             {
                 Id = MoveId.Mallet2,
                 Name = "Backswing",
-                Duration = 64,
-                Cancel = 46,
+                Duration = 86,
+                Cancel = 58,
                 IsFinisher = true,
-                LungeStart = 6,
-                LungeEnd = 20,
-                LungeSpeed = 10,
+                LungeStart = 12,
+                LungeEnd = 29,
+                LungeSpeed = 9,
                 Advance = 2.5f,
                 Reach = 1,
-                TurnEnd = 20,
-                Hits = [new() { Start = 20, End = 28, Reach = 1.2f, Radius = 1.8f, Power = 25, Push = 9, Lift = 4, Stun = 50, Flags = HitFlags.Finisher }]
+                TurnEnd = 29,
+                Hits = [new() { Start = 29, End = 37, Reach = 1.2f, Radius = 1.85f, Power = 34, Push = 11, Lift = 4, Stun = 56, Flags = HitFlags.Finisher }]
             },
             new()
             {
                 Id = MoveId.MalletHalf,
                 Name = "Heavy Blow",
-                Duration = 50,
-                Cancel = 34,
+                Duration = 66,
+                Cancel = 44,
                 IsFinisher = true,
-                LungeStart = 0,
-                LungeEnd = 8,
+                LungeStart = 2,
+                LungeEnd = 13,
                 LungeSpeed = 12,
                 Advance = 4,
                 Reach = 1,
-                TurnEnd = 8,
-                Hits = [new() { Start = 8, End = 14, Reach = 1.3f, Height = 0.8f, Radius = 1.7f, Power = 33, Push = 8, Lift = 3, Stun = 46, Flags = HitFlags.Finisher }]
+                TurnEnd = 13,
+                Hits = [new() { Start = 13, End = 19, Reach = 1.3f, Height = 0.8f, Radius = 1.7f, Power = 34, Push = 8, Lift = 3, Stun = 50, Flags = HitFlags.Finisher }]
             },
             new()
             {
                 Id = MoveId.MalletSmash,
                 Name = "Great Blow",
-                Duration = 62,
-                Cancel = 46,
+                Duration = 76,
+                Cancel = 54,
                 IsFinisher = true,
-                LungeStart = 0,
-                LungeEnd = 9,
+                LungeStart = 2,
+                LungeEnd = 13,
                 LungeSpeed = 16,
                 Advance = 6,
                 Reach = 1,
-                TurnEnd = 9,
-                Hits = [new() { Start = 9, End = 16, Reach = 1.4f, Height = 0.7f, Radius = 2.6f, Power = 60, Push = 11, Lift = 6, Stun = 60, Flags = HitFlags.Finisher | HitFlags.Launch }]
+                TurnEnd = 13,
+                Hits = [new() { Start = 13, End = 20, Reach = 1.4f, Height = 0.7f, Radius = 2.6f, Power = 72, Push = 11, Lift = 6, Stun = 64, Flags = HitFlags.Finisher | HitFlags.Launch }]
             },
             new()
             {
                 Id = MoveId.MalletAir,
                 Name = "Falling Blow",
-                Duration = 46,
-                Cancel = 34,
+                Duration = 56,
+                Cancel = 40,
                 IsAerial = true,
-                Hop = 1.2f,
-                LungeStart = 2,
-                LungeEnd = 14,
+                Hop = 1.8f,
+                LungeStart = 4,
+                LungeEnd = 19,
                 LungeSpeed = 9,
                 Advance = 2,
-                TurnEnd = 14,
-                Hits = [new() { Start = 14, End = 22, Reach = 1.1f, Height = 0.5f, Radius = 1.6f, Power = 19, Push = 5, Lift = -8, Stun = 44, Flags = HitFlags.Slam }]
+                TurnEnd = 19,
+                Hits = [new() { Start = 19, End = 27, Reach = 1.1f, Height = 0.5f, Radius = 1.6f, Power = 26, Push = 5, Lift = -8, Stun = 48, Flags = HitFlags.Slam }]
             }
         ];
 

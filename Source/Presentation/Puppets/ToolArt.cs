@@ -35,4 +35,7 @@ internal sealed record ToolArt
 
     /// <summary>Holding a swing back while it builds up.</summary>
     public required Grasp Charge { get; init; }
+
+    /// <summary>How the body stands meanwhile, or null for a tool that no swing is held back with.</summary>
+    public Stance? Coil { get; init; }
 }

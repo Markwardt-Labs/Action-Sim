@@ -106,6 +106,9 @@ internal sealed partial class PlayerView : Node3D
     /// <summary>Where the point of the blade is, or the hand when there is none.</summary>
     public Vector3 BladeTip => gear?.Blade is { } blade ? blade.GlobalTransform * new Vector3(0, gear.BladeLength, 0) : puppet.Bone(BodyBone.RightHand).GlobalPosition;
 
+    /// <summary>Whether the tool of the hero has just fallen onto the ground.</summary>
+    public bool HasLanded => Visible && animator.HasLanded;
+
     /// <summary>Where the blade in the right hand is, which runs along its own Y axis from the hand, or where the hand is when it is empty.</summary>
     public Transform3D Blade => (gear?.Blade ?? puppet.Bone(BodyBone.RightHand)).GlobalTransform;
 
@@ -132,8 +135,6 @@ internal sealed partial class PlayerView : Node3D
             Dress(wanted.Look, wanted.Form, wanted.Weapon, wanted.IsEating);
         }
 
-        Vector3 step = isPlaced && delta > 0 ? Heading.Flat(position - last) : Vector3.Zero;
-
         if (!isPlaced || position.DistanceTo(last) > 5)
         {
             isPlaced = true;
@@ -155,7 +156,7 @@ internal sealed partial class PlayerView : Node3D
         facing = yaw;
         animator.Bank = bank;
         animator.Jolt = MathF.Max(0, animator.Jolt - (delta * 4.5f));
-        animator.Update(state, tick, pace, velocity.Y, delta, step.Length() > 0.01f ? Heading.Wrap(Heading.Of(step) - yaw) : 0);
+        animator.Update(state, tick, pace, velocity.Y, delta);
         gear?.Slide(animator.Slide, state.Riding != 0);
         puppet.Apply(animator.Pose, 1 - animator.Both);
         puppet.Swing(animator.Turn, animator.Lift);

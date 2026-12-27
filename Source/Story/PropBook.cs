@@ -27,11 +27,8 @@ internal sealed class PropBook
     /// <summary>The stage of a tool that stands on a barrel and is offered. At any later one the barrel is still there.</summary>
     public int Offered { get; } = 1;
 
-    /// <summary>The stage of a tool that somebody took off its barrel.</summary>
+    /// <summary>The stage of a barrel whose tools are all taken.</summary>
     public int Taken { get; } = 2;
-
-    /// <summary>The stage of a tool that was left standing on its barrel.</summary>
-    public int Left { get; } = 3;
 
     /// <summary>How wide the barrel under a tool is.</summary>
     public float BarrelRadius { get; } = 0.4f;

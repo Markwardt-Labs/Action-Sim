@@ -1,6 +1,6 @@
 namespace Markwardt.ActionSim;
 
-/// <summary>A span of ticks in which an action can strike, with the ball that strikes and what the blow does.</summary>
+/// <summary>A span of ticks in which an action can strike, with the ball that strikes, or the slice of one, and what the blow does.</summary>
 internal sealed record HitDefinition
 {
     /// <summary>The first tick it strikes in, counted from the start of the action.</summary>
@@ -18,6 +18,9 @@ internal sealed record HitDefinition
     /// <summary>The radius of the ball.</summary>
     public float Radius { get; init; } = 1.5f;
 
+    /// <summary>How far to either side of straight ahead the blow falls, in degrees seen from the attacker. A ball around the attacker with a small spread is a cone.</summary>
+    public float Spread { get; init; } = 180;
+
     /// <summary>The damage before the attacker's strength.</summary>
     public float Power { get; init; }
 
@@ -29,6 +32,9 @@ internal sealed record HitDefinition
 
     /// <summary>How many ticks the victim reels.</summary>
     public int Stun { get; init; } = 26;
+
+    /// <summary>Whether it is one blow together with the hit before it, so that whoever stands where they meet feels only that one.</summary>
+    public bool IsPart { get; init; }
 
     /// <summary>What else the blow does.</summary>
     public HitFlags Flags { get; init; }

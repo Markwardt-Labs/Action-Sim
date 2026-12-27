@@ -65,7 +65,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         still.At(50).ShouldBe(still.Beats[0]);
     }
 
-    /// <summary>Every move of the hero has animations of its own that exist, in the order of their ticks, and cover the move from its start. One that is done in the air also has a flight of its own, because the animations were made on the ground.</summary>
+    /// <summary>Every move of the hero is drawn from its start, by animations that exist or by a body that goes its own way, in the order of their ticks. One that is done in the air also has a flight of its own, because the animations were made on the ground.</summary>
     [Test]
     public void EveryMoveIsDrawn()
     {
@@ -82,12 +82,21 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
                 art.ShouldNotBeSameAs(plain, move.Name);
             }
 
-            art.Steps.ShouldNotBeEmpty(move.Name);
-            art.Steps[0].Tick.ShouldBe(0, move.Name);
-            Check(art.Steps, move.Name);
-            art.StepAt(0).ShouldBe(0, move.Name);
-            art.StepAt(art.Steps[^1].Tick - 0.5f).ShouldBe(Math.Max(art.Steps.Length - 2, 0), move.Name);
-            art.StepAt(move.Duration).ShouldBe(art.Steps.Length - 1, move.Name);
+            (art.Steps.Length == 0).ShouldBe(art.Body is not null, move.Name);
+
+            if (art.Body is not null)
+            {
+                Check(art, move);
+            }
+            else
+            {
+                art.Steps[0].Tick.ShouldBe(0, move.Name);
+                Check(art.Steps, move.Name);
+                art.StepAt(0).ShouldBe(0, move.Name);
+                art.StepAt(art.Steps[^1].Tick - 0.5f).ShouldBe(Math.Max(art.Steps.Length - 2, 0), move.Name);
+                art.StepAt(move.Duration).ShouldBe(art.Steps.Length - 1, move.Name);
+            }
+
             (art.Flight is not null).ShouldBe(move.IsAerial || move.RiseTick >= 0, move.Name);
 
             if (art.Flight is { } flight)
@@ -126,8 +135,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
                 int duration = content.Moves[move].Duration;
                 MoveArt art = book.Find(move, id);
                 art.ShouldNotBeSameAs(plain, name);
-                art.Steps[0].Tick.ShouldBe(0, name);
-                Check(art.Steps, name);
+                Check(art, content.Moves[move]);
                 (art.Wield is null).ShouldBe(tool is null, name);
 
                 if (art.Wield is not { } wield)
@@ -383,6 +391,25 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         }
 
         return [.. placed.Select(bone => bone.Origin)];
+    }
+
+    // The body goes from the first tick to no later than the last, both arms with it, and a tool that takes them both leads them alone.
+    private void Check(MoveArt art, MoveDefinition move)
+    {
+        Footwork body = art.Body.ShouldNotBeNull(move.Name);
+        Rise([.. body.Beats.Select(beat => beat.Tick)]);
+        (art.Right is null).ShouldBe(art.Wield is not null, move.Name);
+        (art.Left is null).ShouldBe(art.Wield is not null, move.Name);
+        Rise([.. (art.Right?.Beats ?? []).Select(beat => beat.Tick)]);
+        Rise([.. (art.Left?.Beats ?? []).Select(beat => beat.Tick)]);
+        (art.Lands ?? 0).ShouldBeInRange(0, move.Cancel, move.Name);
+
+        void Rise(int[] ticks)
+        {
+            ticks.FirstOrDefault().ShouldBe(0, move.Name);
+            ticks.LastOrDefault().ShouldBeLessThanOrEqualTo(move.Duration, move.Name);
+            ticks.Zip(ticks.Skip(1)).ShouldAllBe(pair => pair.First < pair.Second, move.Name);
+        }
     }
 
     private void Check(ClipStep[] steps, string name)

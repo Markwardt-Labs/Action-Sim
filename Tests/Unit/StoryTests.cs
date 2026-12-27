@@ -105,14 +105,11 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
 
         Player first = world.Players[0];
         Player guest = world.Players[1];
-        guest.State.Kit |= Kit.Mallet;
         Take(first, WeaponId.Knife);
-        (first.State.Kit & (Kit.Knife | Kit.Pole | Kit.Mallet)).ShouldBe(Kit.Knife);
         Take(first, WeaponId.Pole);
-        (first.State.Kit & (Kit.Knife | Kit.Pole | Kit.Mallet)).ShouldBe(Kit.Pole, "nobody keeps two");
         Take(guest, WeaponId.Mallet);
         Take(guest, WeaponId.Pole);
-        guest.State.Kit.HasFlag(Kit.Mallet | Kit.Pole).ShouldBeTrue("what one brought along is not taken away");
+        first.State.Weapon.ShouldBe(WeaponId.Pole, "two may well pick the same");
         story.State.Objective.ShouldBe(ObjectiveId.TakeTool);
 
         foreach (Player player in world.Players.Skip(2))
@@ -121,7 +118,7 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         }
 
         story.State.Objective.ShouldNotBe(ObjectiveId.TakeTool);
-        offered.Select(prop => (book[prop.State.Kind].Tool, prop.State.Stage)).ShouldBe([(WeaponId.Knife, book.Left), (WeaponId.Pole, book.Taken), (WeaponId.Mallet, book.Taken)], true);
+        offered.Select(prop => (book[prop.State.Kind].Tool, prop.State.Stage)).ShouldBe(tools.Select(tool => (tool, book.Taken)), true);
         offered.ShouldAllBe(prop => prop.State.Verb == Verb.None && book.BodyOf(prop.Id, prop.State) != null);
 
         void Take(Player player, WeaponId tool)
@@ -133,7 +130,21 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
             test.Tap(player, InputButtons.Reaction);
             test.Run(2);
             player.State.Weapon.ShouldBe(tool);
+            player.State.Kit.HasFlag(Kit.Knife | Kit.Pole | Kit.Mallet).ShouldBeTrue("whoever picks one takes all three along");
         }
+    }
+
+    /// <summary>A friend who joins once the tools are chosen has all three as well, and one of them in hand.</summary>
+    [Test]
+    public void ALateFriendIsArmed()
+    {
+        TestWorld test = Begin(StoryBeat.Breach, WeaponId.Pole);
+        StoryDirector story = test.World.Story.ShouldNotBeNull();
+        Run(test, WeaponId.Pole, () => story.State.Beat == StoryBeat.Breach && story.Mark > 0);
+        Player late = test.World.Add("Late", Appearance.Plain, new HeroRecord()).ShouldNotBeNull();
+        test.Run(2);
+        late.State.Kit.HasFlag(Kit.Knife | Kit.Pole | Kit.Mallet).ShouldBeTrue();
+        tools.ShouldContain(late.State.Weapon);
     }
 
     /// <summary>Three friends run the errands of the changed town, beat the Magpie, leave on the train and learn a skill each.</summary>

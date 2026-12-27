@@ -19,7 +19,7 @@ internal sealed partial class ToolPanel : HudPanel
                 [
                     ("Damage", own.Blow / (float)tools.Max(other => other.Measures.Blow)),
                     ("Speed", own.Pace / tools.Max(other => other.Measures.Pace)),
-                    ("Reach", own.Range / tools.Max(other => other.Measures.Range)),
+                    ("Reach", own.Reach / tools.Max(other => other.Measures.Reach)),
                     ("Block", own.Block / (float)tools.Max(other => other.Measures.Block))
                 ]));
         }
@@ -34,7 +34,7 @@ internal sealed partial class ToolPanel : HudPanel
     private readonly Color plate = new(0.1f, 0.08f, 0.2f, 0.9f);
     private readonly float wide = 272;
     private readonly float tall = 212;
-    private readonly float more = 72;
+    private readonly float row = 21;
     private readonly float gap = 18;
     private readonly float highest = 126;
     private readonly float top = 1.95f;
@@ -156,7 +156,7 @@ internal sealed partial class ToolPanel : HudPanel
 
         for (int index = 0; index < seen.Length; index++)
         {
-            laid.Add((seen[index].Tool, new Rect2(middles[index] + shift - (wide * 0.5f), foot - tall + ((1 - shown) * 24), wide, tall + (more * unfolded.GetValueOrDefault(seen[index].Tool)))));
+            laid.Add((seen[index].Tool, new Rect2(middles[index] + shift - (wide * 0.5f), foot - tall + ((1 - shown) * 24), wide, tall + (((cards[seen[index].Tool].Text.Count * row) + 9) * unfolded.GetValueOrDefault(seen[index].Tool)))));
         }
     }
 
@@ -192,16 +192,16 @@ internal sealed partial class ToolPanel : HudPanel
         float open = box.Size.Y - tall;
         float y = box.Position.Y + 96;
 
-        foreach (string row in card.Text)
+        foreach (string text in card.Text)
         {
-            ui.Write(this, ui.Text, new Vector2(box.Position.X + 18, y), row, 18, ui.Paper with { A = 0.85f * shown * MathF.Max(0, (unfolded.GetValueOrDefault(tool) * 3) - 2) }, outline: 0);
-            y += 21;
+            ui.Write(this, ui.Text, new Vector2(box.Position.X + 18, y), text, 18, ui.Paper with { A = 0.85f * shown * MathF.Max(0, (unfolded.GetValueOrDefault(tool) * 3) - 2) }, outline: 0);
+            y += row;
         }
 
         for (int index = 0; index < card.Bars.Count; index++)
         {
             (string name, float share) = card.Bars[index];
-            float height = box.Position.Y + 98 + open + (index * 21);
+            float height = box.Position.Y + 98 + open + (index * row);
             bool isBest = share > 0.999f;
             Rect2 bar = new(box.Position.X + 92, height - 10, wide - 112, 10);
             ui.Write(this, ui.Text, new Vector2(box.Position.X + 18, height), name, 18, (isBest ? ui.Gold : ui.Paper) with { A = shown }, outline: 0);

@@ -20,12 +20,12 @@ internal sealed class WeaponBook
                 Id = WeaponId.Knife,
                 Name = "Reed Knife",
                 Class = WeaponClass.Duelist,
-                Text = "Three quick cuts, one after another. Short, light and easy to break off.",
-                BattleScale = 1.55f,
-                Style = Style("Reed Knife", [MoveId.Knife1, MoveId.Knife2], MoveId.Knife3, MoveId.None, [MoveId.KnifeAir]),
+                Text = "Dive in and cut one foe down before it can answer: five quick cuts, a short reach, a light side step.",
+                BattleScale = 1.35f,
+                Style = Style("Reed Knife", [MoveId.Knife1, MoveId.Knife2, MoveId.KnifeStab, MoveId.KnifeCross], MoveId.Knife3, MoveId.None, [MoveId.KnifeAir]),
                 GuardStrength = 85,
                 StepTicks = 20,
-                StepSpeed = 14.5f,
+                StepSpeed = 16,
                 StepSafeTicks = 14
             },
             new()
@@ -33,26 +33,26 @@ internal sealed class WeaponBook
                 Id = WeaponId.Pole,
                 Name = "Punt Pole",
                 Class = WeaponClass.Vanguard,
-                Text = "Reaches far, and lunges further. Strongest at the tip.",
-                BattleScale = 1.36f,
-                Style = Style("Punt Pole", [MoveId.Pole1, MoveId.Pole2], MoveId.PoleLunge, MoveId.PoleLunge, [MoveId.PoleAir]),
+                Text = "Long thrusts, strongest at the tip, and sweeps that drive off whatever stands before you. Safe, but its blows are light.",
+                BattleScale = 1.7f,
+                Style = Style("Punt Pole", [MoveId.Pole1, MoveId.Pole2], MoveId.PoleFan, MoveId.PoleLunge, [MoveId.PoleAir]),
                 StepTicks = 24,
-                StepSpeed = 12.5f
+                StepSpeed = 13.5f
             },
             new()
             {
                 Id = WeaponId.Mallet,
                 Name = "Boat Mallet",
                 Class = WeaponClass.Breaker,
-                Text = "Slow and heavy. Hold the swing back to let it build, and small blows will not stop it.",
-                BattleScale = 1.1f,
+                Text = "One great blow at the right moment. Hold the swing back to let it build, and small blows will not stop it.",
+                BattleScale = 1.3f,
                 Style = Style("Boat Mallet", [MoveId.Mallet1], MoveId.Mallet2, MoveId.None, [MoveId.MalletAir]) with { SpeedScale = 0.94f },
                 GuardStrength = 130,
                 StepTicks = 27,
-                StepSpeed = 11,
+                StepSpeed = 12,
                 ChargeFrom = MoveId.Mallet1,
-                ChargeStart = 9,
-                ChargeTicks = 46,
+                ChargeStart = 14,
+                ChargeTicks = 48,
                 ChargeHalf = MoveId.MalletHalf,
                 ChargeFull = MoveId.MalletSmash
             }

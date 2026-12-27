@@ -12,11 +12,8 @@ internal sealed record HeroMeasures
     /// <summary>How many blows fall in a second while the hero keeps striking.</summary>
     public float Pace { get; init; }
 
-    /// <summary>How far the longest blow reaches, in meters.</summary>
+    /// <summary>How far the longest blow of the combo reaches, in meters, without what a charged one shakes around it.</summary>
     public float Reach { get; init; }
-
-    /// <summary>From how far off a combo still reaches somebody, in meters, with the leap that goes into its longest blow.</summary>
-    public float Range { get; init; }
 
     /// <summary>How much a block takes before it breaks.</summary>
     public int Block { get; init; }
@@ -35,9 +32,9 @@ internal sealed record HeroMeasures
     [
         ("Health", Whole(Health), Health / 90f, false),
         ("Block", Whole(Block), Block / 170f, false),
-        ("Strongest blow", Whole(Blow), Blow / 72f, false),
+        ("Strongest blow", Whole(Blow), Blow / 84f, false),
         ("Blows a second", Broken(Pace), Pace / 3.6f, false),
-        ("Reach", $"{Broken(Reach)} m", Reach / 4.4f, false),
+        ("Reach", $"{Broken(Reach)} m", Reach / 3.8f, false),
         ("Side step", $"{Broken(Step)} m", Step / 4.6f, false),
         ("Food heals", $"{Food}%", Food / 160f, false),
         ("Blows felt", $"{Harm}%", Harm / 100f, true)
@@ -58,15 +55,14 @@ internal sealed record HeroMeasures
         int beat = chain.Sum(move => content.Moves[move].Cancel);
         HitDefinition[] hits = [.. moves.SelectMany(move => move.Hits)];
 
-        // A step begins at its full speed and has less than a third of it left at the end.
-        float step = weapon.StepSpeed * (hero.Wears(CharmId.HeronFeather) ? Tuning.FeatherPace : 1) * 0.65f * weapon.StepTicks * SimTime.Delta;
+        // A step goes at its full speed for a third of its time and then comes nearly to a stop.
+        float step = weapon.StepSpeed * (hero.Wears(CharmId.HeronFeather) ? Tuning.FeatherPace : 1) * 0.626f * weapon.StepTicks * SimTime.Delta;
         return new HeroMeasures
         {
             Health = Tuning.StoryHealth + (hero.Wears(CharmId.BakersButton) ? Tuning.ButtonHealth : 0),
             Blow = (int)MathF.Round(hits.Select(hit => hit.Power).DefaultIfEmpty(0).Max() * (hero.Wears(CharmId.BentNail) ? Tuning.NailPower : 1)),
             Pace = beat > 0 ? chain.Length * SimTime.TicksPerSecond / (float)beat : 0,
-            Reach = hits.Select(hit => hit.Reach + hit.Radius).DefaultIfEmpty(0).Max(),
-            Range = chain.Select(move => content.Moves[move]).SelectMany(move => move.Hits.Select(hit => hit.Reach + hit.Radius + MathF.Min(move.Advance, move.LungeSpeed * (move.LungeEnd - move.LungeStart) * SimTime.Delta))).DefaultIfEmpty(0).Max(),
+            Reach = chain.SelectMany(move => content.Moves[move].Hits).Select(hit => hit.Reach + hit.Radius).DefaultIfEmpty(0).Max(),
             Block = weapon.GuardOf(hero),
             Step = step,
             Food = hero.Wears(CharmId.CorkFloat) ? Tuning.FloatShare : 100,

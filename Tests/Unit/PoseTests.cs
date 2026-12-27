@@ -455,7 +455,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 gear.OffBlade.ShouldBeNull();
                 bool isLong = arts.Tool(weapon.Id) is not null;
 
-                void Case(string name, int last, Func<int, PlayerState> state, float least = 0.2f, float pace = 0, Func<int, float>? rise = null, float aim = 0, bool isClear = true, bool isJoined = false)
+                void Case(string name, int last, Func<int, PlayerState> state, float least = 0.2f, float pace = 0, Func<int, float>? rise = null, bool isClear = true, bool isJoined = false)
                 {
                     HeroAnimator animator = new(clips, arts, content);
                     animator.Measure(puppet);
@@ -464,7 +464,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                     {
                         PlayerState now = tick < 0 ? new PlayerState { Grounded = state(0).Grounded } : state(tick);
                         now.Weapon = weapon.Id;
-                        Pose(puppet, animator, now, FormId.Base, tick, pace, rise?.Invoke(tick) ?? 0, gear, aim);
+                        Pose(puppet, animator, now, FormId.Base, tick, pace, rise?.Invoke(tick) ?? 0, gear);
                         string moment = $"{weapon.Name}, body {body}: {name} at {tick}";
                         Check(moment, puppet, tool, gear.BladeLength, least, isLong ? 0.12f : 0.14f, isClear && now.Grounded, gear.Butt);
 
@@ -486,9 +486,9 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                     Case($"moving at {pace}", pace > 0 ? 160 : 320, _ => new PlayerState(), pace: pace);
                 }
 
-                foreach (float aim in new[] { 0, 0.5f, 1, 1.5f })
+                foreach (float aim in new[] { 0, 0.25f, 0.5f, 0.75f, 1, 1.25f, 1.5f, 1.75f })
                 {
-                    Case($"side step to {aim}", weapon.StepTicks + 10, tick => tick > weapon.StepTicks ? new PlayerState { ActionStart = weapon.StepTicks } : new PlayerState { Action = PlayerAction.Dodge }, aim: aim * MathF.PI, pace: 6);
+                    Case($"side step to {aim}", weapon.StepTicks + 10, tick => tick > weapon.StepTicks ? new PlayerState { ActionStart = weapon.StepTicks } : new PlayerState { Action = PlayerAction.Dodge, Param = new PlayerState().StepParam(aim * MathF.PI) });
                 }
 
                 Case("jump", 60, _ => new PlayerState { Grounded = false }, pace: 3, rise: tick => 11 - (tick * 0.5f));
@@ -566,24 +566,24 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             FormDefinition style = weapon.Style.ShouldNotBeNull();
             MoveDefinition[] combo = [.. style.GroundChain.Append(style.GroundFinisher).Select(id => content.Moves[id])];
             (PlayerAction Action, int Param, int Ticks) idle = (PlayerAction.Idle, 0, 30);
-            Follow("combo", 0, 0, [idle, .. combo.Select(move => (PlayerAction.Move, (int)move.Id, move == combo[^1] ? move.Duration : move.Cancel)), idle]);
+            Follow("combo", 0, [idle, .. combo.Select(move => (PlayerAction.Move, (int)move.Id, move == combo[^1] ? move.Duration : move.Cancel)), idle]);
 
             foreach (float pace in new[] { 0, 7.2f })
             {
                 foreach (MoveDefinition move in moves)
                 {
-                    Follow($"{move.Name} at {pace}", pace, 0, idle, (PlayerAction.Move, (int)move.Id, move.Duration), idle);
+                    Follow($"{move.Name} at {pace}", pace, idle, (PlayerAction.Move, (int)move.Id, move.Duration), idle);
                 }
 
-                Follow($"guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, 90), (PlayerAction.Guard, (int)GuardStance.Lowered, Tuning.GuardLowerTicks), idle);
-                Follow($"broken guard at {pace}", pace, 0, idle, (PlayerAction.Guard, 0, 40), (PlayerAction.Flinch, 1, Tuning.GuardBreakStun), idle);
-                Follow($"bread at {pace}", pace, 0, idle, (PlayerAction.Item, 0, Tuning.ItemTicks), idle);
-                Follow($"struck at {pace}", pace, 0, idle, (PlayerAction.Flinch, 0, 24), idle);
-                Follow($"roll at {pace}", pace, 0, idle, (PlayerAction.Dodge, 1, Tuning.DodgeTicks), idle);
+                Follow($"guard at {pace}", pace, idle, (PlayerAction.Guard, 0, 90), (PlayerAction.Guard, (int)GuardStance.Lowered, Tuning.GuardLowerTicks), idle);
+                Follow($"broken guard at {pace}", pace, idle, (PlayerAction.Guard, 0, 40), (PlayerAction.Flinch, 1, Tuning.GuardBreakStun), idle);
+                Follow($"bread at {pace}", pace, idle, (PlayerAction.Item, 0, Tuning.ItemTicks), idle);
+                Follow($"struck at {pace}", pace, idle, (PlayerAction.Flinch, 0, 24), idle);
+                Follow($"roll at {pace}", pace, idle, (PlayerAction.Dodge, 1, Tuning.DodgeTicks), idle);
 
-                foreach (float aim in new[] { 0, 0.5f, 1, 1.5f })
+                foreach (float aim in new[] { 0, 0.25f, 0.5f, 0.75f, 1, 1.25f, 1.5f, 1.75f })
                 {
-                    Follow($"side step to {aim} at {pace}", pace, aim * MathF.PI, idle, (PlayerAction.Dodge, 0, weapon.StepTicks), idle);
+                    Follow($"side step to {aim} at {pace}", pace, idle, (PlayerAction.Dodge, new PlayerState().StepParam(aim * MathF.PI), weapon.StepTicks), idle);
                 }
             }
 
@@ -591,11 +591,11 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
             {
                 if (content.Moves.Find(blow) is { } move)
                 {
-                    Follow(move.Name, 0, 0, idle, (PlayerAction.Move, (int)weapon.ChargeFrom, weapon.ChargeStart), (PlayerAction.Charge, 0, built), (PlayerAction.Move, (int)blow, move.Duration), idle);
+                    Follow(move.Name, 0, idle, (PlayerAction.Move, (int)weapon.ChargeFrom, weapon.ChargeStart), (PlayerAction.Charge, 0, built), (PlayerAction.Move, (int)blow, move.Duration), idle);
                 }
             }
 
-            void Follow(string name, float pace, float aim, params (PlayerAction Action, int Param, int Ticks)[] parts)
+            void Follow(string name, float pace, params (PlayerAction Action, int Param, int Ticks)[] parts)
             {
                 HeroAnimator animator = new(clips, arts, content);
                 animator.Measure(puppet);
@@ -606,7 +606,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
                 {
                     for (int tick = start; tick < start + ticks; tick++)
                     {
-                        Pose(puppet, animator, new PlayerState { Action = action, Param = param, ActionStart = start, Weapon = weapon.Id, JumpTick = -100 }, FormId.Base, tick, action == PlayerAction.Idle ? pace : 0, 0, gear, action == PlayerAction.Dodge ? aim : 0);
+                        Pose(puppet, animator, new PlayerState { Action = action, Param = param, ActionStart = start, Weapon = weapon.Id, JumpTick = -100 }, FormId.Base, tick, action == PlayerAction.Idle ? pace : 0, 0, gear);
                         places.Add(Ends(puppet, gear));
                     }
 
@@ -920,10 +920,10 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     private bool IsAloft(MoveDefinition move)
         => move.IsAerial || move.RiseTick >= 0;
 
-    private void Pose(Puppet puppet, HeroAnimator animator, PlayerState state, FormId form, int tick, float pace = 0, float rise = 0, PuppetGear? gear = null, float aim = 0)
+    private void Pose(Puppet puppet, HeroAnimator animator, PlayerState state, FormId form, int tick, float pace = 0, float rise = 0, PuppetGear? gear = null)
     {
         state.Form = form;
-        animator.Update(state, tick, pace, rise, SimTime.Delta, aim);
+        animator.Update(state, tick, pace, rise, SimTime.Delta);
         gear?.Slide(animator.Slide);
         puppet.Apply(animator.Pose, 1 - animator.Both);
         puppet.Swing(animator.Turn, animator.Lift);

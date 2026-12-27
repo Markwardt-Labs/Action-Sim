@@ -36,6 +36,8 @@ internal sealed class EventDirector
     private readonly GameClient client;
     private readonly Dictionary<int, (PlayerAction Action, int Param, int Start, int Jump, int Beats)> doing = [];
     private readonly Dictionary<int, (Vector3 Place, float Gone)> strides = [];
+    private readonly HashSet<int> landed = [];
+    private readonly Color dust = new(0.93f, 0.88f, 0.8f, 0.7f);
     private readonly float stride = 1.35f;
     private readonly float earshot = 24;
     private readonly Color foe = new(1, 0.35f, 0.6f);
@@ -314,6 +316,7 @@ internal sealed class EventDirector
             }
 
             doing[line.Id] = now;
+            Land(line.Id, state);
             Tread(line.Id, state.Position, state.Grounded && state.Riding == 0 && state.Action is PlayerAction.Idle, -17);
         }
 
@@ -439,7 +442,7 @@ internal sealed class EventDirector
     private IEnumerable<(int Tick, SoundKind Sound)> Beats(PlayerState state)
         => state.Action switch
         {
-            PlayerAction.Move when content.Moves.Find((MoveId)state.Param) is { } move => [.. move.Hits.Select(hit => (IsHeavy(hit.Flags, hit.Power) ? hit.Start - 6 : hit.Start - 2, SwingOf(state.Wielded, hit))), .. move.Shots.Select(shot => (shot.Tick, SoundKind.Shot))],
+            PlayerAction.Move when content.Moves.Find((MoveId)state.Param) is { } move => [.. move.Hits.Select(hit => (IsHeavy(hit.Flags, hit.Power) || state.Wielded == WeaponId.Mallet ? hit.Start - 6 : hit.Start - 2, SwingOf(state.Wielded, hit))), .. move.Shots.Select(shot => (shot.Tick, SoundKind.Shot))],
             PlayerAction.Charge => [(6, SoundKind.ChargeUp), (content.Weapons[state.Wielded].ChargeTicks, SoundKind.ChargeFull)],
             _ => []
         };
@@ -459,6 +462,28 @@ internal sealed class EventDirector
     // The ground below a place, which is level in the arenas only.
     private Vector3 Foot(Vector3 place)
         => place with { Y = camera.Ground?.Floor(place, 1.2f) ?? 0 };
+
+    // A heavy tool that falls onto the ground shakes it, throws up dust and is heard, the more the harder its blow, whether it met anybody or not.
+    private void Land(int id, PlayerState state)
+    {
+        if (world.Player(id) is not { HasLanded: true } player)
+        {
+            landed.Remove(id);
+            return;
+        }
+
+        if (!landed.Add(id))
+        {
+            return;
+        }
+
+        float weight = Math.Clamp((content.Moves.Find((MoveId)state.Param)?.Hits.Max(hit => hit.Power) ?? 0) / 72, 0.3f, 1);
+        Vector3 place = Foot(player.BladeTip) + new Vector3(0, 0.05f, 0);
+        effects.Ring(place, dust, 0.2f, 1.2f + (2 * weight), 0.24f + (0.16f * weight), 0.62f);
+        effects.Burst(place, dust, (int)(8 + (16 * weight)), 2 + (3.5f * weight), 0.55f, 0.1f + (0.08f * weight), SparkShape.Soft, 3, 1.4f);
+        sounds.Play(SoundKind.MalletHit, place, -12 + (8 * weight), 0.86f - (0.16f * weight));
+        camera.Shake(id == world.SelfId ? 0.08f + (0.42f * weight) : 0);
+    }
 
     // Lets the steps of somebody be heard, each as what the ground there is made of.
     private void Tread(int id, Vector3 place, bool isWalking, float volume)

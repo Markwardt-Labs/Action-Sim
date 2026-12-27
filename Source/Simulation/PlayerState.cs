@@ -6,6 +6,9 @@ namespace Markwardt.ActionSim;
 /// </summary>
 internal sealed class PlayerState : IEntityState
 {
+    private readonly int firstStep = 2;
+    private readonly int stepWays = 64;
+
     /// <summary>The position of the feet.</summary>
     public Vector3 Position { get; set; }
 
@@ -153,7 +156,7 @@ internal sealed class PlayerState : IEntityState
     /// <summary>Who dealt the last blow, to strike back at.</summary>
     public int HurtBy { get; set; }
 
-    /// <summary>The direction a dodge or a vault travels in.</summary>
+    /// <summary>The direction a dodge or a vault travels in, or where the hero faced before it began to turn at <see cref="TurnedTick"/>.</summary>
     public float MoveYaw { get; set; }
 
     /// <summary>What the hero can do beyond what everyone can.</summary>
@@ -192,6 +195,9 @@ internal sealed class PlayerState : IEntityState
     /// <summary>The tick from which the hero can step aside again.</summary>
     public int StepFrom { get; set; }
 
+    /// <summary>When the hero last began to turn far around to walk elsewhere, or zero once it has done something else.</summary>
+    public int TurnedTick { get; set; }
+
     /// <summary>When a blow was last given or taken, or zero.</summary>
     public int FoughtTick { get; set; }
 
@@ -203,6 +209,9 @@ internal sealed class PlayerState : IEntityState
 
     /// <summary>What the player truly has in hand: a form brings blades of its own.</summary>
     public WeaponId Wielded => Form == FormId.Base ? Weapon : WeaponId.Blade;
+
+    /// <summary>Which way a side step goes, as an angle to the left of where the body faces. A roll always goes ahead.</summary>
+    public float StepAim => Param < firstStep ? 0 : Heading.Wrap((Param - firstStep) * MathF.Tau / stepWays);
 
     /// <summary>Whether the player is in the fight and still standing.</summary>
     public bool IsAlive => Action is not (PlayerAction.Fallen or PlayerAction.Watch);
@@ -294,6 +303,7 @@ internal sealed class PlayerState : IEntityState
         LoweredTick = stream.Whole(LoweredTick);
         FoughtTick = stream.Whole(FoughtTick);
         StepFrom = stream.Whole(StepFrom);
+        TurnedTick = stream.Whole(TurnedTick);
     }
 
     /// <summary>
@@ -329,6 +339,12 @@ internal sealed class PlayerState : IEntityState
         GuardWear = wear;
         GuardFrom = wear > 0 ? Math.Max(GuardFrom, tick) : GuardFrom;
     }
+
+    /// <summary>Gets the parameter of a side step, which tells everyone who sees it which way it goes.</summary>
+    /// <param name="aim">The way as an angle to the left of where the body faces.</param>
+    /// <returns>The parameter, never that of a roll.</returns>
+    public int StepParam(float aim)
+        => firstStep + Mathf.PosMod((int)MathF.Round(aim * stepWays / MathF.Tau), stepWays);
 
     /// <summary>Copies the player.</summary>
     /// <returns>A copy that shares nothing with this one.</returns>

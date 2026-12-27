@@ -30,6 +30,30 @@ internal sealed class CombatResolver(World world)
         return middle.DistanceTo(nearest) <= radius + bodyRadius;
     }
 
+    /// <summary>Tests whether a blow reaches an upright body from where the attacker stands.</summary>
+    /// <param name="attacker">Where the attacker stands.</param>
+    /// <param name="yaw">Where it faces.</param>
+    /// <param name="hit">The blow.</param>
+    /// <param name="foot">Where the body stands.</param>
+    /// <param name="bodyRadius">The radius of the body.</param>
+    /// <param name="bodyHeight">The height of the body.</param>
+    /// <param name="contact">Where on the body it lands.</param>
+    /// <returns>Whether it does.</returns>
+    public bool Reaches(Vector3 attacker, float yaw, HitDefinition hit, Vector3 foot, float bodyRadius, float bodyHeight, out Vector3 contact)
+    {
+        Vector3 forward = Heading.Forward(yaw);
+
+        if (!Touches(attacker + (forward * hit.Reach) + new Vector3(0, hit.Height, 0), hit.Radius, foot, bodyRadius, bodyHeight, out contact))
+        {
+            return false;
+        }
+
+        // A body that stands beside the slice still sticks into it with its side, the more of it the closer it is.
+        Vector3 way = Heading.Flat(foot - attacker);
+        float distance = way.Length();
+        return hit.Spread >= 180 || distance <= bodyRadius || way.AngleTo(forward) - MathF.Asin(bodyRadius / distance) <= Mathf.DegToRad(hit.Spread);
+    }
+
     /// <summary>Lets every attack under way strike whatever it reaches.</summary>
     public void Step()
     {
@@ -322,22 +346,20 @@ internal sealed class CombatResolver(World world)
                 continue;
             }
 
-            Vector3 middle = state.Position + (Heading.Forward(state.Yaw) * hit.Reach) + new Vector3(0, hit.Height, 0);
-
             if (move.Id == MoveId.Rebound)
             {
-                Rebound(player, middle, hit.Radius);
+                Rebound(player, state.Position + (Heading.Forward(state.Yaw) * hit.Reach) + new Vector3(0, hit.Height, 0), hit.Radius);
                 continue;
             }
 
-            world.Story?.Strike(player, move, start, index, middle, hit.Radius);
+            world.Story?.Strike(player, move, start, index);
 
             foreach (Enemy enemy in world.Enemies)
             {
-                if (Touches(middle, hit.Radius, enemy.State.Position, enemy.Definition.Radius, enemy.Definition.Height, out Vector3 contact)
+                if (Reaches(state.Position, state.Yaw, hit, enemy.State.Position, enemy.Definition.Radius, enemy.Definition.Height, out Vector3 contact)
                     && enemy.State.IsTargetable
                     && world.Tick >= enemy.SafeUntil
-                    && player.Hits.Mark(start, index, enemy.Id))
+                    && player.Hits.Mark(start, move.BlowOf(index), enemy.Id))
                 {
                     StrikeEnemy(enemy, hit, hit.Power * scale, player, state.Position, contact);
                 }
@@ -347,8 +369,8 @@ internal sealed class CombatResolver(World world)
             {
                 if (!world.AreRivals(player, rival)
                     || !rival.State.IsAlive
-                    || !Touches(middle, hit.Radius, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
-                    || !player.Hits.Mark(start, index, rival.Id))
+                    || !Reaches(state.Position, state.Yaw, hit, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
+                    || !player.Hits.Mark(start, move.BlowOf(index), rival.Id))
                 {
                     continue;
                 }
@@ -395,14 +417,12 @@ internal sealed class CombatResolver(World world)
                 continue;
             }
 
-            Vector3 middle = state.Position + (Heading.Forward(state.Yaw) * hit.Reach) + new Vector3(0, hit.Height, 0);
-
             foreach (Player player in world.Players)
             {
                 PlayerState victim = player.State;
 
                 if (!victim.IsAlive
-                    || !Touches(middle, hit.Radius, victim.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
+                    || !Reaches(state.Position, state.Yaw, hit, victim.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
                     || !enemy.Hits.Mark(enemy.AttackStart, index, player.Id))
                 {
                     continue;

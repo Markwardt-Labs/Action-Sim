@@ -1,8 +1,8 @@
 namespace Markwardt.ActionSim;
 
 /// <summary>
-/// Bends single limbs of a pose by hand, for what the animations do not hold: legs by the angles of their joints and arms by where
-/// they point.
+/// Bends a pose by hand, for what the animations do not hold: legs by the angles of their joints, arms by where they point, and a
+/// whole body by where it stands.
 /// </summary>
 /// <param name="rig">The skeleton the poses are for.</param>
 internal sealed class PoseBender(BodyRig rig)
@@ -11,6 +11,9 @@ internal sealed class PoseBender(BodyRig rig)
     private readonly float upperTwist = 0.25f;
     private readonly float lowerTwist = 0.65f;
     private readonly float handHeight = 0.07f;
+    private readonly float hangingToes = 2.4f;
+    private readonly float highestHeel = 1.15f;
+    private readonly float heelStep = 0.08f;
     private readonly Vector3 fist = new(0.074f, -0.03f, 0.002f);
     private readonly BodyBone[] soles = [BodyBone.LeftFoot, BodyBone.LeftToes, BodyBone.RightFoot, BodyBone.RightToes];
     private readonly Vector3 elbow = new(0.55f, -0.8f, -0.3f);
@@ -208,6 +211,27 @@ internal sealed class PoseBender(BodyRig rig)
         Point(pose, side, chest, bow, forearm, Closed(side, shaft, palm), weight);
     }
 
+    /// <summary>Has the trunk, the head and both legs stand in a way that is written by hand. The arms hang on it as they were.</summary>
+    /// <param name="pose">The pose to change.</param>
+    /// <param name="stance">How the body stands.</param>
+    public void Stand(BodyPose pose, Stance stance)
+    {
+        Quaternion hips = Turned(stance.Hips);
+        Quaternion chest = Turned(stance.Chest);
+        Quaternion head = Turned(new Vector3(stance.Chest.X * 0.12f, (stance.Chest.Y * 0.25f) + stance.Nod, stance.Chest.Z * 0.3f));
+        pose.Hips = rig.Joint(BodyBone.Hips) + stance.Place;
+        Face(pose, BodyBone.Hips, hips);
+        Face(pose, BodyBone.Spine, hips.Slerp(chest, 0.36f));
+        Face(pose, BodyBone.Chest, hips.Slerp(chest, 0.7f));
+        Face(pose, BodyBone.UpperChest, chest);
+        Face(pose, BodyBone.Neck, chest.Slerp(head, 0.5f));
+        Face(pose, BodyBone.Head, head);
+        Face(pose, BodyBone.LeftShoulder, chest);
+        Face(pose, BodyBone.RightShoulder, chest);
+        Plant(pose, 1, stance.Left, stance.LeftOut);
+        Plant(pose, -1, stance.Right, stance.RightOut);
+    }
+
     /// <summary>Moves a leg toward a pose of its own.</summary>
     /// <param name="pose">The pose to change.</param>
     /// <param name="side">One for the left leg, minus one for the right.</param>
@@ -278,6 +302,69 @@ internal sealed class PoseBender(BodyRig rig)
         Vector3 way = (arm.Upper.Normalized() * MathF.Sqrt(1 - (fall * fall))) + (Vector3.Down * fall);
         return arm with { Upper = way, Lower = way };
     }
+
+    // Sets a foot down in a place and bends the leg to it. A foot too far behind for a leg stands on its ball with the heel up, and one off the ground lets its toes hang.
+    private void Plant(BodyPose pose, int side, Vector3 place, float outward)
+    {
+        (BodyBone thigh, BodyBone shin, BodyBone foot, BodyBone toes) = side > 0
+            ? (BodyBone.LeftUpperLeg, BodyBone.LeftLowerLeg, BodyBone.LeftFoot, BodyBone.LeftToes)
+            : (BodyBone.RightUpperLeg, BodyBone.RightLowerLeg, BodyBone.RightFoot, BodyBone.RightToes);
+        Quaternion way = new(Vector3.Up, side * Mathf.DegToRad(outward));
+        Vector3 sole = joints[(int)toes] - joints[(int)foot];
+        Vector3 ball = place + new Vector3(0, joints[(int)foot].Y + rig.GlobalRests[0].Origin.Y - joints[0].Y, 0) + (way * sole);
+        Vector3 hip = At(pose, thigh).Origin;
+        float upper = joints[(int)thigh].DistanceTo(joints[(int)shin]);
+        float lower = joints[(int)shin].DistanceTo(joints[(int)foot]);
+        float longest = (upper + lower) * 0.995f;
+        float heel = MathF.Min(place.Y * hangingToes, 0.6f);
+        Vector3 ankle = Ankle(heel);
+
+        while (hip.DistanceTo(ankle) > longest && heel < highestHeel)
+        {
+            Vector3 raised = Ankle(heel + heelStep);
+
+            // A foot too far ahead would only get further away.
+            if (hip.DistanceTo(raised) >= hip.DistanceTo(ankle))
+            {
+                break;
+            }
+
+            heel += heelStep;
+            ankle = raised;
+        }
+
+        Vector3 straight = (ankle - hip).Normalized();
+        float far = Math.Clamp(hip.DistanceTo(ankle), MathF.Abs(upper - lower) + 0.05f, longest);
+        Vector3 ahead = (way * new Vector3(side * 0.12f, 0, 1)) + ((Facing(pose, BodyBone.Hips) * Rest(BodyBone.Hips).Inverse()) * Vector3.Back * 0.5f);
+        Vector3 bend = (ahead - (straight * ahead.Dot(straight))).Normalized();
+        float along = ((upper * upper) + (far * far) - (lower * lower)) / (2 * far);
+        Vector3 knee = (straight * along) + (bend * MathF.Sqrt(MathF.Max((upper * upper) - (along * along), 0)));
+        Face(pose, thigh, Leaning(joints[(int)shin] - joints[(int)thigh], knee, bend));
+        Face(pose, shin, Leaning(joints[(int)foot] - joints[(int)shin], (straight * far) - knee, bend));
+        Face(pose, foot, way * new Quaternion(Vector3.Right, heel));
+        Face(pose, toes, place.Y > 0.02f ? way * new Quaternion(Vector3.Right, heel) : way);
+
+        Vector3 Ankle(float heel)
+            => ball - (way * new Quaternion(Vector3.Right, heel) * sole);
+    }
+
+    // How a bone is turned that runs one way at rest, with its front ahead, and another way now with its front elsewhere.
+    private Quaternion Leaning(Vector3 rest, Vector3 now, Vector3 front)
+        => (Upright(now, front) * Upright(rest, Vector3.Back).Inverse()).GetRotationQuaternion();
+
+    private Basis Upright(Vector3 way, Vector3 front)
+    {
+        Vector3 up = -way.Normalized();
+        Vector3 ahead = (front - (up * front.Dot(up))).Normalized();
+        return new Basis(up.Cross(ahead), up, ahead);
+    }
+
+    private Quaternion Turned(Vector3 degrees)
+        => new Quaternion(Vector3.Up, Mathf.DegToRad(degrees.X)) * new Quaternion(Vector3.Right, Mathf.DegToRad(degrees.Y)) * new Quaternion(Vector3.Back, Mathf.DegToRad(degrees.Z));
+
+    // Turns a bone against how it is at rest, in the space the body stands in.
+    private void Face(BodyPose pose, BodyBone bone, Quaternion turned)
+        => pose.Rotations[(int)bone] = ((rig.Parents[(int)bone] < 0 ? Quaternion.Identity : Facing(pose, (BodyBone)rig.Parents[(int)bone]).Inverse()) * turned * Rest(bone)).Normalized();
 
     // A share of how the chest is turned. In a body that spins the further it turns around the more of that counts, up to all of it when it shows its back, since a mere share would leap to the other side there.
     private Quaternion Following(Quaternion turned, float share, float spin)
