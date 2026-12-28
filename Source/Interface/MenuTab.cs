@@ -3,8 +3,11 @@ namespace Markwardt.LingeringSky;
 /// <summary>The pages of the title screen.</summary>
 internal enum MenuTab
 {
-    /// <summary>The player's journeys through the story.</summary>
-    Story,
+    /// <summary>Begin a new journey through the story.</summary>
+    Start,
+
+    /// <summary>Go on with a journey that is under way.</summary>
+    Load,
 
     /// <summary>Join a friend's story.</summary>
     Company,

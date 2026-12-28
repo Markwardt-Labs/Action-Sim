@@ -884,7 +884,9 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         GameClient bo = Game.Join("Bo");
         (await Driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).Contains($"1/{Tuning.MaxPlayers},", StringComparison.Ordinal))).ShouldBeTrue();
         bo.Start();
-        (await Driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).Contains("round 1", StringComparison.Ordinal))).ShouldBeTrue();
+
+        // The simulated match only goes so far in a frame, and frames are slow while the town behind the title is built.
+        (await Driver.Until(() => list.ItemCount == 1 && list.GetItemText(0).Contains("round 1", StringComparison.Ordinal), 60)).ShouldBeTrue();
 
         list.Select(0);
         list.EmitSignal(ItemList.SignalName.ItemSelected, 0);

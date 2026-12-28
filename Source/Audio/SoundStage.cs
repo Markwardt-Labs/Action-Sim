@@ -125,6 +125,18 @@ internal sealed partial class SoundStage : Node
     public void Prepare(AmbienceKind kind)
         => bank.Ambiences.Prepare(kind);
 
+    /// <summary>Takes over a piece of music once it is made, so that turning to it costs nothing when its moment comes.</summary>
+    /// <param name="track">The piece.</param>
+    /// <returns>Whether it is there.</returns>
+    public bool Fetch(MusicTrack track)
+        => Fetch(tunes, track);
+
+    /// <summary>Takes over what can be heard in a place once it is made, so that turning to it costs nothing when somebody gets there.</summary>
+    /// <param name="kind">What can be heard there.</param>
+    /// <returns>Whether it is there.</returns>
+    public bool Fetch(AmbienceKind kind)
+        => Fetch(bank.Ambiences, kind);
+
     /// <summary>Takes over the loudness the player has set.</summary>
     public void Apply()
     {
@@ -204,6 +216,18 @@ internal sealed partial class SoundStage : Node
             AudioServer.SetBusName(AudioServer.BusCount - 1, name);
             AudioServer.SetBusSend(AudioServer.BusCount - 1, "Master");
         }
+    }
+
+    private bool Fetch<T>(ILoopBook<T> book, T kind)
+        where T : struct, Enum
+    {
+        if (!book.IsReady(kind))
+        {
+            return false;
+        }
+
+        book.Get(kind);
+        return true;
     }
 
     private StringName BusOf(SoundKind kind)

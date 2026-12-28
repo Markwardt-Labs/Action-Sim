@@ -102,7 +102,10 @@ internal interface IInputBindings
     /// <summary>Turn to the next page.</summary>
     StringName PageOn { get; }
 
-    /// <summary>Makes the actions known to the engine. Doing so twice changes nothing.</summary>
+    /// <summary>
+    /// Makes the actions known to the engine, and lets the keys the hero is walked with move the cursor of menus as the arrows do.
+    /// Doing so twice changes nothing.
+    /// </summary>
     void Install();
 
     /// <summary>Names what an action is on.</summary>
@@ -180,6 +183,7 @@ internal sealed class InputBindings : IInputBindings
         [JoyButton.DpadLeft] = ("D-pad left", "D-pad left"),
         [JoyButton.DpadRight] = ("D-pad right", "D-pad right")
     };
+    private readonly List<(StringName Action, InputEvent Key)> steering = [];
     private float deadZone = 0.25f;
 
     /// <inheritdoc />
@@ -394,6 +398,7 @@ internal sealed class InputBindings : IInputBindings
         // The engine moves the cursor of its menus with a gamepad, but binds no button to choose or to go back.
         Lend("ui_accept", Pad(JoyButton.A));
         Lend("ui_cancel", Pad(JoyButton.B));
+        Steer();
     }
 
     /// <inheritdoc />
@@ -531,6 +536,33 @@ internal sealed class InputBindings : IInputBindings
         foreach (InputEvent input in Held(action, false).Concat(Held(action, true)).Concat(sticks))
         {
             InputMap.ActionAddEvent(action, input);
+        }
+
+        Steer();
+    }
+
+    // Gives the directions of the engine's menus the keys that movement is on now, and takes back those it had from here before.
+    private void Steer()
+    {
+        foreach ((StringName action, InputEvent key) in steering)
+        {
+            InputMap.ActionEraseEvent(action, key);
+        }
+
+        steering.Clear();
+        StringName[] pages = [PageBack, PageOn];
+
+        foreach ((StringName walk, StringName step) in new (StringName, StringName)[] { (MoveLeft, "ui_left"), (MoveRight, "ui_right"), (MoveForward, "ui_up"), (MoveBack, "ui_down") })
+        {
+            // A key that turns the pages of a menu keeps doing that.
+            foreach (InputEvent key in Held(walk, false).Where(input => input is InputEventKey && !pages.Any(page => InputMap.HasAction(page) && InputMap.ActionHasEvent(page, input))))
+            {
+                if (!InputMap.ActionHasEvent(step, key))
+                {
+                    InputMap.ActionAddEvent(step, key);
+                    steering.Add((step, key));
+                }
+            }
         }
     }
 

@@ -25,6 +25,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         backstage.Views.Prepare();
         screens = backstage.Screens(matchmaker);
         TestScene.AddChild(screens.Sounds);
+        TestScene.AddChild(screens.Titles);
         OS.AddLogger(watch);
     }
 
@@ -37,6 +38,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Made.Sounds.Hush();
         await driver.Wait(0.2);
         Made.Sounds.QueueFree();
+        Made.Titles.QueueFree();
     }
 
     /// <summary>Lets go of every key and takes down whatever a test that failed has left standing.</summary>
@@ -78,8 +80,10 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
         Button[] choices = Choices(menu);
-        choices.Select(button => button.Text).ShouldBe(["Journeys", "Join a Friend", "Settings", "Quit"]);
+        choices.Select(button => button.Text).ShouldBe(["Start", "Load", "Join", "Settings", "Quit"]);
         choices[0].HasFocus().ShouldBeTrue();
+        choices[1].Disabled.ShouldBeTrue("no journey is under way");
+        choices[1].FocusMode.ShouldBe(Control.FocusModeEnum.None);
         choices[2].GrabFocus();
         choices[2].HasFocus().ShouldBeTrue();
 
@@ -112,7 +116,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
 
         driver.Press(menu, "Battle Mode");
         await driver.Frames(2);
-        driver.Press(menu, "Host a Match");
+        driver.Press(Column(menu), "Host");
         await driver.Frames(2);
         LineEdit name = driver.Below(menu).OfType<LineEdit>().First();
         name.Text = "Ada";
@@ -143,12 +147,12 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         hosted.ShouldBe(28123);
         battle.ShouldBe(BattleKind.Teams);
 
-        driver.Press(menu, "Join a Match");
+        driver.Press(Column(menu), "Join");
         await driver.Frames(2);
         LineEdit address = driver.Below(menu).OfType<LineEdit>().Single(field => field.PlaceholderText.Contains("192.168", StringComparison.Ordinal));
         address.Text = "10.1.2.3:4567";
         address.EmitSignal(LineEdit.SignalName.TextChanged, address.Text);
-        driver.Press(menu, "Join");
+        driver.Press(Page(menu), "Join");
         joined.ShouldBe("10.1.2.3:4567");
         Settings.Address.ShouldBe("10.1.2.3:4567");
         joined = "";
@@ -164,10 +168,10 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The story page tells how far each of the player's journeys has come, begins the one that is chosen, and gives one up only when asked twice.</summary>
+    /// <summary>A new journey takes an empty place, or one that holds a journey only when asked twice.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
-    public async Task TheStoryPageKeepsTheJourneys()
+    public async Task ANewJourneyIsStarted()
     {
         watch.Found.Clear();
         FakeJourneys journeys = backstage.Journeys;
@@ -180,12 +184,50 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         MenuScreen menu = Show(Made.Menu(""));
         List<int> begun = [];
         menu.Begun += begun.Add;
-        driver.Press(menu, "Journeys");
+        driver.Press(Column(menu), "Start");
         await driver.Frames(3);
         StoryWords words = new();
-        Button[] rows = [.. driver.Below(menu).OfType<Button>().Where(button => button.Text.Length > 2 && button.Text[1] == '.')];
-        rows.Select(row => row.Text).ShouldBe(["1.  New journey", $"2.  {words.Beat(StoryBeat.Tipping)}", $"3.  {words.Beat(StoryBeat.Magpie)}"]);
-        rows[1].HasFocus().ShouldBeTrue();
+        Button[] rows = Rows(menu);
+        rows.Select(row => row.Text).ShouldBe(["1.  Empty", $"2.  {words.Beat(StoryBeat.Tipping)}", $"3.  {words.Beat(StoryBeat.Magpie)}"]);
+        rows[0].HasFocus().ShouldBeTrue("the first empty place is offered");
+        rows[2].EmitSignal(BaseButton.SignalName.Pressed);
+        rows[2].Text.ShouldBe("Really start over?");
+        begun.ShouldBeEmpty();
+        journeys.Read(2).IsBegun.ShouldBeTrue();
+        rows[2].EmitSignal(BaseButton.SignalName.Pressed);
+        begun.ShouldBe([2]);
+        journeys.Read(2).ShouldBe(new JourneyRecord());
+        journeys.Last.ShouldBe(2);
+        rows[0].EmitSignal(BaseButton.SignalName.Pressed);
+        begun.ShouldBe([2, 0]);
+        journeys.Read(1).IsBegun.ShouldBeTrue();
+        await Strike(menu);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The page to load from tells how far each of the player's journeys has come, goes on with the one that is chosen, and gives one up only when asked twice.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheJourneysAreLoaded()
+    {
+        watch.Found.Clear();
+        FakeJourneys journeys = backstage.Journeys;
+        Shortcut shortcut = new();
+        journeys.Write(0, new JourneyRecord());
+        journeys.Write(1, shortcut.To(StoryBeat.Tipping, WeaponId.Knife));
+        journeys.Write(2, shortcut.To(StoryBeat.Magpie, WeaponId.Mallet));
+        journeys.Last = 1;
+        Settings.Mode = GameMode.Story;
+        MenuScreen menu = Show(Made.Menu(""));
+        List<int> begun = [];
+        menu.Begun += begun.Add;
+        driver.Press(Column(menu), "Load");
+        await driver.Frames(3);
+        StoryWords words = new();
+        Button[] rows = Rows(menu);
+        rows.Select(row => row.Text).ShouldBe(["1.  Empty", $"2.  {words.Beat(StoryBeat.Tipping)}", $"3.  {words.Beat(StoryBeat.Magpie)}"]);
+        rows[0].Disabled.ShouldBeTrue();
+        rows[1].HasFocus().ShouldBeTrue("the journey played last is offered");
         rows[2].TooltipText.ShouldBe("Charms: 6 of 6");
         rows[2].EmitSignal(BaseButton.SignalName.Pressed);
         begun.ShouldBe([2]);
@@ -199,14 +241,66 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         erasers[0].EmitSignal(BaseButton.SignalName.Pressed);
         journeys.Read(1).ShouldBe(new JourneyRecord());
         await driver.Frames(3);
-        driver.Below(menu).OfType<Button>().Count(button => button.Text == "Erase").ShouldBe(1);
+        Button last = driver.Below(menu).OfType<Button>().Single(button => button.Text == "Erase");
+        last.EmitSignal(BaseButton.SignalName.Pressed);
+        last.EmitSignal(BaseButton.SignalName.Pressed);
+        await driver.Frames(3);
+        Page(menu).Visible.ShouldBeFalse("there is nothing left to load");
+        Choices(menu)[1].Disabled.ShouldBeTrue();
+        Choices(menu)[0].HasFocus().ShouldBeTrue();
+        await Strike(menu);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>The keys that walk move through the title screen as the arrows do, and are still letters while a name is typed.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task TheMenuIsSteeredWithTheMovementKeys()
+    {
+        watch.Found.Clear();
+        backstage.Journeys.Write(0, new Shortcut().To(StoryBeat.Tipping, WeaponId.Knife));
+        Settings.Mode = GameMode.Story;
+        MenuScreen menu = Show(Made.Menu(""));
+        await driver.Frames(3);
+        Button[] choices = Choices(menu);
+        choices[0].HasFocus().ShouldBeTrue();
+        await driver.Tap(Key.S);
+        choices[1].HasFocus().ShouldBeTrue();
+        await driver.Tap(Key.S);
+        choices[2].HasFocus().ShouldBeTrue();
+        await driver.Tap(Key.W);
+        choices[1].HasFocus().ShouldBeTrue();
+        await driver.Tap(Key.D);
+        menu.Mode.ShouldBe(GameMode.Battle);
+        await driver.Tap(Key.A);
+        menu.Mode.ShouldBe(GameMode.Story);
+        await driver.Tap(Key.D);
+
+        menu.Open(MenuTab.Host);
+        await driver.Frames(2);
+        LineEdit name = driver.Below(menu).OfType<LineEdit>().First();
+        name.GrabFocus();
+        name.Edit();
+        name.Text = "";
+
+        foreach ((Key key, char letter) in new[] { (Key.W, 'w'), (Key.A, 'a'), (Key.S, 's'), (Key.D, 'd') })
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Unicode = letter, Pressed = true });
+            await driver.Frames(3);
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false });
+            await driver.Frames(2);
+        }
+
+        name.Text.ShouldBe("wasd");
+        name.HasFocus().ShouldBeTrue();
+        menu.Mode.ShouldBe(GameMode.Battle);
         await Strike(menu);
         watch.Found.ShouldBeEmpty();
     }
 
     /// <summary>
-    /// There is a sky behind the title screen from its first frame on and nothing that covers it, the camera comes down to the town once
-    /// that stands, nobody is in it, and the screen can be used and left at any moment.
+    /// When the game has just begun there is a sky behind the title screen from its first frame on and nothing that covers it, the camera
+    /// comes down to the town once that stands, nobody is in it, and the screen can be used and left at any moment.
     /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -214,13 +308,18 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     {
         watch.Found.Clear();
         Settings.Mode = GameMode.Story;
-        MenuScreen hasty = Show(Made.Menu(""));
+
+        // Screens of its own, whose town nobody has built yet.
+        Screens own = backstage.Screens(matchmaker);
+        Show(own.Sounds);
+        TitleStage stage = Show(own.Titles);
+        MenuScreen hasty = Show(own.Menu("", true));
         await driver.Frames(4);
         await Strike(hasty);
-        MenuScreen menu = Show(Made.Menu(""));
+        MenuScreen menu = Show(own.Menu("", true));
         TitleScene scene = menu.Scene.ShouldBeOfType<HarborTitle>();
         scene.IsBuilt.ShouldBeFalse();
-        driver.Below(menu).OfType<StorySky>().Count().ShouldBe(1);
+        driver.Below(stage).OfType<StorySky>().Count().ShouldBe(1);
         driver.Below(menu).ShouldNotContain(node => node is ColorRect);
         Camera3D lens = driver.Below(scene).OfType<Camera3D>().Single();
         lens.Current.ShouldBeTrue();
@@ -228,15 +327,20 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Choices(menu)[0].HasFocus().ShouldBeTrue();
         (await driver.Until(() => scene.IsSettled, 60)).ShouldBeTrue();
         Pitch(lens).ShouldBeInRange(0.1f, 0.35f);
-        SceneView town = driver.Below(menu).OfType<SceneView>().Single();
+        SceneView town = driver.Below(stage).OfType<SceneView>().Single();
         town.IsVisibleInTree().ShouldBeTrue();
         town.Failure.ShouldBeNull();
-        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is FolkView);
+        driver.Below(stage).ShouldNotContain(node => node is PlayerView || node is FolkView);
         await Strike(menu);
+        own.Sounds.Hush();
+        await driver.Wait(0.2);
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>Each way to play has a scene and choices of its own, only one scene is shown at a time and is kept for later, and the one last chosen is where the title screen opens again.</summary>
+    /// <summary>
+    /// Each way to play has a scene and choices of its own, only one scene is shown at a time and is kept for later, the camera stands
+    /// where it looks at it without coming down again, and the one last chosen is where the title screen opens again.
+    /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
     public async Task EveryModeHasATitleOfItsOwn()
@@ -247,34 +351,34 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         modes.All.Select(mode => mode.Track).ShouldBeUnique();
         modes.All.Select(mode => mode.Ambience).ShouldBeUnique();
         Settings.Mode = GameMode.Battle;
-        MenuScreen menu = Show(Made.Menu(""));
+        MenuScreen menu = Show(Made.Menu("", true));
         await driver.Frames(2);
         menu.Mode.ShouldBe(GameMode.Battle);
         TitleScene court = menu.Scene.ShouldBeOfType<CourtTitle>();
-        Choices(menu).Select(button => button.Text).ShouldBe(["Host a Match", "Join a Match", "Settings", "Quit"]);
-        driver.Below(menu).OfType<Atmosphere>().Count().ShouldBe(1);
+        Choices(menu).Select(button => button.Text).ShouldBe(["Host", "Join", "Settings", "Quit"]);
+        driver.Below(Made.Titles).OfType<Atmosphere>().Count().ShouldBe(1);
         (await driver.Until(() => court.IsSettled, 60)).ShouldBeTrue();
-        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is EnemyView);
-
-        // The town is built meanwhile, unseen.
-        (await driver.Until(() => driver.Below(menu).OfType<HarborTitle>().Any(scene => scene.IsBuilt), 60)).ShouldBeTrue();
-        driver.Below(menu).OfType<SceneView>().Single().IsVisibleInTree().ShouldBeFalse();
-        driver.Below(menu).OfType<StorySky>().ShouldBeEmpty();
+        driver.Below(Made.Titles).ShouldNotContain(node => node is PlayerView || node is EnemyView);
 
         await driver.Tap(Key.E);
         menu.Mode.ShouldBe(GameMode.Story);
         Settings.Mode.ShouldBe(GameMode.Story);
         court.IsVisibleInTree().ShouldBeFalse();
-        driver.Below(menu).OfType<Atmosphere>().ShouldBeEmpty();
-        driver.Below(menu).OfType<StorySky>().Count().ShouldBe(1);
-        driver.Below(menu).OfType<SceneView>().Single().IsVisibleInTree().ShouldBeTrue();
-        Pitch(driver.Below(menu.Scene).OfType<Camera3D>().Single()).ShouldBeLessThan(0.45f, "a scene that stands already does not begin with its sky");
+        driver.Below(Made.Titles).OfType<Atmosphere>().ShouldBeEmpty();
+        driver.Below(Made.Titles).OfType<StorySky>().Count().ShouldBe(1);
+        Camera3D lens = driver.Below(menu.Scene).OfType<Camera3D>().Single();
+        Pitch(lens).ShouldBeLessThan(0.45f, "only the game's beginning starts in the sky");
+        TitleScene harbor = menu.Scene;
+        (await driver.Until(() => harbor.IsSettled, 60)).ShouldBeTrue();
+        driver.Below(harbor).OfType<SceneView>().Single().IsVisibleInTree().ShouldBeTrue();
         Choices(menu)[0].HasFocus().ShouldBeTrue();
         await driver.Tap(Key.Right);
         menu.Mode.ShouldBe(GameMode.Battle);
         menu.Scene.ShouldBe(court);
+        court.IsSettled.ShouldBeTrue();
         await driver.Tap(Key.Left);
         menu.Mode.ShouldBe(GameMode.Story);
+        harbor.IsSettled.ShouldBeTrue();
         await driver.Tap(JoyButton.LeftShoulder);
         menu.Mode.ShouldBe(GameMode.Battle);
 
@@ -335,7 +439,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         pick.Select(2);
         pick.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
         list.EmitSignal(ItemList.SignalName.ItemSelected, 0);
-        driver.Press(menu, "Join");
+        driver.Press(Page(menu), "Join");
         asked.ShouldBe(($"127.0.0.1:{story.Port}", 2));
         await Strike(menu);
         watch.Found.ShouldBeEmpty();
@@ -413,16 +517,22 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public async Task TheGameGoesFromTheTitleToAMatchAndBack()
     {
         watch.Found.Clear();
+        Settings.Mode = GameMode.Story;
         Screens own = backstage.Screens(matchmaker);
         SceneTree tree = TestScene.GetTree();
         bool accepts = tree.AutoAcceptQuit;
         Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = backstage.Journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit.ShouldBeFalse();
         tree.AutoAcceptQuit = accepts;
-        await driver.Frames(3);
-        MenuScreen title = main.Menu.ShouldNotBeNull();
+        LoadingScreen loading = driver.Below(main).OfType<LoadingScreen>().Single();
+        main.Menu.ShouldBeNull();
+        MenuScreen title = await Title(main);
+        loading.Progress.ShouldBe(1f, 0.001f);
+        title.Scene.IsBuilt.ShouldBeTrue("nothing is left to build once the title screen is shown");
+        title.Scene.IsSettled.ShouldBeFalse("the camera comes down when the game has just begun");
         main.Game.ShouldBeNull();
         own.Sounds.GetParent().ShouldBe(main);
+        own.Titles.GetParent().ShouldBe(main);
         driver.Below(title).OfType<Label>().ShouldNotContain(label => label.Text.Contains("already in use", StringComparison.Ordinal));
 
         using (UdpTransport free = new())
@@ -462,13 +572,14 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         driver.Press(joined, "Leave the match");
         (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
         title = main.Menu.ShouldNotBeNull();
+        title.Scene.IsSettled.ShouldBeTrue("the camera does not come down a second time");
         driver.Below(title).OfType<Label>().ShouldNotContain(label => label.Text.Contains("match.", StringComparison.Ordinal));
 
         title.Open(MenuTab.Join);
         LineEdit address = driver.Below(title).OfType<LineEdit>().Single(field => field.PlaceholderText.Contains("192.168", StringComparison.Ordinal));
         address.Text = $"127.0.0.1:{runner.Port}";
         address.EmitSignal(LineEdit.SignalName.TextChanged, address.Text);
-        driver.Press(title, "Join");
+        driver.Press(Page(title), "Join");
         (await driver.Until(() => main.Game is not null)).ShouldBeTrue();
         joined = main.Game.ShouldNotBeNull();
         (await driver.Until(() => joined.Client.Status == ClientStatus.Playing && Lists(joined, "Ada"), 6)).ShouldBeTrue();
@@ -500,7 +611,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Settings.Look = backstage.Wardrobe.Starter;
         Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
-        await driver.Frames(3);
+        await Title(main);
         main.Tell(0, "Ada", backstage.Wardrobe.Starter, 0);
         GameScreen told = main.Game.ShouldNotBeNull();
         (await driver.Until(() => told.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
@@ -554,8 +665,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Settings.IsDevMode = false;
         Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = backstage.Wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
-        await driver.Frames(3);
-        main.Menu.ShouldNotBeNull().Open(MenuTab.Settings);
+        (await Title(main)).Open(MenuTab.Settings);
         Named<CheckButton>(main, "IsDevMode").ButtonPressed = true;
         Settings.IsDevMode.ShouldBeTrue();
         Settings.IsDevMode = false;
@@ -622,11 +732,10 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         Settings.Look = wardrobe.Pick(wardrobe.Starter, LookPart.Outfit, 1);
         Main main = Show(new Main { Content = backstage.Content, Kit = backstage.Kit, Wardrobe = wardrobe, Views = backstage.Views, Keys = backstage.Keys, Settings = Settings, Matchmaker = matchmaker, Journeys = journeys, Screens = own, Graphics = backstage.Graphics });
         tree.AutoAcceptQuit = accepts;
-        await driver.Frames(3);
-        MenuScreen title = main.Menu.ShouldNotBeNull();
+        MenuScreen title = await Title(main);
         driver.Below(title).OfType<Button>().ShouldNotContain(button => button.Text == "Hero");
-        title.Open(MenuTab.Story);
-        driver.Press(title, "2.  New journey");
+        title.Open(MenuTab.Start);
+        driver.Press(title, "2.  Empty");
         (await driver.Until(() => main.Game is not null)).ShouldBeTrue();
         GameScreen game = main.Game.ShouldNotBeNull();
         FittingScreen page = driver.Below(game).OfType<FittingScreen>().Single();
@@ -705,6 +814,13 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     private bool Lists(GameScreen screen, string name)
         => screen.World.Scores.Any(line => line.Name == name);
 
+    // The title screen comes once the game has loaded.
+    private async Task<MenuScreen> Title(Main main)
+    {
+        (await driver.Until(() => main.Menu is not null, 90)).ShouldBeTrue();
+        return main.Menu.ShouldNotBeNull();
+    }
+
     private T Named<T>(Node screen, string name)
         where T : Control
         => driver.Below(screen).OfType<T>().Single(control => control.Name == name);
@@ -727,8 +843,18 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     }
 
     // The column of what one can do, without the row above it and the page beside it.
+    private VBoxContainer Column(MenuScreen menu)
+        => driver.Below(menu).OfType<VBoxContainer>().First();
+
+    private PanelContainer Page(MenuScreen menu)
+        => driver.Below(menu).OfType<PanelContainer>().Single();
+
     private Button[] Choices(MenuScreen menu)
-        => [.. driver.Below(menu).OfType<VBoxContainer>().First().GetChildren().OfType<Button>()];
+        => [.. Column(menu).GetChildren().OfType<Button>()];
+
+    // The places for journeys on the page that is open, which are numbered.
+    private Button[] Rows(MenuScreen menu)
+        => [.. driver.Below(menu).OfType<Button>().Where(button => button.Text.Length > 2 && button.Text[1] == '.')];
 
     private float Pitch(Camera3D lens)
         => MathF.Asin(-lens.GlobalBasis.Z.Y);

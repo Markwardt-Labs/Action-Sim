@@ -6,8 +6,8 @@ internal sealed class ModeBook
     /// <summary>All ways to play.</summary>
     public IReadOnlyList<ModeDefinition> All { get; } =
     [
-        new(GameMode.Story, "Story Mode", IconId.Journey, MusicTrack.Evening, AmbienceKind.Evening, [("Journeys", MenuTab.Story), ("Join a Friend", MenuTab.Company)]),
-        new(GameMode.Battle, "Battle Mode", IconId.Blades, MusicTrack.Muster, AmbienceKind.Heights, [("Host a Match", MenuTab.Host), ("Join a Match", MenuTab.Join)])
+        new(GameMode.Story, "Story Mode", IconId.Journey, MusicTrack.Evening, AmbienceKind.Evening, [("Start", MenuTab.Start), ("Load", MenuTab.Load), ("Join", MenuTab.Company)]),
+        new(GameMode.Battle, "Battle Mode", IconId.Blades, MusicTrack.Muster, AmbienceKind.Heights, [("Host", MenuTab.Host), ("Join", MenuTab.Join)])
     ];
 
     /// <summary>Gets a way to play.</summary>

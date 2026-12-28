@@ -223,7 +223,7 @@ internal sealed partial class HeroMenu : Control
                 Closed?.Invoke();
             }
         }
-        else if (@event is not InputEventKey || !Walk(@event))
+        else
         {
             return;
         }
@@ -238,21 +238,6 @@ internal sealed partial class HeroMenu : Control
         {
             stage.Turn(motion.ScreenRelative.X * turning);
         }
-    }
-
-    // The keys a hero is walked with move the cursor as the arrows do.
-    private bool Walk(InputEvent input)
-    {
-        foreach ((StringName action, Godot.Side side) in new[] { (keys.MoveLeft, Godot.Side.Left), (keys.MoveRight, Godot.Side.Right), (keys.MoveForward, Godot.Side.Top), (keys.MoveBack, Godot.Side.Bottom) })
-        {
-            if (input.IsActionPressed(action, true))
-            {
-                GetViewport().GuiGetFocusOwner()?.FindValidFocusNeighbor(side)?.GrabFocus();
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void Frame()

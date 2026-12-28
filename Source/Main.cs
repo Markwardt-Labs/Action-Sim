@@ -6,6 +6,9 @@ internal sealed partial class Main : Node
     private readonly double hushSeconds = 0.2;
     private readonly PictureBook pictures = new();
     private Node? screen;
+    private bool isLoaded;
+    private bool isArriving = true;
+    private string awaited = "";
     private ServerRunner? server;
     private double? leaveIn;
 
@@ -58,11 +61,18 @@ internal sealed partial class Main : Node
     // The hero of the journey that was played or picked last fights the player's battles.
     private HeroRecord Own => Journeys.Read(Journeys.Last).Hero;
 
-    /// <summary>Shows the title screen.</summary>
+    /// <summary>Shows the title screen. The first time, the loading screen comes before it.</summary>
     /// <param name="notice">Something to tell the player, or nothing.</param>
     public void ShowMenu(string notice)
     {
-        MenuScreen menu = Screens.Menu(notice);
+        if (!isLoaded)
+        {
+            Load(notice);
+            return;
+        }
+
+        MenuScreen menu = Screens.Menu(notice, isArriving);
+        isArriving = false;
         menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, LookOf(slot), Settings.Port)).CallDeferred();
         menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, LookOf(slot))).CallDeferred();
         menu.Hosted += (port, battle) => Callable.From(() => Host(Settings.Name, LookOf(Journeys.Last), port, null, null, Own, battle)).CallDeferred();
@@ -208,6 +218,7 @@ internal sealed partial class Main : Node
         // Closing the window goes through Leave as well, so that the sounds are let go of before the engine shuts down.
         GetTree().AutoAcceptQuit = false;
         AddChild(Screens.Sounds);
+        AddChild(Screens.Titles);
 
         // Scripted pictures are taken to be compared, so they are drawn the same whatever the player of this machine has set.
         Graphics.Hold(options.Quality is { } quality ? pictures.All[quality] : options.Auto is not null ? pictures.All[Detail.High] : null);
@@ -224,11 +235,10 @@ internal sealed partial class Main : Node
 
         Graphics.ApplyWindow();
 
-        // The title screen orders its scene first, so that what a match needs later does not stand in line before it.
+        // The loading screen has everything made that a match needs as well.
         if (options is { Story: null, IsHost: false, Join: null or "" })
         {
             ShowMenu("");
-            Views.Prepare();
             return;
         }
 
@@ -278,8 +288,32 @@ internal sealed partial class Main : Node
     private Appearance LookOf(int slot)
         => Journeys.Read(slot).Look ?? Settings.Look;
 
+    private void Load(string notice)
+    {
+        awaited = notice;
+
+        if (screen is LoadingScreen)
+        {
+            return;
+        }
+
+        LoadingScreen loading = Screens.Loading();
+        loading.Loaded += () => Callable.From(() =>
+        {
+            isLoaded = true;
+
+            // A match may have been entered in the meantime, which the title screen must not take the place of.
+            if (screen == loading)
+            {
+                ShowMenu(awaited);
+            }
+        }).CallDeferred();
+        Show(loading);
+    }
+
     private void Play(MatchTicket ticket, IInputSource? pilot, JourneyKeeper? keeper = null)
     {
+        isArriving = false;
         GameScreen game = Screens.Game(ticket, pilot, keeper);
         game.Closed += reason => Callable.From(() => ShowMenu(reason)).CallDeferred();
         Show(game);

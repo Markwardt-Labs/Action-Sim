@@ -1292,10 +1292,14 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         using ServerRunner? other = main.Matchmaker.Serve("Mira's match", main.Settings.Port, 7, out string _);
         main.ShowMenu("");
+        await Shoot("menu_loading");
+        MenuScreen menu = await Title();
 
-        if (main.Menu is not { } menu)
+        // The camera comes down to the story's scene this once, when the game has just begun.
+        for (double waited = 0; waited < 5 && !menu.Scene.IsSettled; waited += 0.5)
         {
-            return;
+            await Shoot($"menu_arriving_{waited:0.0}");
+            await Wait(0.5);
         }
 
         foreach (ModeDefinition mode in new ModeBook().All)
@@ -1303,17 +1307,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
             string name = mode.Mode.ToString().ToLowerInvariant();
             menu.Turn(mode.Mode);
             await Shoot($"menu_{name}_first");
-
-            for (double waited = 0; waited < 30 && !menu.Scene.IsSettled; waited += 0.25)
-            {
-                await Wait(0.25);
-
-                if (menu.Scene.IsBuilt)
-                {
-                    await Shoot($"menu_{name}_coming_{waited:00.00}");
-                }
-            }
-
+            await Wait(0.5);
             await Shoot($"menu_{name}");
 
             foreach ((_, MenuTab tab) in mode.Choices)
@@ -1396,13 +1390,26 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         }
     }
 
+    // Goes to the title screen, which the game only shows once it has loaded.
+    private async Task<MenuScreen> Title()
+    {
+        main.ShowMenu("");
+
+        while (main.Menu is null)
+        {
+            await Wait(0.25);
+        }
+
+        return main.Menu;
+    }
+
     // Dev mode: the switch among the settings, the menu of a story with it, and where skipping leads.
     private async Task ShowDevMode()
     {
         bool was = main.Settings.IsDevMode;
         main.Settings.IsDevMode = true;
-        main.ShowMenu("");
-        main.Menu?.Open(MenuTab.Settings);
+        MenuScreen menu = await Title();
+        menu.Open(MenuTab.Settings);
         await Wait(1.2);
         await Shoot("dev_settings");
         StoryBeat beat = options.Beat ?? StoryBeat.Reeds;
@@ -1412,7 +1419,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Wait(0.5);
         await Shoot("dev_menu");
 
-        foreach (OptionButton parts in Nodes(main).OfType<PauseMenu>().SelectMany(menu => Nodes(menu).OfType<OptionButton>()))
+        foreach (OptionButton parts in Nodes(main).OfType<PauseMenu>().SelectMany(pause => Nodes(pause).OfType<OptionButton>()))
         {
             parts.ShowPopup();
             await Wait(0.5);
@@ -1431,7 +1438,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Wait(0.5);
         await Shoot("dev_menu_skipped");
 
-        foreach (Button opener in Nodes(main).OfType<PauseMenu>().SelectMany(menu => Nodes(menu).OfType<Button>()).Where(button => button.Text == "Settings").ToArray())
+        foreach (Button opener in Nodes(main).OfType<PauseMenu>().SelectMany(pause => Nodes(pause).OfType<Button>()).Where(button => button.Text == "Settings").ToArray())
         {
             opener.EmitSignal(BaseButton.SignalName.Pressed);
         }
@@ -1529,7 +1536,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         await Shoot("fitting_late_locked");
         await Wait(12);
         await Shoot("fitting_late_story");
-        main.ShowMenu("");
+        await Title();
         main.Journeys.Write(free, new JourneyRecord());
 
         LookPicker Line(string label)

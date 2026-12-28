@@ -5,9 +5,8 @@ internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
     /// <param name="notice">Something to tell the player, such as why the last match ended, or nothing.</param>
-    /// <param name="content">The game content.</param>
-    /// <param name="kit">The shapes and materials.</param>
-    /// <param name="views">Makes the places.</param>
+    /// <param name="isArriving">Whether the game has just begun. The camera then comes down to the story's scene, if that is the one shown first.</param>
+    /// <param name="titles">The scenes that lie behind the screen.</param>
     /// <param name="ui">The fonts and colors.</param>
     /// <param name="keys">The input actions.</param>
     /// <param name="settings">What the player has set.</param>
@@ -15,8 +14,10 @@ internal sealed partial class MenuScreen : Node
     /// <param name="matchmaker">Finds the matches of others.</param>
     /// <param name="journeys">The player's journeys through the story.</param>
     /// <param name="graphics">Draws the picture.</param>
-    public MenuScreen(string notice, IGameContent content, IModelKit kit, IWorldViews views, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys, IGraphics graphics)
+    public MenuScreen(string notice, bool isArriving, TitleStage titles, IUiKit ui, IInputBindings keys, ISettingsStore settings, SoundStage sounds, IMatchmaker matchmaker, IJourneyStore journeys, IGraphics graphics)
     {
+        this.isArriving = isArriving;
+        this.titles = titles;
         this.ui = ui;
         this.keys = keys;
         this.graphics = graphics;
@@ -24,11 +25,6 @@ internal sealed partial class MenuScreen : Node
         this.sounds = sounds;
         this.matchmaker = matchmaker;
         this.journeys = journeys;
-        makers = new Dictionary<GameMode, Func<TitleScene>>
-        {
-            [GameMode.Story] = () => new HarborTitle(kit, views, content.Places),
-            [GameMode.Battle] = () => new CourtTitle(kit, views, content.Arenas)
-        };
         CanvasLayer layer = new();
         AddChild(layer);
         root = new Control { Theme = ui.Theme };
@@ -69,8 +65,8 @@ internal sealed partial class MenuScreen : Node
     private readonly StoryWords words = new();
     private readonly BattleBook battles = new();
     private readonly ModeBook modes = new();
-    private readonly Dictionary<GameMode, Func<TitleScene>> makers;
-    private readonly Dictionary<GameMode, TitleScene> scenes = [];
+    private readonly bool isArriving;
+    private readonly TitleStage titles;
     private readonly Control root;
     private readonly PanelContainer panel;
     private readonly ModeSelector selector;
@@ -78,6 +74,7 @@ internal sealed partial class MenuScreen : Node
     private LanBrowser? browser;
     private ItemList? found;
     private LineEdit? address;
+    private Button? load;
     private string listed = "";
     private bool isStory;
     private BattleKind battle;
@@ -103,9 +100,9 @@ internal sealed partial class MenuScreen : Node
     public GameMode Mode => selector.Chosen;
 
     /// <summary>What lies behind the screen.</summary>
-    public TitleScene Scene => scenes[Mode];
+    public TitleScene Scene => titles.Find(Mode);
 
-    /// <summary>Changes to another way to play. The one that was chosen before keeps its scene, so that coming back to it takes no time.</summary>
+    /// <summary>Changes to another way to play, whose scene is there at once.</summary>
     /// <param name="mode">Which.</param>
     public void Turn(GameMode mode)
     {
@@ -130,15 +127,19 @@ internal sealed partial class MenuScreen : Node
 
         switch (tab)
         {
-            case MenuTab.Story:
-                Head(page, "JOURNEYS");
+            case MenuTab.Start:
+                Head(page, "NEW JOURNEY");
                 Who(page);
+                Button[] fresh = [.. Enumerable.Range(0, journeys.Count).Select(slot => Fresh(page, slot))];
+                int free = Enumerable.Range(0, journeys.Count).FirstOrDefault(slot => !journeys.Read(slot).IsBegun);
+                fresh[free].GrabFocus();
+                break;
 
-                for (int slot = 0; slot < journeys.Count; slot++)
-                {
-                    Journey(page, slot);
-                }
-
+            case MenuTab.Load:
+                Head(page, "LOAD JOURNEY");
+                Who(page);
+                Button?[] kept = [.. Enumerable.Range(0, journeys.Count).Select(slot => Kept(page, slot))];
+                (kept[journeys.Last] ?? kept.FirstOrDefault(button => button is not null))?.GrabFocus();
                 break;
 
             case MenuTab.Company:
@@ -185,20 +186,12 @@ internal sealed partial class MenuScreen : Node
     public override void _Ready()
     {
         Input.MouseMode = Input.MouseModeEnum.Visible;
-        Show(settings.Mode);
+        Show(settings.Mode, isArriving && settings.Mode == GameMode.Story);
     }
 
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        // The scenes of the other ways to play are built once nobody waits for this one any more.
-        if (Scene.IsSettled && modes.All.FirstOrDefault(mode => !scenes.ContainsKey(mode.Mode)) is { } next)
-        {
-            SceneOf(next.Mode);
-            sounds.Prepare(next.Track);
-            sounds.Prepare(next.Ambience);
-        }
-
         if (browser is not null && found is not null)
         {
             browser.Update(delta);
@@ -255,20 +248,16 @@ internal sealed partial class MenuScreen : Node
     {
         browser?.Dispose();
         settings.Save();
+        titles.Rest();
     }
 
-    private void Show(GameMode mode)
+    private void Show(GameMode mode, bool isPanning = false)
     {
         ModeDefinition definition = modes[mode];
         settings.Mode = mode;
         selector.Chosen = mode;
 
-        foreach (TitleScene other in scenes.Values)
-        {
-            other.Rest();
-        }
-
-        SceneOf(mode).Open();
+        titles.Show(mode, isPanning);
         sounds.Music(definition.Track);
         sounds.Ambience(definition.Ambience);
 
@@ -278,26 +267,19 @@ internal sealed partial class MenuScreen : Node
             old.QueueFree();
         }
 
+        load = null;
+
         foreach ((string text, MenuTab tab) in definition.Choices)
         {
-            Choice(choices, text, () => Open(tab));
+            Button choice = Choice(choices, text, () => Open(tab));
+            load = tab == MenuTab.Load ? choice : load;
         }
+
+        Allow();
 
         Choice(choices, "Settings", () => Open(MenuTab.Settings));
         Choice(choices, "Quit", () => Quit?.Invoke());
         Close();
-    }
-
-    private TitleScene SceneOf(GameMode mode)
-    {
-        if (!scenes.TryGetValue(mode, out TitleScene? scene))
-        {
-            scene = makers[mode]();
-            scenes.Add(mode, scene);
-            AddChild(scene);
-        }
-
-        return scene;
     }
 
     private void Close()
@@ -349,45 +331,97 @@ internal sealed partial class MenuScreen : Node
     private void Bring(Container page)
         => Toggle(page, "Hero", [.. Enumerable.Range(0, journeys.Count).Select(slot => $"From journey {slot + 1}")], journeys.Last, slot => journeys.Last = slot);
 
-    // One of the player's journeys: how far it is, and what is left of the room for it once it is given up.
-    private void Journey(Container page, int slot)
+    // A place for a new journey. One that holds a journey already is only taken after asking once more, since what it holds is lost.
+    private Button Fresh(Container page, int slot)
+    {
+        JourneyRecord journey = journeys.Read(slot);
+        Button? taken = null;
+        taken = Slot(page, journey, slot, () =>
+        {
+            if (journey.IsBegun)
+            {
+                if (erasing != slot)
+                {
+                    erasing = slot;
+                    taken!.Text = "Really start over?";
+                    return;
+                }
+
+                journeys.Write(slot, new JourneyRecord());
+            }
+
+            Begin(slot);
+        });
+        return taken;
+    }
+
+    // A journey under way, which can be given up as well. Returns nothing for a place that holds none.
+    private Button? Kept(Container page, int slot)
     {
         JourneyRecord journey = journeys.Read(slot);
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 12);
         page.AddChild(row);
-        int charms = Enum.GetValues<CharmId>().Count(charm => charm != CharmId.None && journey.Hero.Kit.Holds(charm));
-        Button play = Act(row, journey.IsBegun ? $"{slot + 1}.  {words.Beat(journey.Beat)}" : $"{slot + 1}.  New journey", () =>
-        {
-            settings.Save();
-            journeys.Last = slot;
-            Begun?.Invoke(slot);
-        });
-        play.CustomMinimumSize = new Vector2(430, 54);
-        play.Alignment = HorizontalAlignment.Left;
+        Button play = Slot(row, journey, slot, () => Begin(slot));
 
-        if (slot == journeys.Last)
+        if (!journey.IsBegun)
         {
-            play.GrabFocus();
+            play.Disabled = true;
+            play.FocusMode = Control.FocusModeEnum.None;
+            return null;
         }
 
-        if (journey.IsBegun)
+        int charms = Enum.GetValues<CharmId>().Count(charm => charm != CharmId.None && journey.Hero.Kit.Holds(charm));
+        play.TooltipText = $"Charms: {charms} of 6";
+        Button erase = Act(row, "Erase", () => { });
+        erase.CustomMinimumSize = new Vector2(180, 54);
+        erase.Pressed += () =>
         {
-            play.TooltipText = $"Charms: {charms} of 6";
-            Button erase = Act(row, "Erase", () => { });
-            erase.CustomMinimumSize = new Vector2(180, 54);
-            erase.Pressed += () =>
+            if (erasing != slot)
             {
-                if (erasing == slot)
-                {
-                    journeys.Write(slot, new JourneyRecord());
-                    Open(MenuTab.Story);
-                    return;
-                }
-
                 erasing = slot;
                 erase.Text = "Really erase?";
-            };
+                return;
+            }
+
+            journeys.Write(slot, new JourneyRecord());
+            Allow();
+
+            if (load is { Disabled: true })
+            {
+                Close();
+            }
+            else
+            {
+                Open(MenuTab.Load);
+            }
+        };
+        return play;
+    }
+
+    // The button of one of the places for a journey, with how far the one in it has come.
+    private Button Slot(Container page, JourneyRecord journey, int slot, Action pressed)
+    {
+        Button button = Act(page, $"{slot + 1}.  {(journey.IsBegun ? words.Beat(journey.Beat) : "Empty")}", pressed);
+        button.CustomMinimumSize = new Vector2(430, 54);
+        button.Alignment = HorizontalAlignment.Left;
+        return button;
+    }
+
+    private void Begin(int slot)
+    {
+        settings.Save();
+        journeys.Last = slot;
+        Begun?.Invoke(slot);
+    }
+
+    // There is only something to load once a journey is under way.
+    private void Allow()
+    {
+        if (load is not null)
+        {
+            load.Disabled = !Enumerable.Range(0, journeys.Count).Any(slot => journeys.Read(slot).IsBegun);
+            load.FocusMode = load.Disabled ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
         }
     }
 
@@ -451,7 +485,7 @@ internal sealed partial class MenuScreen : Node
         return button;
     }
 
-    private void Choice(Container column, string text, Action pressed)
+    private Button Choice(Container column, string text, Action pressed)
     {
         Button button = new() { Text = text, CustomMinimumSize = new Vector2(340, 58), Alignment = HorizontalAlignment.Left };
         button.FocusEntered += () => sounds.Play(SoundKind.MenuMove, -10);
@@ -461,6 +495,7 @@ internal sealed partial class MenuScreen : Node
             pressed();
         };
         column.AddChild(button);
+        return button;
     }
 
     // Darkens the picture from one edge on, so that what is written there can be read over any sky and water.

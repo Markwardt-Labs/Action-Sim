@@ -1,10 +1,12 @@
 # Usage
 
-The row beneath the name of the game switches the title screen between **Story Mode** and **Battle Mode**: click one, or press Q and E (the bumpers), or left and right while no page is open. Each has its own choices, and the game opens with the one you chose last. Esc or B closes a page.
+The game starts on a loading screen while it makes everything it needs. The title screen follows, and in story mode the camera comes down from the sky to the town.
+
+The row beneath the name of the game switches the title screen between **Story Mode** and **Battle Mode**: click one, or press Q and E (the bumpers), or left and right while no page is open. Each has its own choices, and the game opens with the one you chose last. In the menus the movement keys (W A S D) do what the arrow keys do, and Esc or B closes a page.
 
 ## Story mode
 
-Choose **Story Mode** on the title screen, then **Journeys** and one of the three. A new one begins with making its hero. The story is for one to three players. It is kept by itself at every new part and goes on there the next time. **Erase** clears a journey, after asking once more.
+There are three places for journeys. Choose **Story Mode** on the title screen, then **Start** to begin a new one in any of them (a journey that is already there is only given up after asking once more), or **Load** to go on with one under way, where **Erase** clears a journey, after asking once more. A new journey begins with making its hero. The story is for one to three players. It is kept by itself at every new part and goes on there the next time.
 
 ### Your hero
 
@@ -16,7 +18,7 @@ Friends can join while you are at it and see each other's heroes take shape. **L
 
 ### Playing together
 
-Friends on your network find your story under **Story Mode**, **Join a Friend**, and others by your address, as with a match. They can come and go at any time. A friend brings the hero of one of their own journeys and keeps everything that hero comes by, and their journey goes on with yours when both are at the same place.
+Friends on your network find your story under **Story Mode**, **Join**, and others by your address, as with a match. They can come and go at any time. A friend brings the hero of one of their own journeys and keeps everything that hero comes by, and their journey goes on with yours when both are at the same place.
 
 ### Dev mode
 
@@ -53,13 +55,13 @@ Tab (left bumper) opens the pages of your hero, and Q and E (the bumpers) turn t
 
 ### Hosting
 
-Choose **Host a Match**, enter your name, pick which journey your hero comes from and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join a Match** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Host**, enter your name, pick which journey your hero comes from and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
 A match ends for everyone when the host leaves. Whoever hosts sends as much as all the others receive together, about two to six megabits a second with 32 players, so a large match is best run by a dedicated server (see below).
 
 ### Joining
 
-Choose **Join a Match**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why. If a battle is under way you watch until the next one: attack and guard go through the fighters.
+Choose **Join**, then pick a match from the list of those found on your network, or enter an address such as `192.168.1.20` or `example.org:27972`, and press **Join**. Host and players need the same version of the game. A match that is full, cannot be reached or ends leads back to the title screen, which says why. If a battle is under way you watch until the next one: attack and guard go through the fighters.
 
 ### The lobby
 

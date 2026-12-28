@@ -12,6 +12,26 @@ internal sealed class Crew(int size) : TaskScheduler
     private readonly Queue<Task> later = new();
     private readonly Lock door = new();
     private int busy;
+    private int given;
+    private int finished;
+
+    /// <summary>How many pieces of work have been handed over so far.</summary>
+    public int Given => Volatile.Read(ref given);
+
+    /// <summary>How many of those the threads have done with.</summary>
+    public int Finished => Volatile.Read(ref finished);
+
+    /// <summary>Whether nothing is being made and nothing waits to be.</summary>
+    public bool IsIdle
+    {
+        get
+        {
+            lock (door)
+            {
+                return busy == 0 && urgent.Count == 0 && later.Count == 0;
+            }
+        }
+    }
 
     /// <inheritdoc />
     public override int MaximumConcurrencyLevel => size;
@@ -31,6 +51,7 @@ internal sealed class Crew(int size) : TaskScheduler
         lock (door)
         {
             (task.CreationOptions.HasFlag(TaskCreationOptions.PreferFairness) ? later : urgent).Enqueue(task);
+            given++;
 
             if (busy == size)
             {
@@ -52,6 +73,7 @@ internal sealed class Crew(int size) : TaskScheduler
         while (Next() is { } task)
         {
             TryExecuteTask(task);
+            Interlocked.Increment(ref finished);
         }
     }
 

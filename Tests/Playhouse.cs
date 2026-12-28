@@ -39,6 +39,7 @@ internal sealed class Playhouse(Node scene)
     {
         screens = Backstage.Screens(Matchmaker);
         scene.AddChild(screens.Sounds);
+        scene.AddChild(screens.Titles);
         OS.AddLogger(Watch);
     }
 
@@ -50,6 +51,7 @@ internal sealed class Playhouse(Node scene)
         Screens.Sounds.Hush();
         await Driver.Wait(0.2);
         Screens.Sounds.QueueFree();
+        Screens.Titles.QueueFree();
     }
 
     /// <summary>Lets go of every key and takes down whatever a test that failed has left standing, which would go on drawing and listening.</summary>

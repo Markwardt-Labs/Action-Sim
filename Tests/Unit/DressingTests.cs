@@ -29,6 +29,7 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
     {
         screens = backstage.Screens(matchmaker);
         TestScene.AddChild(screens.Sounds);
+        TestScene.AddChild(screens.Titles);
         OS.AddLogger(watch);
     }
 
@@ -41,6 +42,7 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         Made.Sounds.Hush();
         await driver.Wait(0.2);
         Made.Sounds.QueueFree();
+        Made.Titles.QueueFree();
     }
 
     /// <summary>Takes down whatever a test that failed has left standing, which would go on drawing and listening.</summary>

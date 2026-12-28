@@ -6,8 +6,11 @@ namespace Markwardt.LingeringSky;
 /// </summary>
 internal static class Workshop
 {
+    /// <summary>The threads themselves, which can tell how far they are.</summary>
+    public static Crew Crew { get; } = new(Math.Max(Environment.ProcessorCount / 2, 1));
+
     /// <summary>What hands out the work.</summary>
-    public static TaskScheduler Scheduler { get; } = new Crew(Math.Max(Environment.ProcessorCount / 2, 1));
+    public static TaskScheduler Scheduler => Crew;
 
     /// <summary>How work that falls into many small pieces is spread over the threads.</summary>
     public static ParallelOptions Spread { get; } = new() { TaskScheduler = Scheduler };
