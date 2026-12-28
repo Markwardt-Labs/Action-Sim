@@ -21,9 +21,6 @@ internal sealed record HeroStanding
     /// <summary>Whether something is after the party.</summary>
     public bool IsHunted { get; init; }
 
-    /// <summary>The port friends join on, when the story is told in this game.</summary>
-    public int? Port { get; init; }
-
     /// <summary>Whether things have become serious. Before, there is nothing to measure and no tool to pick.</summary>
     public bool IsSerious => Story.Signs.HasFlag(Signs.Gauges);
 

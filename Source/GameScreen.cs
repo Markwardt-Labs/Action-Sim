@@ -444,7 +444,7 @@ internal sealed partial class GameScreen : Node
                 Show(false);
             }
 
-            fitting.Follow(story, Client.Roster, World.SelfId, Host?.Port);
+            fitting.Follow(story, Client.Roster, World.SelfId);
             room.Show(Client.Roster, World.SelfId, fitting.Look, fitting.Shot, step);
 
             // The town is built as soon as nothing has to be sewn any more.
@@ -527,8 +527,7 @@ internal sealed partial class GameScreen : Node
             Party = World.Scores,
             Own = World.SelfId,
             Tick = World.Tick,
-            IsHunted = World.Targets.Any(target => target.IsFoe && !target.IsPlayer),
-            Port = Host?.Port
+            IsHunted = World.Targets.Any(target => target.IsFoe && !target.IsPlayer)
         };
 
     private void Unpack()

@@ -114,8 +114,7 @@ internal sealed partial class LobbyScreen : Control
         }
 
         string? obstacle = words.Obstacle(Battle, match, [.. players.Select(line => line.State)]);
-        problem!.Text = obstacle ?? (isLeader ? "Everything is ready." : "The leader begins the battle.");
-        problem.AddThemeColorOverride("font_color", obstacle is null ? ui.Dim : new Color(1, 0.62f, 0.62f));
+        problem!.Text = obstacle ?? "";
         start?.Disabled = obstacle is not null;
         List();
     }
@@ -148,7 +147,7 @@ internal sealed partial class LobbyScreen : Control
         crowd.AddThemeConstantOverride("h_separation", 12);
         crowd.AddThemeConstantOverride("v_separation", 2);
         page.AddChild(crowd);
-        problem = Words("", ui.Bold, 20, ui.Dim);
+        problem = Words("", ui.Bold, 20, new Color(1, 0.62f, 0.62f));
         page.AddChild(problem);
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 16);
@@ -174,12 +173,12 @@ internal sealed partial class LobbyScreen : Control
 
         if (goals.Length > 0)
         {
-            Line(column, battle.GoalName, [.. goals.Select(goal => words.Goal(battle, goal))], null, isLocked, () => Array.IndexOf(goals, match.Goal), RequestKind.Goal, value => goals[value], () => battle.Kind == BattleKind.Tournament ? "How many fights it takes to go on." : "Whoever gets there first wins at once.");
+            Line(column, battle.GoalName, [.. goals.Select(goal => words.Goal(battle, goal))], null, isLocked, () => Array.IndexOf(goals, match.Goal), RequestKind.Goal, value => goals[value]);
         }
 
         if (battle.Kind == BattleKind.Teams)
         {
-            Line(column, "Teams", ["Two", "Three", "Four"], null, isLocked, () => match.Teams - 2, RequestKind.Teams, value => value + 2, () => "Everyone picks their own team, on the other side of this page.");
+            Line(column, "Teams", ["Two", "Three", "Four"], null, isLocked, () => match.Teams - 2, RequestKind.Teams, value => value + 2);
         }
 
         if (battle.Kind == BattleKind.Tournament)
@@ -192,7 +191,7 @@ internal sealed partial class LobbyScreen : Control
             Line(column, "Monsters", ["Stay away", "Roam"], null, isLocked, () => match.HasMonsters ? 1 : 0, RequestKind.Monsters, value => value, () => "They go for everyone, and whoever defeats them scores.");
         }
 
-        Line(column, "Weapons and skills", ["Each hero's own", "All for everyone"], null, isLocked, () => match.IsOpen ? 1 : 0, RequestKind.Open, value => value, () => "What a hero has found in the story, or all there is, whoever has found it. All weapons are equally strong.");
+        Line(column, "Weapons and skills", ["Each hero's own", "All for everyone"], null, isLocked, () => match.IsOpen ? 1 : 0, RequestKind.Open, value => value);
         Line(column, "Arena", [.. content.Arenas.All.Select(arena => arena.Name)], null, isLocked, () => match.Arena, RequestKind.Arena, value => value, () => "A larger one is taken by itself when there are too many players.");
     }
 
@@ -211,14 +210,13 @@ internal sealed partial class LobbyScreen : Control
 
         if (match.Kind == BattleKind.Teams)
         {
-            Line(column, "Team", [.. teams.Names.Take(match.Teams)], [.. teams.Colors.Take(match.Teams)], false, () => Math.Max(Side.Of(self.Side).Team - 1, 0), RequestKind.Team, value => value + 1, () => $"You fight for {teams.Name(Side.Of(self.Side).Team)}.");
+            Line(column, "Team", [.. teams.Names.Take(match.Teams)], [.. teams.Colors.Take(match.Teams)], false, () => Math.Max(Side.Of(self.Side).Team - 1, 0), RequestKind.Team, value => value + 1);
         }
-
-        column.AddChild(Words(match.IsOpen ? "For this battle everyone can use everything." : "A hero brings the weapons, clothes and skills found in the story. Everyone has the Blade, and nobody is tougher or strikes harder than others.", ui.Text, 18, ui.Dim));
     }
 
-    private void Line(VBoxContainer column, string label, IReadOnlyList<string> names, IReadOnlyList<Color>? colors, bool isLocked, Func<int> reads, RequestKind kind, Func<int, int> value, Func<string> tells)
+    private void Line(VBoxContainer column, string label, IReadOnlyList<string> names, IReadOnlyList<Color>? colors, bool isLocked, Func<int> reads, RequestKind kind, Func<int, int> value, Func<string>? tells = null)
     {
+        tells ??= () => "";
         LookPicker picker = new(ui, label, names, colors, Math.Max(reads(), 0)) { CustomMinimumSize = new Vector2(lineWidth, 34), IsLocked = isLocked };
         picker.Picked += choice =>
         {

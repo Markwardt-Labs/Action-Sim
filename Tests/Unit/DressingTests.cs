@@ -294,19 +294,17 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         Dictionary<int, RosterName> players = new() { [World.FirstPlayerId] = new RosterName("Ada", Appearance.Plain) };
         story.Design(World.FirstPlayerId, true);
         page.Open(Wardrobe.Starter, true);
-        page.Follow(story, players, World.FirstPlayerId, 4567);
+        page.Follow(story, players, World.FirstPlayerId);
         string[] texts = Texts(page);
         texts.ShouldContain("Ada");
         texts.ShouldContain("choosing");
-        texts.ShouldContain(text => text.Contains("4567", StringComparison.Ordinal));
 
         players[World.FirstPlayerId + 1] = new RosterName("Bob", Appearance.Plain);
         players[World.FirstPlayerId + 2] = new RosterName("Cyd", Appearance.Plain);
         story.Design(World.FirstPlayerId + 1, true);
-        page.Follow(story, players, World.FirstPlayerId, 4567);
+        page.Follow(story, players, World.FirstPlayerId);
         Texts(page).ShouldContain("Bob");
         Texts(page).Count(text => text == "ready").ShouldBe(1);
-        Texts(page).ShouldNotContain(text => text.Contains("4567", StringComparison.Ordinal));
 
         // What was just picked is told before the player is ready with it.
         Line(page, "Skin").Step(1);
@@ -314,13 +312,13 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
         asked.ShouldBe(["look", "ready"]);
         page.IsLocked.ShouldBeTrue();
         page.Shot.ShouldBe(FittingShot.Party);
-        page.Follow(story, players, World.FirstPlayerId, 4567);
+        page.Follow(story, players, World.FirstPlayerId);
         Texts(page).ShouldContain("Waiting for Bob");
         Lines(page).ShouldAllBe(line => line.IsLocked);
         driver.Below(page).OfType<CheckButton>().Single().Disabled.ShouldBeTrue();
         story.Design(World.FirstPlayerId, false);
         story.Design(World.FirstPlayerId + 1, false);
-        page.Follow(story, players, World.FirstPlayerId, 4567);
+        page.Follow(story, players, World.FirstPlayerId);
         Texts(page).ShouldContain("The story begins");
         driver.Press(page, "Change something");
         asked[^1].ShouldBe("not ready");
@@ -328,9 +326,9 @@ internal sealed class DressingTests(Node testScene) : TestClass(testScene)
 
         // In a story that is under way there is no way back.
         story.IsGathering = false;
-        page.Follow(story, players, World.FirstPlayerId, null);
+        page.Follow(story, players, World.FirstPlayerId);
         driver.Press(page, "Lock in");
-        page.Follow(story, players, World.FirstPlayerId, null);
+        page.Follow(story, players, World.FirstPlayerId);
         Texts(page).ShouldContain("On your way...");
         driver.Below(page).OfType<Button>().Single(button => button.Text == "Lock in").Disabled.ShouldBeTrue();
         await Leave(page);

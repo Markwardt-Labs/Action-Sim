@@ -33,11 +33,6 @@ internal sealed partial class SkillPage(Flourish art, IGameContent content) : He
 
         Art.Heading(this, new Vector2(64, state.IsKnown ? 512 : 156), content.Weapons[now.Self.Weapon] is { Id: > WeaponId.Bare } tool ? $"With the {tool.Name}" : "With bare hands", 900);
 
-        if (!state.IsKnown)
-        {
-            Art.Write(this, new Vector2(64, 760), "What you can do comes with what you hold. Another tool is another way to go about it.", 21, 880, Ui.Dim);
-        }
-
         Art.Tell(this, plate, told.Icon, told.Name, told.Kind, told.Text, told.Use, Clock);
     }
 
@@ -82,7 +77,6 @@ internal sealed partial class SkillPage(Flourish art, IGameContent content) : He
         Art.Exhibit(this, IconId.Energy, middle, 116, Clock, violet);
         Ui.Write(this, Ui.Title, new Vector2(96, 402), $"{self.Energy}", 40, new Color(0.88f, 0.82f, 1), HorizontalAlignment.Center, 200, 6);
         Ui.Write(this, Ui.Bold, new Vector2(96, 430), "ECHO ENERGY", 15, violet, HorizontalAlignment.Center, 200, 3);
-        Ui.Write(this, Ui.Text, new Vector2(330, 442), self.Skill == SkillId.None ? "Nothing is trained with it yet. The things off the shelf remember something." : "All of it is in one skill, and stays there.", 20, Ui.Dim, HorizontalAlignment.Center, 630, 3);
     }
 
     private void Lay(PlayerState self)

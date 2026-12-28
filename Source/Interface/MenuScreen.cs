@@ -42,9 +42,7 @@ internal sealed partial class MenuScreen : Node
         selector = new ModeSelector(new Flourish(ui, keys), modes) { Position = new Vector2(84, 180) };
         selector.Picked += Turn;
         root.AddChild(selector);
-        line = Words("", ui.Text, 20, ui.Paper, new Vector2(84, 247), 4);
-        root.AddChild(line);
-        choices = new VBoxContainer { Position = new Vector2(84, 296) };
+        choices = new VBoxContainer { Position = new Vector2(84, 266) };
         choices.AddThemeConstantOverride("separation", 14);
         root.AddChild(choices);
 
@@ -76,7 +74,6 @@ internal sealed partial class MenuScreen : Node
     private readonly Control root;
     private readonly PanelContainer panel;
     private readonly ModeSelector selector;
-    private readonly Label line;
     private readonly VBoxContainer choices;
     private LanBrowser? browser;
     private ItemList? found;
@@ -134,7 +131,7 @@ internal sealed partial class MenuScreen : Node
         switch (tab)
         {
             case MenuTab.Story:
-                Head(page, "JOURNEYS", "For one to three players. A new journey begins with making your hero. Friends on your network can join then or later, and it is kept by itself at every new part.");
+                Head(page, "JOURNEYS");
                 Who(page);
 
                 for (int slot = 0; slot < journeys.Count; slot++)
@@ -145,14 +142,14 @@ internal sealed partial class MenuScreen : Node
                 break;
 
             case MenuTab.Company:
-                Head(page, "JOIN A FRIEND", "The hero of the journey you pick comes along with everything they have, and keeps whatever they come by. One you have not made yet is made there.");
+                Head(page, "JOIN A FRIEND");
                 Who(page);
                 Bring(page);
                 Find(page, "Stories on your network", () => Accompanied?.Invoke(settings.Address, journeys.Last));
                 break;
 
             case MenuTab.Host:
-                Head(page, "HOST A MATCH", "Up to 32 players: each for themselves, team against team, through a tournament, or together against monsters. You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Everything about the battle can still be changed in the lobby.");
+                Head(page, "HOST A MATCH");
                 Who(page);
                 Bring(page);
                 Toggle(page, "Battle", [.. battles.All.Select(kind => kind.Name)], (int)battle, kind => battle = battles.All[kind].Kind);
@@ -167,7 +164,7 @@ internal sealed partial class MenuScreen : Node
                 break;
 
             case MenuTab.Join:
-                Head(page, "JOIN A MATCH", "Pick a match found on your network, or enter the address of its host.");
+                Head(page, "JOIN A MATCH");
                 Who(page);
                 Bring(page);
                 Find(page, "Matches on your network", () => Joined?.Invoke(settings.Address));
@@ -265,7 +262,6 @@ internal sealed partial class MenuScreen : Node
         ModeDefinition definition = modes[mode];
         settings.Mode = mode;
         selector.Chosen = mode;
-        line.Text = definition.Line;
 
         foreach (TitleScene other in scenes.Values)
         {
@@ -410,21 +406,13 @@ internal sealed partial class MenuScreen : Node
         Row(page, label).AddChild(pick);
     }
 
-    private void Head(Container page, string title, string text)
+    private void Head(Container page, string title)
     {
         Label head = new() { Text = title };
         head.AddThemeFontOverride("font", ui.Title);
         head.AddThemeFontSizeOverride("font_size", 38);
         head.AddThemeColorOverride("font_color", ui.Gold);
         page.AddChild(head);
-
-        if (text.Length > 0)
-        {
-            Label body = Small(text, ui.Dim);
-            body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            body.CustomMinimumSize = new Vector2(640, 0);
-            page.AddChild(body);
-        }
     }
 
     // Who the player is: a name, which every match needs.

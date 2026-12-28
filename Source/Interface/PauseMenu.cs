@@ -32,7 +32,7 @@ internal sealed partial class PauseMenu : Control
         title.AddThemeFontSizeOverride("font_size", 44);
         title.AddThemeColorOverride("font_color", ui.Gold);
         column.AddChild(title);
-        note = new Label { Text = "The match goes on while this menu is open.", HorizontalAlignment = HorizontalAlignment.Center };
+        note = new Label { Text = "Nothing is kept since a part was skipped.", HorizontalAlignment = HorizontalAlignment.Center };
         note.AddThemeColorOverride("font_color", ui.Dim);
         note.AddThemeFontSizeOverride("font_size", 19);
         column.AddChild(note);
@@ -108,7 +108,7 @@ internal sealed partial class PauseMenu : Control
         told = skipFrom ?? default;
         parts.Selected = (int)told;
         next.Disabled = told == StoryBeat.End;
-        note.Text = !isStory ? "The match goes on while this menu is open." : $"The story goes on while this menu is open. {(isKept ? "It is kept at every new part." : "Nothing is kept since a part was skipped.")}";
+        note.Visible = isStory && !isKept && skipFrom is null;
         resume.Text = isStory ? "Back to the story" : "Back to the match";
         leave.Text = isStory ? "Leave the story" : "Leave the match";
         Visible = true;

@@ -236,7 +236,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>Each way to play has a scene, a line and choices of its own, only one scene is shown at a time and is kept for later, and the one last chosen is where the title screen opens again.</summary>
+    /// <summary>Each way to play has a scene and choices of its own, only one scene is shown at a time and is kept for later, and the one last chosen is where the title screen opens again.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
     public async Task EveryModeHasATitleOfItsOwn()
@@ -252,7 +252,6 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         menu.Mode.ShouldBe(GameMode.Battle);
         TitleScene court = menu.Scene.ShouldBeOfType<CourtTitle>();
         Choices(menu).Select(button => button.Text).ShouldBe(["Host a Match", "Join a Match", "Settings", "Quit"]);
-        driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == modes[GameMode.Battle].Line);
         driver.Below(menu).OfType<Atmosphere>().Count().ShouldBe(1);
         (await driver.Until(() => court.IsSettled, 60)).ShouldBeTrue();
         driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is EnemyView);

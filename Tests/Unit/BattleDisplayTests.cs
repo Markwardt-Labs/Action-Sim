@@ -54,7 +54,7 @@ internal sealed class BattleDisplayTests(Node testScene) : TestClass(testScene)
         screen.Controls.IsEnabled.ShouldBeFalse();
         Line(page, "Battle").HasFocus().ShouldBeTrue();
         Texts(page).ShouldContain("Ada (leader)");
-        Texts(page).ShouldContain("Everything is ready.");
+        Start(page).Disabled.ShouldBeFalse();
 
         await Driver.Tap(Key.Right);
         (await Driver.Until(() => Match.Kind == BattleKind.FreeForAll && Labels(page).Contains("First to"))).ShouldBeTrue();
@@ -76,7 +76,7 @@ internal sealed class BattleDisplayTests(Node testScene) : TestClass(testScene)
             (await Driver.Until(() => value() != before)).ShouldBeTrue(label);
         }
 
-        (await Driver.Until(() => !Line(page, "Weapon").IsLocked && Texts(page).Contains("For this battle everyone can use everything."))).ShouldBeTrue();
+        (await Driver.Until(() => !Line(page, "Weapon").IsLocked)).ShouldBeTrue();
         Line(page, "Weapon").GrabFocus();
         await Driver.Tap(Key.Right);
         (await Driver.Until(() => Game.PlayerOf(screen.Client).State.Weapon != WeaponId.Blade && screen.World.Self?.Weapon == Game.PlayerOf(screen.Client).State.Weapon)).ShouldBeTrue();
@@ -138,7 +138,6 @@ internal sealed class BattleDisplayTests(Node testScene) : TestClass(testScene)
         LobbyScreen page = house.Find<LobbyScreen>(screen);
         await Driver.Tap(Key.Tab);
         Texts(page).ShouldContain("Bo (leader)");
-        Texts(page).ShouldContain("The leader begins the battle.");
         Driver.Below(page).OfType<Button>().Select(button => button.Text).ShouldBe(["Back to the lobby"]);
 
         foreach (LookPicker line in Driver.Below(page).OfType<LookPicker>())
@@ -204,7 +203,6 @@ internal sealed class BattleDisplayTests(Node testScene) : TestClass(testScene)
         (await house.Reads("YOU FELL")).ShouldBeTrue();
         await Driver.Tap(Key.Tab);
         (await house.Reads("SCORES")).ShouldBeTrue();
-        house.Ui.Written.ShouldContain("Press Tab to close this");
         house.Ui.Written.ShouldContain("KOs");
         house.Ui.Written.ShouldNotContain("Foes");
         await Driver.Tap(Key.Tab);
@@ -316,7 +314,7 @@ internal sealed class BattleDisplayTests(Node testScene) : TestClass(testScene)
         await Driver.Tap(Key.Shift);
         (await Driver.Until(() => screen.World.Watched == watched)).ShouldBeTrue();
         await Driver.Tap(Key.Tab);
-        (await house.Reads("Press Tab to close this")).ShouldBeTrue();
+        (await house.Reads("TOURNAMENT")).ShouldBeTrue();
         house.Ui.Written.ShouldContain("Final");
         await Driver.Tap(Key.Tab);
 

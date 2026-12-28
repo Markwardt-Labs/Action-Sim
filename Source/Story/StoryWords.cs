@@ -270,7 +270,7 @@ internal sealed class StoryWords
     /// <param name="own">The tool that the player has already, or null for none.</param>
     /// <returns>A heading and a line.</returns>
     public (string Head, string Line) Choice(string? own)
-        => own is null ? ("Which one goes in your hand?", "You take all three along, and can swap them when nothing is after you.") : (own, "The others are still choosing. You can change your mind.");
+        => own is null ? ("Which one goes in your hand?", "") : (own, "The others are still choosing.");
 
     /// <summary>Gets what a party is asked to do, as one line.</summary>
     /// <param name="id">What.</param>

@@ -87,7 +87,7 @@ internal sealed partial class BoardPanel(HudContext hud) : HudPanel(hud)
 
         if (!IsOver)
         {
-            return IsShown ? $"Press {Hud.Keys.Name("pack")} to close this" : "";
+            return "";
         }
 
         float left = MathF.Max(0, (float)(match.PhaseEnd - Hud.World.Tick) * SimTime.Delta);

@@ -111,7 +111,7 @@ internal sealed partial class ToolPanel : HudPanel
     {
         IUiKit ui = Hud.Ui;
         float room = MathF.Max(ui.Title.GetStringSize(head, HorizontalAlignment.Left, -1, 32).X, ui.Text.GetStringSize(line, HorizontalAlignment.Left, -1, 20).X) + 90;
-        Rect2 box = new((Size.X - room) * 0.5f, 34 - ((1 - shown) * 40), room, 78);
+        Rect2 box = new((Size.X - room) * 0.5f, 34 - ((1 - shown) * 40), room, line.Length > 0 ? 78 : 54);
         ui.Slab(this, new Rect2(box.Position + new Vector2(4, 5), box.Size), ui.Ink with { A = 0.35f * shown });
         ui.Slab(this, box, plate with { A = plate.A * shown });
         ui.Edge(this, box, ui.Gold with { A = 0.8f * shown }, 2);
@@ -218,7 +218,11 @@ internal sealed partial class ToolPanel : HudPanel
 
         if (!isNear)
         {
-            ui.Write(this, ui.Text, box.Position + new Vector2(0, 23), isOwn ? "In your hand" : "Step up to it", 19, (isOwn ? ui.Gold : ui.Dim) with { A = shown }, HorizontalAlignment.Center, box.Size.X, 0);
+            if (isOwn)
+            {
+                ui.Write(this, ui.Text, box.Position + new Vector2(0, 23), "In your hand", 19, ui.Gold with { A = shown }, HorizontalAlignment.Center, box.Size.X, 0);
+            }
+
             return;
         }
 

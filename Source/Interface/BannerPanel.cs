@@ -127,7 +127,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         ui.Write(this, ui.Title, new Vector2(left, 92), Battle.Name, 30, ui.Paper, HorizontalAlignment.Center, 1000, 6);
         ui.Write(this, ui.Bold, new Vector2(left, 118), rules.Length > 0 ? char.ToUpperInvariant(rules[0]) + rules[1..] : Battle.Text, 20, ui.Gold, HorizontalAlignment.Center, 1000, 4);
         ui.Write(this, ui.Bold, new Vector2(left, 148), obstacle ?? (isLeader ? $"Press {Hud.Keys.Name("start")} to start the battle" : $"Waiting for {leader} to start the battle"), 21, obstacle is null ? ui.Paper : alarm.Lightened(0.3f), HorizontalAlignment.Center, 1000, 5);
-        ui.Write(this, ui.Text, new Vector2(left, 172), $"Press {Hud.Keys.Name("pack")} for {(isLeader ? "the rules of the battle and " : "")}what your hero brings. Nobody can be hurt here.", 18, ui.Dim, HorizontalAlignment.Center, 1000, 4);
+        ui.Write(this, ui.Text, new Vector2(left, 172), $"Press {Hud.Keys.Name("pack")} for {(isLeader ? "the rules and your hero" : "your hero")}", 18, ui.Dim, HorizontalAlignment.Center, 1000, 4);
     }
 
     private void Announce(MatchState match)

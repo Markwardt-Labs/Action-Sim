@@ -98,8 +98,7 @@ internal sealed partial class FittingScreen : Control
     /// <param name="story">How far the story is.</param>
     /// <param name="players">Who is there.</param>
     /// <param name="own">The player's own entity.</param>
-    /// <param name="port">The port friends join on, when the story is told in this game.</param>
-    public void Follow(StoryState story, IReadOnlyDictionary<int, RosterName> players, int own, int? port)
+    public void Follow(StoryState story, IReadOnlyDictionary<int, RosterName> players, int own)
     {
         if (isGathering != story.IsGathering)
         {
@@ -109,12 +108,12 @@ internal sealed partial class FittingScreen : Control
 
         string[] waiting = [.. players.Where(player => player.Key != own && story.IsDesigning(player.Key)).OrderBy(player => player.Key).Select(player => player.Value.Name)];
         told.Text = !IsLocked ? "" : !isGathering ? "On your way..." : waiting.Length > 0 ? $"Waiting for {string.Join(" and ", waiting)}" : "The story begins";
-        string now = string.Join('|', players.Select(player => $"{player.Key}/{player.Value.Name}/{IsReady(player.Key)}")) + $"/{own}/{port}/{isGathering}";
+        string now = string.Join('|', players.Select(player => $"{player.Key}/{player.Value.Name}/{IsReady(player.Key)}")) + $"/{own}/{isGathering}";
 
         if (now != listed)
         {
             listed = now;
-            List(players, own, IsReady, port);
+            List(players, own, IsReady);
         }
 
         bool IsReady(int id)
@@ -228,8 +227,6 @@ internal sealed partial class FittingScreen : Control
         Act(row, "Start over", () => Change(outfitter.Restart)).Disabled = IsLocked;
         finish = Act(row, IsLocked && isGathering ? "Change something" : "Lock in", () => Lock(!IsLocked));
         finish.Disabled = IsLocked && !isGathering;
-        Label hint = Words("Drag beside this page, or push the right stick, to turn your hero.", ui.Text, 17, ui.Dim);
-        page.AddChild(hint);
         panel.Size = Vector2.Zero;
         (pickers.Find(picker => !picker.IsLocked && picker.Label == focused) ?? (IsLocked ? finish : (Control)pickers[0])).GrabFocus();
     }
@@ -268,7 +265,7 @@ internal sealed partial class FittingScreen : Control
         Lay();
     }
 
-    private void List(IReadOnlyDictionary<int, RosterName> players, int own, Func<int, bool> isReady, int? port)
+    private void List(IReadOnlyDictionary<int, RosterName> players, int own, Func<int, bool> isReady)
     {
         foreach (Node old in party.GetChildren())
         {
@@ -286,11 +283,6 @@ internal sealed partial class FittingScreen : Control
             row.AddChild(new Control { CustomMinimumSize = new Vector2(8, 0) });
             row.AddChild(Words(player.Name, ui.Bold, 20, id == own ? ui.Gold : ui.Paper));
             row.AddChild(Words(isReady(id) ? "ready" : "choosing", ui.Text, 18, isReady(id) ? new Color(0.62f, 0.94f, 0.66f) : ui.Dim));
-        }
-
-        if (isGathering && players.Count < Tuning.PartySize)
-        {
-            party.AddChild(Words($"Friends can still come: Story Mode, Join a friend's story{(port is { } open ? $", or your address and the port {open}" : "")}.", ui.Text, 17, ui.Dim));
         }
 
         if (party.GetParent() is Control company)

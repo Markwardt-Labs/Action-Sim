@@ -39,7 +39,7 @@ internal sealed partial class PartyPage(Flourish art, IGameContent content) : He
             }
             else
             {
-                Free(now, box, place == party.Length);
+                Free(box);
             }
         }
     }
@@ -83,17 +83,12 @@ internal sealed partial class PartyPage(Flourish art, IGameContent content) : He
         }
     }
 
-    private void Free(HeroStanding now, Rect2 box, bool isFirst)
+    private void Free(Rect2 box)
     {
         Ui.Slab(this, box, Ui.Ink with { A = 0.42f }, 0);
         Ui.Edge(this, box, Ui.Dim with { A = 0.3f }, 1.5f, 0);
         Vector2 middle = new(box.GetCenter().X, 372);
         Ui.Icon(this, IconId.Hero, middle, 190, new Color(0.5f, 0.5f, 0.85f, 0.2f + (0.05f * MathF.Sin(Clock * 1.5f))));
         Ui.Write(this, Ui.Title, box.Position + new Vector2(0, 50), "A free place", 24, Ui.Dim, HorizontalAlignment.Center, box.Size.X, 5);
-
-        if (isFirst)
-        {
-            Art.Write(this, box.Position + new Vector2(30, 90), $"Friends can come along at any time: Story Mode, Join a friend's story{(now.Port is { } port ? $", or your address and the port {port}" : "")}.", 20, box.Size.X - 60, Ui.Dim);
-        }
     }
 }

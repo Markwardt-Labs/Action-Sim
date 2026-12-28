@@ -76,7 +76,7 @@ internal sealed partial class BagPage : HeroPage
 
         if (!pointed.IsOwned(now.Self))
         {
-            Art.Tell(this, plate, IconId.None, "Not found yet", sections.First(section => section.Kind == pointed.Kind).Name.Split(',')[0], "An empty place in the bag. Neighbors pay for chores, and corners are worth a look.", "", Clock);
+            Art.Tell(this, plate, IconId.None, "Not found yet", sections.First(section => section.Kind == pointed.Kind).Name.Split(',')[0], "", "", Clock);
             return;
         }
 

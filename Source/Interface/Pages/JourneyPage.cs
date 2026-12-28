@@ -119,7 +119,7 @@ internal sealed partial class JourneyPage : HeroPage
         float width = box.Size.X - 60;
         Art.Heading(this, at + new Vector2(0, 44), "To do", width);
         string task = words.Objective(story.Objective);
-        float below = Art.Write(this, at + new Vector2(0, 84), task.Length > 0 ? task : "Nothing in particular. Look around.", 25, width, Ui.Paper);
+        float below = Art.Write(this, at + new Vector2(0, 84), task.Length > 0 ? task : "Nothing in particular.", 25, width, Ui.Paper);
 
         if (task.Length > 0 && story.Goal > 0)
         {
@@ -147,6 +147,9 @@ internal sealed partial class JourneyPage : HeroPage
             Ui.Write(this, Ui.Text, new Vector2(half, line + 27), words.Train(story.TrainName) is { Length: > 0 } name ? name : "No name yet", 22, Ui.Paper, outline: 3);
         }
 
-        Ui.Write(this, Ui.Text, new Vector2(at.X, box.End.Y - 26), now.Self.IsTrial ? "Nothing is kept since a part was skipped." : "The journey is kept at every new part.", 18, Ui.Dim, outline: 3);
+        if (now.Self.IsTrial)
+        {
+            Ui.Write(this, Ui.Text, new Vector2(at.X, box.End.Y - 26), "Nothing is kept since a part was skipped.", 18, Ui.Dim, outline: 3);
+        }
     }
 }

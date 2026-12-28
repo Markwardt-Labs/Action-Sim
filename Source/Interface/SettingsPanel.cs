@@ -195,7 +195,6 @@ internal sealed partial class SettingsPanel : VBoxContainer
         Pick("TextPace", "Talk is written", ["Slowly", "Normally", "Fast", "At once"], (int)settings.TextPace, index => settings.TextPace = (TextPace)index);
         Toggle("HasHints", "Hints in the story", settings.HasHints, value => settings.HasHints = value);
         Toggle("IsDevMode", "Dev mode", settings.IsDevMode, value => settings.IsDevMode = value);
-        Note("For testing: the menu of a story you host skips to any part of it.");
     }
 
     private void Video()
@@ -282,7 +281,6 @@ internal sealed partial class SettingsPanel : VBoxContainer
         Slider("DeadZone", "Stick dead zone", 0.05f, 0.6f, settings.DeadZone, Percent, value => keys.DeadZone = settings.DeadZone = value);
 
         Section("Keys and buttons");
-        Note("Choose one, then press what it should be on. Escape, or Back on a gamepad, leaves it as it was.");
         HBoxContainer heads = Line("");
         heads.AddChild(Small("Keyboard and mouse", ui.Gold, 180));
         heads.AddChild(Small("Gamepad", ui.Gold, 180));
@@ -302,8 +300,6 @@ internal sealed partial class SettingsPanel : VBoxContainer
             }
         }
 
-        Note("Fixed: the camera is on the mouse and the right stick, the menu on Escape and Back, the start of a battle on Enter and Start, the figures on F3.");
-        Note("Attack again and again for a combo that ends in a finisher. Guard just before a blow lands to turn it away, then strike back.");
         Fill();
     }
 
@@ -483,13 +479,6 @@ internal sealed partial class SettingsPanel : VBoxContainer
         head.AddThemeFontSizeOverride("font_size", 24);
         head.AddThemeColorOverride("font_color", ui.Gold);
         page.AddChild(head);
-    }
-
-    private void Note(string text)
-    {
-        Label note = Small(text, ui.Dim, width - 40);
-        note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        page.AddChild(note);
     }
 
     private Label Small(string text, Color color, float wide)
