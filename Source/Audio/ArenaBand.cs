@@ -1,6 +1,6 @@
 namespace Markwardt.LingeringSky;
 
-/// <summary>Plays the two pieces of the arena, which know nothing of the story and have an instrument of their own.</summary>
+/// <summary>Plays the pieces of the arena, which know nothing of the story and have an instrument of their own.</summary>
 internal sealed class ArenaBand() : Foley(41)
 {
     private Tape tape = new(0);
@@ -95,6 +95,66 @@ internal sealed class ArenaBand() : Foley(41)
         }
 
         return tape.Finish(1.5f);
+    }
+
+    /// <summary>Plays the piece of the title screen: the tune of the fight at half its pace, on horns over chords that swell, a bass that walks on the spot and drums that hold back.</summary>
+    /// <returns>The piece.</returns>
+    public Recording Muster()
+    {
+        Start(92, 16);
+        int[][] chords = [[57, 60, 64], [57, 60, 64], [53, 57, 60], [55, 59, 62], [57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 56, 59], [53, 57, 60], [55, 59, 62], [57, 60, 64], [52, 55, 59], [53, 57, 60], [50, 53, 57], [52, 57, 59], [52, 56, 59]];
+        (float Beat, int Note, float Length)[] tune =
+        [
+            (8, 64, 1.5f), (9.5f, 69, 0.5f), (10, 67, 1), (11, 64, 1), (12, 62, 3), (15, 64, 1),
+            (16, 60, 2), (18, 62, 1), (19, 64, 1), (20, 67, 3), (23, 69, 1), (24, 72, 2), (26, 69, 2), (28, 68, 3),
+            (32, 69, 1.5f), (33.5f, 72, 0.5f), (34, 77, 2), (36, 76, 1), (37, 74, 1), (38, 71, 2), (40, 72, 1.5f), (41.5f, 74, 0.5f), (42, 76, 2), (44, 74, 1), (45, 71, 1), (46, 67, 2),
+            (48, 69, 2), (50, 72, 1), (51, 77, 1), (52, 74, 3), (55, 76, 1), (56, 76, 3), (59, 74, 1), (60, 71, 3)
+        ];
+
+        for (int bar = 0; bar < chords.Length; bar++)
+        {
+            int[] chord = chords[bar];
+            Voice(bar * 4, 4.4f, chord[0] - 24, 0.16f, 0.12f, 0.5f, 0.5f);
+
+            foreach (int note in chord)
+            {
+                Voice(bar * 4, 4.5f, note, 0.05f, 0.9f, 0.25f, 0.45f);
+            }
+
+            for (int step = 0; step < 8; step++)
+            {
+                Voice((bar * 4) + (step * 0.5f), 0.42f, chord[0] - 12, step % 4 == 0 ? 0.12f : 0.075f, 0.006f, 6, 0.4f);
+
+                // Above the second half a harp runs along, as in the piece of the lobby.
+                if (bar >= 8)
+                {
+                    Voice((bar * 4) + (step * 0.5f), 1.2f, chord[step * 2 % 3] + (step is 2 or 3 or 6 ? 24 : 12), 0.045f, 0.004f, 3.4f, 0.5f);
+                }
+            }
+
+            Kick(bar * 4);
+            Kick((bar * 4) + 2.5f);
+
+            if (bar >= 4)
+            {
+                Kick((bar * 4) + 3.5f);
+                Hat((bar * 4) + 1, 0.05f);
+                Hat((bar * 4) + 3, 0.05f);
+            }
+
+            for (int roll = 0; roll < 6 && bar % 8 == 7; roll++)
+            {
+                Snare((bar * 4) + 2.5f + (roll * 0.25f));
+            }
+        }
+
+        foreach ((float at, int note, float length) in tune)
+        {
+            Voice(at, length + 0.3f, note, 0.12f, 0.05f, 0.9f, 0.7f);
+            Voice(at, length + 0.3f, note - 12, 0.06f, 0.07f, 0.9f, 0.5f);
+        }
+
+        return tape.Finish(1.35f);
     }
 
     private void Start(float tempo, int bars)

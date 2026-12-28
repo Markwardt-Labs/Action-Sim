@@ -121,5 +121,8 @@ internal enum IconId
     Party,
 
     /// <summary>The page of the lessons.</summary>
-    Guide
+    Guide,
+
+    /// <summary>Two crossed swords, for battle mode.</summary>
+    Blades
 }

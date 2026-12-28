@@ -1,6 +1,6 @@
 # Battle mode
 
-A side feature: self-contained fights that are set up, played and scored, apart from the story. It is chosen from the main menu, beside story mode, and up to 32 players meet in a lobby.
+A side feature: self-contained fights that are set up, played and scored, apart from the story. It is chosen in the main menu, which switches between it and story mode and shows an arena for it, and up to 32 players meet in a lobby.
 
 ## The kinds of battle
 

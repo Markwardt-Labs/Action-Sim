@@ -16,6 +16,7 @@ internal sealed class TuneBook : LoopBook<MusicTrack>, ITuneBook
             MusicTrack.None => null,
             MusicTrack.Calm => new ArenaBand().Calm(),
             MusicTrack.Battle => new ArenaBand().Battle(),
+            MusicTrack.Muster => new ArenaBand().Muster(),
             _ => orchestra.Play(composer.Write(track))
         };
 }

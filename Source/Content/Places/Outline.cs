@@ -23,6 +23,9 @@ internal sealed class Outline(IReadOnlyList<Vector2> points, bool isClosed)
         }
     }
 
+    /// <summary>The smallest rectangle around it.</summary>
+    public Rect2 Bounds => points.Aggregate(new Rect2(points[0], Vector2.Zero), (bounds, point) => bounds.Expand(point));
+
     private int Count => isClosed ? points.Length : points.Length - 1;
 
     /// <summary>Finds the nearest point on the line.</summary>

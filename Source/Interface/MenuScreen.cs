@@ -1,6 +1,6 @@
 namespace Markwardt.LingeringSky;
 
-/// <summary>The title screen: play the story or a match, change the settings.</summary>
+/// <summary>The title screen. Beneath the name of the game one chooses a way to play it, which brings a scene, sounds and choices of its own.</summary>
 internal sealed partial class MenuScreen : Node
 {
     /// <summary>Builds the screen.</summary>
@@ -24,28 +24,29 @@ internal sealed partial class MenuScreen : Node
         this.sounds = sounds;
         this.matchmaker = matchmaker;
         this.journeys = journeys;
-        scene = new TitleScene(kit, views, content.Places);
-        AddChild(scene);
+        makers = new Dictionary<GameMode, Func<TitleScene>>
+        {
+            [GameMode.Story] = () => new HarborTitle(kit, views, content.Places),
+            [GameMode.Battle] = () => new CourtTitle(kit, views, content.Arenas)
+        };
         CanvasLayer layer = new();
         AddChild(layer);
         root = new Control { Theme = ui.Theme };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(root);
-        veil = new ColorRect { Color = new Color(0.1f, 0.08f, 0.21f), MouseFilter = Control.MouseFilterEnum.Ignore };
-        veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(veil);
         root.AddChild(Shade(new Vector2(0.62f, 0), 0.72f));
         root.AddChild(Shade(new Vector2(0, -0.3f), 0.6f));
         root.AddChild(Words("LINGERING SKY", ui.Title, 104, ui.Gold, new Vector2(76, 42), 8));
         root.AddChild(Rule(new Vector2(84, 168), 800));
-        root.AddChild(Words("A town on the water, and what is under the sky of it", ui.Text, 26, ui.Paper, new Vector2(84, 175), 4));
-        VBoxContainer buttons = new() { Position = new Vector2(84, 290) };
-        buttons.AddThemeConstantOverride("separation", 14);
-        root.AddChild(buttons);
-        first = Choice(buttons, "Story Mode", () => Open(MenuTab.Story));
-        Choice(buttons, "Battle Mode", () => Open(MenuTab.Battle));
-        Choice(buttons, "Settings", () => Open(MenuTab.Settings));
-        Choice(buttons, "Quit", () => Quit?.Invoke());
+        ui.Prepare();
+        selector = new ModeSelector(new Flourish(ui, keys), modes) { Position = new Vector2(84, 180) };
+        selector.Picked += Turn;
+        root.AddChild(selector);
+        line = Words("", ui.Text, 20, ui.Paper, new Vector2(84, 247), 4);
+        root.AddChild(line);
+        choices = new VBoxContainer { Position = new Vector2(84, 296) };
+        choices.AddThemeConstantOverride("separation", 14);
+        root.AddChild(choices);
 
         if (notice.Length > 0)
         {
@@ -69,11 +70,14 @@ internal sealed partial class MenuScreen : Node
     private readonly IJourneyStore journeys;
     private readonly StoryWords words = new();
     private readonly BattleBook battles = new();
-    private readonly TitleScene scene;
-    private readonly ColorRect veil;
+    private readonly ModeBook modes = new();
+    private readonly Dictionary<GameMode, Func<TitleScene>> makers;
+    private readonly Dictionary<GameMode, TitleScene> scenes = [];
     private readonly Control root;
     private readonly PanelContainer panel;
-    private readonly Button first;
+    private readonly ModeSelector selector;
+    private readonly Label line;
+    private readonly VBoxContainer choices;
     private LanBrowser? browser;
     private ItemList? found;
     private LineEdit? address;
@@ -98,20 +102,28 @@ internal sealed partial class MenuScreen : Node
     /// <summary>The player wants to leave the game.</summary>
     public event Action? Quit;
 
+    /// <summary>The way to play that is chosen.</summary>
+    public GameMode Mode => selector.Chosen;
+
+    /// <summary>What lies behind the screen.</summary>
+    public TitleScene Scene => scenes[Mode];
+
+    /// <summary>Changes to another way to play. The one that was chosen before keeps its scene, so that coming back to it takes no time.</summary>
+    /// <param name="mode">Which.</param>
+    public void Turn(GameMode mode)
+    {
+        if (mode != Mode)
+        {
+            sounds.Play(SoundKind.MenuConfirm, -6);
+            Show(mode);
+        }
+    }
+
     /// <summary>Opens one of the pages.</summary>
     /// <param name="tab">Which page.</param>
     public void Open(MenuTab tab)
     {
-        foreach (Node old in panel.GetChildren())
-        {
-            panel.RemoveChild(old);
-            old.QueueFree();
-        }
-
-        browser?.Dispose();
-        browser = null;
-        found = null;
-        address = null;
+        Clear();
         isStory = tab == MenuTab.Company;
         erasing = null;
         VBoxContainer page = new();
@@ -122,7 +134,7 @@ internal sealed partial class MenuScreen : Node
         switch (tab)
         {
             case MenuTab.Story:
-                Head(page, "STORY MODE", "For one to three players. A new journey begins with making your hero. Friends on your network can join then or later, and it is kept by itself at every new part.");
+                Head(page, "JOURNEYS", "For one to three players. A new journey begins with making your hero. Friends on your network can join then or later, and it is kept by itself at every new part.");
                 Who(page);
 
                 for (int slot = 0; slot < journeys.Count; slot++)
@@ -130,7 +142,6 @@ internal sealed partial class MenuScreen : Node
                     Journey(page, slot);
                 }
 
-                Act(page, "Join a friend's story", () => Open(MenuTab.Company));
                 break;
 
             case MenuTab.Company:
@@ -140,14 +151,8 @@ internal sealed partial class MenuScreen : Node
                 Find(page, "Stories on your network", () => Accompanied?.Invoke(settings.Address, journeys.Last));
                 break;
 
-            case MenuTab.Battle:
-                Head(page, "BATTLE MODE", "Blades, magic and monsters for up to 32 players: each for themselves, team against team, through a tournament, or everyone together against waves of monsters.");
-                Act(page, "Host a match", () => Open(MenuTab.Host)).GrabFocus();
-                Act(page, "Join a match", () => Open(MenuTab.Join));
-                break;
-
             case MenuTab.Host:
-                Head(page, "HOST A MATCH", "You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Everything about the battle can still be changed in the lobby.");
+                Head(page, "HOST A MATCH", "Up to 32 players: each for themselves, team against team, through a tournament, or together against monsters. You play in the match you host. Players on your network find it by themselves; anyone else enters your address. Everything about the battle can still be changed in the lobby.");
                 Who(page);
                 Bring(page);
                 Toggle(page, "Battle", [.. battles.All.Select(kind => kind.Name)], (int)battle, kind => battle = battles.All[kind].Kind);
@@ -175,9 +180,6 @@ internal sealed partial class MenuScreen : Node
                 break;
         }
 
-        // The settings are the tallest page, which has to begin higher to fit.
-        panel.Position = new Vector2(500, tab == MenuTab.Settings ? 214 : 250);
-
         // The panel shrinks to a page that is whole: one that was shrunk before it had its lines is only made larger again when the page before was of another height.
         panel.Size = Vector2.Zero;
     }
@@ -186,15 +188,19 @@ internal sealed partial class MenuScreen : Node
     public override void _Ready()
     {
         Input.MouseMode = Input.MouseModeEnum.Visible;
-        first.GrabFocus();
-        sounds.Music(MusicTrack.Calm);
+        Show(settings.Mode);
     }
 
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        veil.Modulate = Colors.White with { A = 1 - scene.Clearness };
-        veil.Visible = scene.Clearness < 1;
+        // The scenes of the other ways to play are built once nobody waits for this one any more.
+        if (Scene.IsSettled && modes.All.FirstOrDefault(mode => !scenes.ContainsKey(mode.Mode)) is { } next)
+        {
+            SceneOf(next.Mode);
+            sounds.Prepare(next.Track);
+            sounds.Prepare(next.Ambience);
+        }
 
         if (browser is not null && found is not null)
         {
@@ -224,10 +230,99 @@ internal sealed partial class MenuScreen : Node
     }
 
     /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // Left and right belong to the page while one is open.
+        int step = @event.IsActionPressed(keys.PageOn) || (!panel.Visible && @event.IsActionPressed("ui_right")) ? 1
+            : @event.IsActionPressed(keys.PageBack) || (!panel.Visible && @event.IsActionPressed("ui_left")) ? -1
+            : 0;
+
+        if (step != 0)
+        {
+            Turn(modes.Beside(Mode, step));
+        }
+        else if (panel.Visible && @event.IsActionPressed("ui_cancel"))
+        {
+            Close();
+        }
+        else
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+    }
+
+    /// <inheritdoc />
     public override void _ExitTree()
     {
         browser?.Dispose();
         settings.Save();
+    }
+
+    private void Show(GameMode mode)
+    {
+        ModeDefinition definition = modes[mode];
+        settings.Mode = mode;
+        selector.Chosen = mode;
+        line.Text = definition.Line;
+
+        foreach (TitleScene other in scenes.Values)
+        {
+            other.Rest();
+        }
+
+        SceneOf(mode).Open();
+        sounds.Music(definition.Track);
+        sounds.Ambience(definition.Ambience);
+
+        foreach (Node old in choices.GetChildren())
+        {
+            choices.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        foreach ((string text, MenuTab tab) in definition.Choices)
+        {
+            Choice(choices, text, () => Open(tab));
+        }
+
+        Choice(choices, "Settings", () => Open(MenuTab.Settings));
+        Choice(choices, "Quit", () => Quit?.Invoke());
+        Close();
+    }
+
+    private TitleScene SceneOf(GameMode mode)
+    {
+        if (!scenes.TryGetValue(mode, out TitleScene? scene))
+        {
+            scene = makers[mode]();
+            scenes.Add(mode, scene);
+            AddChild(scene);
+        }
+
+        return scene;
+    }
+
+    private void Close()
+    {
+        Clear();
+        panel.Visible = false;
+        choices.GetChild<Button>(0).GrabFocus();
+    }
+
+    private void Clear()
+    {
+        foreach (Node old in panel.GetChildren())
+        {
+            panel.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        browser?.Dispose();
+        browser = null;
+        found = null;
+        address = null;
     }
 
     private void Enter()
@@ -368,7 +463,7 @@ internal sealed partial class MenuScreen : Node
         return button;
     }
 
-    private Button Choice(Container column, string text, Action pressed)
+    private void Choice(Container column, string text, Action pressed)
     {
         Button button = new() { Text = text, CustomMinimumSize = new Vector2(340, 58), Alignment = HorizontalAlignment.Left };
         button.FocusEntered += () => sounds.Play(SoundKind.MenuMove, -10);
@@ -378,7 +473,6 @@ internal sealed partial class MenuScreen : Node
             pressed();
         };
         column.AddChild(button);
-        return button;
     }
 
     // Darkens the picture from one edge on, so that what is written there can be read over any sky and water.

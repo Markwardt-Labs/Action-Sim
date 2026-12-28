@@ -43,5 +43,8 @@ internal enum MusicTrack
     Departure,
 
     /// <summary>In the cars, on the way through nothing.</summary>
-    Cars
+    Cars,
+
+    /// <summary>The gathering for a battle: the tune of the fight, still slow, over drums that wait.</summary>
+    Muster
 }

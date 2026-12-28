@@ -15,6 +15,9 @@ internal interface ISettingsStore
     /// <summary>The address last joined.</summary>
     string Address { get; set; }
 
+    /// <summary>The way to play that the title screen opens with, which is the one last chosen there.</summary>
+    GameMode Mode { get; set; }
+
     /// <summary>The loudness of everything, from zero to one.</summary>
     float Master { get; set; }
 
@@ -111,6 +114,7 @@ internal sealed class SettingsStore : ISettingsStore
         Look = file.HasSectionKey(section, "look") ? Appearance.Parse(file.GetValue(section, "look").AsString()) : wardrobe.Starter;
         Port = Math.Clamp(file.GetValue(section, "port", NetConfig.DefaultPort).AsInt32(), 1024, 65535);
         Address = file.GetValue(section, "address", "127.0.0.1").AsString();
+        Mode = Choice(file, "mode", GameMode.Story);
         FactorySettings factory = new();
 
         foreach (SettingsTab tab in Enum.GetValues<SettingsTab>())
@@ -171,6 +175,9 @@ internal sealed class SettingsStore : ISettingsStore
 
     /// <inheritdoc />
     public string Address { get; set; }
+
+    /// <inheritdoc />
+    public GameMode Mode { get; set; }
 
     /// <inheritdoc />
     public float Master { get; set; }
@@ -258,6 +265,7 @@ internal sealed class SettingsStore : ISettingsStore
         file.SetValue(section, "look", Look.Code);
         file.SetValue(section, "port", Port);
         file.SetValue(section, "address", Address);
+        file.SetValue(section, "mode", (int)Mode);
         file.SetValue(section, "master", Master);
         file.SetValue(section, "music", Music);
         file.SetValue(section, "effects", Effects);

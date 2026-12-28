@@ -11,12 +11,13 @@ internal sealed partial class TabTile : Tile
         : base(art, box, name)
         => FocusMode = FocusModeEnum.None;
 
-    private float open;
+    private float open = -1;
 
     /// <inheritdoc />
     protected override void Render(float glow)
     {
-        open = Mathf.Lerp(open, IsChosen ? 1 : 0, 0.25f);
+        float goal = IsChosen ? 1 : 0;
+        open = open < 0 ? goal : Mathf.Lerp(open, goal, 0.25f);
         float hover = IsHovered() && !IsChosen ? 1 : 0;
         Rect2 plate = new(0, 6 - (4 * open), Size.X - 14, Size.Y - 12 + (6 * open));
 

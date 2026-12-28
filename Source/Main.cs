@@ -214,15 +214,25 @@ internal sealed partial class Main : Node
         Graphics.Apply(GetViewport());
         Keys.Overrides = Settings.Bindings;
         Keys.DeadZone = Settings.DeadZone;
-        Views.Prepare();
 
         if (options.Auto is not null)
         {
+            Views.Prepare();
             AddChild(new AutoPilot(this, options));
             return;
         }
 
         Graphics.ApplyWindow();
+
+        // The title screen orders its scene first, so that what a match needs later does not stand in line before it.
+        if (options is { Story: null, IsHost: false, Join: null or "" })
+        {
+            ShowMenu("");
+            Views.Prepare();
+            return;
+        }
+
+        Views.Prepare();
 
         if (options.Story is { } slot)
         {
@@ -236,10 +246,6 @@ internal sealed partial class Main : Node
         else if (options.Join is { Length: > 0 } address)
         {
             Join(address, options.Name ?? Settings.Name, options.Look ?? LookOf(Journeys.Last), null, Own);
-        }
-        else
-        {
-            ShowMenu("");
         }
     }
 

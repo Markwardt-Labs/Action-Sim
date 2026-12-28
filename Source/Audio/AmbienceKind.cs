@@ -19,5 +19,8 @@ internal enum AmbienceKind
     Train,
 
     /// <summary>The airship overhead.</summary>
-    Airship
+    Airship,
+
+    /// <summary>High above the clouds: a wide wind, banners somewhere in it and crystals that ring.</summary>
+    Heights
 }

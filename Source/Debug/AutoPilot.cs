@@ -1292,21 +1292,39 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     {
         using ServerRunner? other = main.Matchmaker.Serve("Mira's match", main.Settings.Port, 7, out string _);
         main.ShowMenu("");
-        await Shoot("menu_first");
 
-        for (double waited = 0; waited < 30 && Nodes(main).OfType<TitleScene>().Any(scene => scene.Clearness < 1); waited += 0.1)
+        if (main.Menu is not { } menu)
         {
-            await Wait(0.1);
+            return;
         }
 
-        await Shoot("menu_title");
-
-        foreach (MenuTab tab in Enum.GetValues<MenuTab>())
+        foreach (ModeDefinition mode in new ModeBook().All)
         {
-            main.Menu?.Open(tab);
-            await Wait(tab is MenuTab.Join or MenuTab.Company ? 1.6 : 0.4);
-            await Shoot($"menu_{tab.ToString().ToLowerInvariant()}");
+            string name = mode.Mode.ToString().ToLowerInvariant();
+            menu.Turn(mode.Mode);
+            await Shoot($"menu_{name}_first");
+
+            for (double waited = 0; waited < 30 && !menu.Scene.IsSettled; waited += 0.25)
+            {
+                await Wait(0.25);
+
+                if (menu.Scene.IsBuilt)
+                {
+                    await Shoot($"menu_{name}_coming_{waited:00.00}");
+                }
+            }
+
+            await Shoot($"menu_{name}");
+
+            foreach ((_, MenuTab tab) in mode.Choices)
+            {
+                menu.Open(tab);
+                await Wait(tab is MenuTab.Join or MenuTab.Company ? 1.6 : 0.4);
+                await Shoot($"menu_{name}_{tab.ToString().ToLowerInvariant()}");
+            }
         }
+
+        menu.Open(MenuTab.Settings);
 
         // Every page of the settings, and again scrolled to its end where it is longer than the panel.
         foreach (SettingsPanel panel in Nodes(main).OfType<SettingsPanel>().ToArray())

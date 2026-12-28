@@ -28,18 +28,7 @@ internal sealed class LandShaper
     /// <summary>Gives every point a new height.</summary>
     /// <param name="shape">Tells the height at a place from the one it has.</param>
     public void Shape(Func<Vector2, float, float> shape)
-    {
-        float[] next = new float[heights.Length];
-        Parallel.For(0, rows, row =>
-        {
-            for (int column = 0; column < columns; column++)
-            {
-                int index = (row * columns) + column;
-                next[index] = shape(corner + new Vector2(column * cell, row * cell), heights[index]);
-            }
-        });
-        heights = next;
-    }
+        => Shape(new Rect2(corner, new Vector2(columns, rows) * cell), shape);
 
     /// <summary>Says what the ground is made of wherever something holds.</summary>
     /// <param name="surface">The surface.</param>
@@ -107,7 +96,7 @@ internal sealed class LandShaper
             even[index] = sum / ((near * 2) + 1);
         }
 
-        Shape((place, height) =>
+        Shape(line.Bounds.Grow(half + blend), (place, height) =>
         {
             (float distance, float along) = line.Nearest(place);
 
@@ -130,7 +119,7 @@ internal sealed class LandShaper
     /// <param name="level">The height.</param>
     /// <param name="blend">How far around it runs out into the land.</param>
     public void Level(Vector2 middle, Vector2 half, float yaw, float level, float blend)
-        => Shape((place, height) =>
+        => Shape(new Rect2(middle, Vector2.Zero).Grow((half + new Vector2(blend, blend)).Length()), (place, height) =>
         {
             Vector2 from = place - middle;
 
@@ -163,6 +152,25 @@ internal sealed class LandShaper
     /// <returns>The terrain, which later strokes do not change.</returns>
     public Terrain Finish()
         => new(corner, cell, columns, rows, heights, surfaces);
+
+    // Most strokes touch a small part of the land, and only that part is gone over.
+    private void Shape(Rect2 area, Func<Vector2, float, float> shape)
+    {
+        float[] next = [.. heights];
+        Vector2 least = (area.Position - corner) / cell;
+        Vector2 most = (area.End - corner) / cell;
+        int left = Math.Max((int)MathF.Floor(least.X) - 1, 0);
+        int right = Math.Min((int)MathF.Ceiling(most.X) + 2, columns);
+        Parallel.For(Math.Max((int)MathF.Floor(least.Y) - 1, 0), Math.Min((int)MathF.Ceiling(most.Y) + 2, rows), row =>
+        {
+            for (int column = left; column < right; column++)
+            {
+                int index = (row * columns) + column;
+                next[index] = shape(corner + new Vector2(column * cell, row * cell), heights[index]);
+            }
+        });
+        heights = next;
+    }
 
     private float Point(int column, int row)
         => heights[(Math.Clamp(row, 0, rows - 1) * columns) + Math.Clamp(column, 0, columns - 1)];

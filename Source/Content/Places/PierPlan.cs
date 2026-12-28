@@ -145,6 +145,7 @@ internal sealed class PierPlan(TownMap map, Terrain terrain)
     public IEnumerable<Run> Rails(IReadOnlyList<Deck> decks, IReadOnlyList<Building> houses)
     {
         List<(Vector3 From, Vector3 To)> rails = [];
+        Solid[] walls = [.. houses.SelectMany(house => house.Solids()).Where(solid => solid.Shape == SolidTop.Flat)];
 
         for (int index = 0; index < decks.Count; index++)
         {
@@ -152,7 +153,7 @@ internal sealed class PierPlan(TownMap map, Terrain terrain)
 
             foreach ((Vector3 from, Vector3 to, Vector3 outward) in Edges(deck))
             {
-                rails.AddRange(Open(index, from, to, outward, decks, houses));
+                rails.AddRange(Open(index, from, to, outward, decks, walls));
             }
         }
 
@@ -268,7 +269,7 @@ internal sealed class PierPlan(TownMap map, Terrain terrain)
     }
 
     // The stretches of an edge that nothing joins.
-    private IEnumerable<(Vector3 From, Vector3 To)> Open(int number, Vector3 from, Vector3 to, Vector3 outward, IReadOnlyList<Deck> decks, IReadOnlyList<Building> houses)
+    private IEnumerable<(Vector3 From, Vector3 To)> Open(int number, Vector3 from, Vector3 to, Vector3 outward, IReadOnlyList<Deck> decks, IReadOnlyList<Solid> walls)
     {
         float length = Heading.FlatDistance(from, to);
         int count = Math.Max((int)MathF.Ceiling(length / 0.05f), 1);
@@ -281,7 +282,7 @@ internal sealed class PierPlan(TownMap map, Terrain terrain)
             return edge.Y > lowest
                 && terrain.Height(beyond.X, beyond.Z) < edge.Y - 0.45f
                 && !Enumerable.Range(0, decks.Count).Any(other => other != number && (Covers(decks[other], beyond) || Covers(decks[other], edge - (outward * 0.03f))))
-                && !houses.Any(house => IsIn(house, edge) || IsIn(house, beyond));
+                && !walls.Any(wall => IsIn(wall, edge) || IsIn(wall, beyond));
         }
 
         for (int step = 0; step <= count + 1; step++)
@@ -314,6 +315,6 @@ internal sealed class PierPlan(TownMap map, Terrain terrain)
         return along > -0.01f && along < deck.Length + 0.01f && MathF.Abs(aside) < (deck.Width * 0.5f) + 0.01f && MathF.Abs(height - place.Y) < 0.7f;
     }
 
-    private bool IsIn(Building house, Vector3 place)
-        => house.Solids().Any(solid => solid.Shape == SolidTop.Flat && solid.Bottom < place.Y + 0.5f && solid.Top > place.Y + 0.5f && solid.Covers(solid.Local(place.X, place.Z), 0.1f));
+    private bool IsIn(Solid wall, Vector3 place)
+        => wall.Bottom < place.Y + 0.5f && wall.Top > place.Y + 0.5f && wall.Covers(wall.Local(place.X, place.Z), 0.1f);
 }

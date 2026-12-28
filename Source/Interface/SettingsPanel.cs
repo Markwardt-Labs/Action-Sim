@@ -64,7 +64,7 @@ internal sealed partial class SettingsPanel : VBoxContainer
     private readonly ScrollContainer scroll;
     private readonly VBoxContainer page;
     private readonly float width = 690;
-    private readonly float height = 470;
+    private readonly float height = 444;
     private readonly float label = 290;
     private readonly float field = 360;
     private (StringName Action, bool IsPad, Button Button)? capture;

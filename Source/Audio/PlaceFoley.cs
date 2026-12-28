@@ -16,6 +16,7 @@ internal sealed class PlaceFoley(int seed) : Foley(seed)
             AmbienceKind.Hollow => Hollow(),
             AmbienceKind.Train => Train(),
             AmbienceKind.Airship => Airship(),
+            AmbienceKind.Heights => Heights(),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Nothing is heard there.")
         };
 
@@ -123,6 +124,30 @@ internal sealed class PlaceFoley(int seed) : Foley(seed)
 
         tape.Ring(2.2f, 0.5f);
         return tape.Level(0.055f);
+    }
+
+    // The crystals ring at heights that fit the music of the arenas, which lies above them.
+    private Recording Heights()
+    {
+        float seconds = 14;
+        Tape tape = new(seconds, true, true);
+        Bed(tape, seconds, 0.5f, 0.7f, time => 230 + (80 * Tone(time, 0.09f)), time => 0.7f + (0.3f * Tone(time, 0.14f)));
+        Bed(tape, seconds, 0.1f, 5, time => 640 + (190 * Tone(time, 0.11f)), time => 0.5f + (0.5f * Tone(time, 0.08f)));
+
+        foreach ((float at, float pan) in new[] { (1.8f, 0.7f), (2.15f, 0.7f), (2.6f, 0.6f), (7.9f, -0.6f), (8.3f, -0.7f), (11.7f, 0.2f) })
+        {
+            tape.Lay(Hiss(0.35f, 0.8f, time => 340 + (520 * Fade(time, 14)), time => Pluck(time, 0.02f, 13), true), at, 0.42f, pan, 0.5f);
+        }
+
+        foreach ((float at, int note, float pan) in new[] { (0.6f, 88, -0.6f), (4.2f, 93, 0.5f), (4.9f, 84, 0.3f), (9.6f, 91, -0.3f), (12.8f, 81, 0.6f) })
+        {
+            float height = Hertz(note);
+            tape.Lay(Glide(2.4f, _ => height, time => Pluck(time, 0.01f, 2.2f)), at, 0.02f, pan, 1);
+            tape.Lay(Glide(1.6f, _ => height * 2.76f, time => Pluck(time, 0.004f, 4)), at, 0.007f, pan, 1);
+        }
+
+        tape.Ring(3.2f, 0.4f);
+        return tape.Level(0.042f);
     }
 
     // Noise that never ends: what is too long at the end fades out while the beginning fades in, once for each side.

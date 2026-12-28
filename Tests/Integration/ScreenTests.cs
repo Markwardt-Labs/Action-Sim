@@ -65,6 +65,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
     public async Task TheTitleScreenHostsAndJoins()
     {
         watch.Found.Clear();
+        Settings.Mode = GameMode.Story;
         Settings.Port = 27999;
         MenuScreen menu = Show(Made.Menu("The host stopped."));
         int hosted = 0;
@@ -76,9 +77,8 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         menu.Quit += () => quit = true;
         await driver.Frames(3);
         driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == "The host stopped.");
-        Button[] choices = [.. driver.Below(menu).OfType<Button>()];
-        choices.Select(button => button.Text).ShouldBe(["Story Mode", "Battle Mode", "Settings", "Quit"]);
-        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is ArenaView);
+        Button[] choices = Choices(menu);
+        choices.Select(button => button.Text).ShouldBe(["Journeys", "Join a Friend", "Settings", "Quit"]);
         choices[0].HasFocus().ShouldBeTrue();
         choices[2].GrabFocus();
         choices[2].HasFocus().ShouldBeTrue();
@@ -112,7 +112,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
 
         driver.Press(menu, "Battle Mode");
         await driver.Frames(2);
-        driver.Press(menu, "Host a match");
+        driver.Press(menu, "Host a Match");
         await driver.Frames(2);
         LineEdit name = driver.Below(menu).OfType<LineEdit>().First();
         name.Text = "Ada";
@@ -143,9 +143,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         hosted.ShouldBe(28123);
         battle.ShouldBe(BattleKind.Teams);
 
-        driver.Press(menu, "Battle Mode");
-        await driver.Frames(2);
-        driver.Press(menu, "Join a match");
+        driver.Press(menu, "Join a Match");
         await driver.Frames(2);
         LineEdit address = driver.Below(menu).OfType<LineEdit>().Single(field => field.PlaceholderText.Contains("192.168", StringComparison.Ordinal));
         address.Text = "10.1.2.3:4567";
@@ -178,10 +176,11 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         journeys.Write(1, shortcut.To(StoryBeat.Tipping, WeaponId.Knife));
         journeys.Write(2, shortcut.To(StoryBeat.Magpie, WeaponId.Mallet));
         journeys.Last = 1;
+        Settings.Mode = GameMode.Story;
         MenuScreen menu = Show(Made.Menu(""));
         List<int> begun = [];
         menu.Begun += begun.Add;
-        driver.Press(menu, "Story Mode");
+        driver.Press(menu, "Journeys");
         await driver.Frames(3);
         StoryWords words = new();
         Button[] rows = [.. driver.Below(menu).OfType<Button>().Where(button => button.Text.Length > 2 && button.Text[1] == '.')];
@@ -205,27 +204,112 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         watch.Found.ShouldBeEmpty();
     }
 
-    /// <summary>The title screen can be used while the town behind it is still being built, which then comes out of the dark with nobody in it, and it can be left at any moment.</summary>
+    /// <summary>
+    /// There is a sky behind the title screen from its first frame on and nothing that covers it, the camera comes down to the town once
+    /// that stands, nobody is in it, and the screen can be used and left at any moment.
+    /// </summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
-    public async Task TheTownLiesBehindTheTitleScreen()
+    public async Task TheTownLiesBehindTheStory()
     {
         watch.Found.Clear();
+        Settings.Mode = GameMode.Story;
         MenuScreen hasty = Show(Made.Menu(""));
         await driver.Frames(4);
         await Strike(hasty);
         MenuScreen menu = Show(Made.Menu(""));
-        TitleScene scene = driver.Below(menu).OfType<TitleScene>().Single();
-        ColorRect veil = driver.Below(menu).OfType<ColorRect>().Single();
-        scene.Clearness.ShouldBe(0);
-        driver.Below(menu).OfType<Button>().First().HasFocus().ShouldBeTrue();
-        (await driver.Until(() => scene.Clearness >= 1, 60)).ShouldBeTrue();
-        await driver.Frames(2);
-        veil.Visible.ShouldBeFalse();
+        TitleScene scene = menu.Scene.ShouldBeOfType<HarborTitle>();
+        scene.IsBuilt.ShouldBeFalse();
+        driver.Below(menu).OfType<StorySky>().Count().ShouldBe(1);
+        driver.Below(menu).ShouldNotContain(node => node is ColorRect);
+        Camera3D lens = driver.Below(scene).OfType<Camera3D>().Single();
+        lens.Current.ShouldBeTrue();
+        Pitch(lens).ShouldBeGreaterThan(0.8f);
+        Choices(menu)[0].HasFocus().ShouldBeTrue();
+        (await driver.Until(() => scene.IsSettled, 60)).ShouldBeTrue();
+        Pitch(lens).ShouldBeInRange(0.1f, 0.35f);
         SceneView town = driver.Below(menu).OfType<SceneView>().Single();
-        town.Visible.ShouldBeTrue();
+        town.IsVisibleInTree().ShouldBeTrue();
         town.Failure.ShouldBeNull();
-        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is FolkView || node is ArenaView);
+        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is FolkView);
+        await Strike(menu);
+        watch.Found.ShouldBeEmpty();
+    }
+
+    /// <summary>Each way to play has a scene, a line and choices of its own, only one scene is shown at a time and is kept for later, and the one last chosen is where the title screen opens again.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task EveryModeHasATitleOfItsOwn()
+    {
+        watch.Found.Clear();
+        ModeBook modes = new();
+        modes.All.Select(mode => mode.Mode).ShouldBe(Enum.GetValues<GameMode>());
+        modes.All.Select(mode => mode.Track).ShouldBeUnique();
+        modes.All.Select(mode => mode.Ambience).ShouldBeUnique();
+        Settings.Mode = GameMode.Battle;
+        MenuScreen menu = Show(Made.Menu(""));
+        await driver.Frames(2);
+        menu.Mode.ShouldBe(GameMode.Battle);
+        TitleScene court = menu.Scene.ShouldBeOfType<CourtTitle>();
+        Choices(menu).Select(button => button.Text).ShouldBe(["Host a Match", "Join a Match", "Settings", "Quit"]);
+        driver.Below(menu).OfType<Label>().ShouldContain(label => label.Text == modes[GameMode.Battle].Line);
+        driver.Below(menu).OfType<Atmosphere>().Count().ShouldBe(1);
+        (await driver.Until(() => court.IsSettled, 60)).ShouldBeTrue();
+        driver.Below(menu).ShouldNotContain(node => node is PlayerView || node is EnemyView);
+
+        // The town is built meanwhile, unseen.
+        (await driver.Until(() => driver.Below(menu).OfType<HarborTitle>().Any(scene => scene.IsBuilt), 60)).ShouldBeTrue();
+        driver.Below(menu).OfType<SceneView>().Single().IsVisibleInTree().ShouldBeFalse();
+        driver.Below(menu).OfType<StorySky>().ShouldBeEmpty();
+
+        await driver.Tap(Key.E);
+        menu.Mode.ShouldBe(GameMode.Story);
+        Settings.Mode.ShouldBe(GameMode.Story);
+        court.IsVisibleInTree().ShouldBeFalse();
+        driver.Below(menu).OfType<Atmosphere>().ShouldBeEmpty();
+        driver.Below(menu).OfType<StorySky>().Count().ShouldBe(1);
+        driver.Below(menu).OfType<SceneView>().Single().IsVisibleInTree().ShouldBeTrue();
+        Pitch(driver.Below(menu.Scene).OfType<Camera3D>().Single()).ShouldBeLessThan(0.45f, "a scene that stands already does not begin with its sky");
+        Choices(menu)[0].HasFocus().ShouldBeTrue();
+        await driver.Tap(Key.Right);
+        menu.Mode.ShouldBe(GameMode.Battle);
+        menu.Scene.ShouldBe(court);
+        await driver.Tap(Key.Left);
+        menu.Mode.ShouldBe(GameMode.Story);
+        await driver.Tap(JoyButton.LeftShoulder);
+        menu.Mode.ShouldBe(GameMode.Battle);
+
+        // While a name is typed its letters are no keys, and Escape closes the page.
+        menu.Open(MenuTab.Host);
+        await driver.Frames(2);
+        LineEdit name = driver.Below(menu).OfType<LineEdit>().First();
+        name.GrabFocus();
+        name.Edit();
+        name.Text = "";
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Unicode = 'e', Pressed = true });
+        await driver.Frames(3);
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Pressed = false });
+        await driver.Frames(2);
+        name.Text.ShouldBe("e");
+        menu.Mode.ShouldBe(GameMode.Battle);
+        driver.Below(menu).OfType<Button>().Last().GrabFocus();
+        await driver.Tap(Key.Escape);
+        driver.Below(menu).OfType<PanelContainer>().Single().Visible.ShouldBeFalse();
+        Choices(menu)[0].HasFocus().ShouldBeTrue();
+
+        // The pages of the settings are turned with the same keys.
+        menu.Open(MenuTab.Settings);
+        await driver.Frames(2);
+        await driver.Tap(Key.E);
+        menu.Mode.ShouldBe(GameMode.Battle);
+        driver.Below(menu).OfType<SettingsPanel>().Single().Tab.ShouldBe(SettingsTab.Video);
+        driver.Press(menu, "Story Mode");
+        menu.Mode.ShouldBe(GameMode.Story);
+        driver.Below(menu).OfType<PanelContainer>().Single().Visible.ShouldBeFalse();
+        await Strike(menu);
+
+        menu = Show(Made.Menu(""));
+        menu.Mode.ShouldBe(GameMode.Story);
         await Strike(menu);
         watch.Found.ShouldBeEmpty();
     }
@@ -642,4 +726,11 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         screen.QueueFree();
         await driver.Frames(2);
     }
+
+    // The column of what one can do, without the row above it and the page beside it.
+    private Button[] Choices(MenuScreen menu)
+        => [.. driver.Below(menu).OfType<VBoxContainer>().First().GetChildren().OfType<Button>()];
+
+    private float Pitch(Camera3D lens)
+        => MathF.Asin(-lens.GlobalBasis.Z.Y);
 }

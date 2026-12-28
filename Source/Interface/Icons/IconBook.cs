@@ -66,6 +66,7 @@ internal sealed class IconBook
             IconId.Jam => Jam,
             IconId.Hand => Hand,
             IconId.Knife => Knife,
+            IconId.Blades => Blades,
             IconId.Pole => Pole,
             IconId.Mallet => Mallet,
             IconId.Button => Button,
@@ -177,6 +178,19 @@ internal sealed class IconBook
         }
 
         on.Mark(on.Disc(0.02f, 0.88f, 0.03f), new Color(0.2f, 0.14f, 0.18f));
+    }
+
+    private void Blades(IconPainter on)
+    {
+        foreach (float side in new[] { -1f, 1f })
+        {
+            on.Place(side * 42);
+            IconShape blade = on.Outline(false, (-0.1f, 0.42f), (-0.12f, -0.72f), (0, -1.08f), (0.12f, -0.72f), (0.1f, 0.42f));
+            on.Paint(blade, steel, 0.1f, 0.6f, dye: place => steel.Lerp(new Color(0.94f, 0.97f, 1), place.X * side < 0 ? 1 : 0));
+            on.Paint(on.Rod((0, 0.5f), (0, 0.86f), 0.06f, 0.06f), bark, 0.06f, 0.1f);
+            on.Paint(on.Box(0, 0.46f, 0.3f, 0.065f, 0.05f), gold, 0.06f, 0.5f);
+            on.Paint(on.Disc(0, 0.95f, 0.095f), gold, 0.09f, 0.5f);
+        }
     }
 
     private void Pole(IconPainter on)

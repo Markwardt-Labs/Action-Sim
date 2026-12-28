@@ -21,6 +21,12 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
     /// <summary>The room that is shown, or null in the open.</summary>
     public Aabb? Room => sky is null ? null : places.Plan(shown)?.Room;
 
+    /// <summary>Tells whether everything of a place is there, shown or not.</summary>
+    /// <param name="id">Which place.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsBuilt(SceneId id)
+        => scenes.TryGetValue(id, out SceneView? scene) && scene.IsReady;
+
     /// <summary>Shows an arena.</summary>
     /// <param name="definition">Which one.</param>
     /// <returns>What is seen of it.</returns>
@@ -64,18 +70,7 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
             return;
         }
 
-        if (sky is null)
-        {
-            // Only an arena goes, not a place that is being built ahead of time.
-            if (dusk is not null)
-            {
-                Clear();
-            }
-
-            sky = views.Sky();
-            AddChild(sky);
-        }
-
+        ShowSky(story, tick, step, eye);
         shown = story.Scene;
 
         foreach (SceneId ahead in Ahead(story))
@@ -95,10 +90,45 @@ internal sealed partial class Backdrop(IModelKit kit, IWorldViews views, PlaceBo
             view.Visible = id == shown;
         }
 
-        sky.Show(story, tick, step, eye);
         SceneView scene = Find(shown);
         scene.Show(story, tick, step, eye);
         Part(eye, focus);
+    }
+
+    /// <summary>Shows no more than the sky over the place the story is in, as long as nothing else is known of the place.</summary>
+    /// <param name="story">How far the story is.</param>
+    /// <param name="tick">The tick that is shown, with its fraction.</param>
+    /// <param name="step">The seconds since the last frame.</param>
+    /// <param name="eye">Where the camera is.</param>
+    public void ShowSky(StoryState story, float tick, float step, Vector3 eye)
+    {
+        if (sky is null)
+        {
+            // Only an arena goes, not a place that is being built ahead of time.
+            if (dusk is not null)
+            {
+                Clear();
+            }
+
+            sky = views.Sky();
+            AddChild(sky);
+        }
+
+        sky.Show(story, tick, step, eye);
+    }
+
+    /// <summary>Takes the sky of the story down for another scene to put up its own, and keeps the places for when they are shown again.</summary>
+    public void Rest()
+    {
+        if (sky is not null)
+        {
+            // Taken out at once, since the engine only knows one sky at a time.
+            RemoveChild(sky);
+            sky.QueueFree();
+            sky = null;
+        }
+
+        Part(Vector3.Zero, Vector4.Zero);
     }
 
     /// <inheritdoc />

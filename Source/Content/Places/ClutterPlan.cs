@@ -17,6 +17,7 @@ internal sealed class ClutterPlan(TownMap map, Terrain terrain, IReadOnlyList<La
     private readonly Outline stream = new(map.Stream, false);
     private readonly Outline quay = new(map.Quay, false);
     private readonly Solid[] blocks = [.. buildings.SelectMany(building => building.Solids()), .. decks.SelectMany(deck => deck.Solids()), .. runs.SelectMany(run => run.Solids())];
+    private readonly List<(Fixture Fixture, Solid[] Solids)> taken = [.. standing.Select(fixture => (fixture, fixture.Solids().ToArray()))];
     private readonly Vector2[] doors = [.. buildings.Select(building => building.Doorstep(0.9f)).Select(door => new Vector2(door.X, door.Z))];
 
     /// <summary>Puts down what stands on land.</summary>
@@ -27,9 +28,10 @@ internal sealed class ClutterPlan(TownMap map, Terrain terrain, IReadOnlyList<La
 
         foreach (Fixture wish in new[] { Quayside(), Market(), Gardens(), Fields(), Orchard(), Shore(), Halt(), Milestones() }.SelectMany(group => group))
         {
-            if (Settled(wish, placed) is { } fixture)
+            if (Settled(wish) is { } fixture)
             {
                 placed.Add(fixture);
+                taken.Add((fixture, [.. fixture.Solids()]));
             }
         }
 
@@ -195,7 +197,7 @@ internal sealed class ClutterPlan(TownMap map, Terrain terrain, IReadOnlyList<La
         ];
 
     // Finds the nearest free place within a few steps of where a thing is wanted.
-    private Fixture? Settled(Fixture wish, List<Fixture> placed)
+    private Fixture? Settled(Fixture wish)
     {
         for (int step = 0; step < 90; step++)
         {
@@ -206,7 +208,7 @@ internal sealed class ClutterPlan(TownMap map, Terrain terrain, IReadOnlyList<La
             Fixture moved = wish with { Place = new Vector3(x, terrain.Height(x, z) + (wish.Kind == FixtureKind.Punt ? 0.2f : 0), z) };
             bool isRaised = MathF.Abs(wish.Place.Y - terrain.Height(wish.Place.X, wish.Place.Z)) > 0.3f;
 
-            if (IsFree(isRaised ? wish with { Place = new Vector3(x, wish.Place.Y, z) } : moved, placed, isRaised))
+            if (IsFree(isRaised ? wish with { Place = new Vector3(x, wish.Place.Y, z) } : moved, isRaised))
             {
                 return isRaised ? wish with { Place = new Vector3(x, wish.Place.Y, z) } : moved;
             }
@@ -215,15 +217,15 @@ internal sealed class ClutterPlan(TownMap map, Terrain terrain, IReadOnlyList<La
         return null;
     }
 
-    private bool IsFree(Fixture fixture, List<Fixture> placed, bool isRaised)
+    private bool IsFree(Fixture fixture, bool isRaised)
     {
         Vector2[] marks = [.. Marks(fixture)];
         return marks.All(mark => (isRaised || (ways.All(way => way.Line.Nearest(mark).Distance > way.Half + 0.1f) && terrain.Height(mark.X, mark.Y) > 0.2f && stream.Nearest(mark).Distance > 3.9f && quay.Nearest(mark).Distance > 1.2f))
                 && doors.All(door => door.DistanceTo(mark) > 1.35f)
                 && blocks.All(solid => (isRaised && solid.Crest <= fixture.Place.Y + 0.05f) || !solid.Covers(solid.Local(mark.X, mark.Y), 0.25f))
-                && standing.Concat(placed).All(other => other.Kind is FixtureKind.Bunting or FixtureKind.Washing
-                    ? other.Solids().All(solid => !solid.Covers(solid.Local(mark.X, mark.Y), 0.5f))
-                    : Vector2.Zero.DistanceTo(mark - new Vector2(other.Place.X, other.Place.Z)) > 0.5f && other.Solids().All(solid => !solid.Covers(solid.Local(mark.X, mark.Y), 0.35f))));
+                && taken.All(other => other.Fixture.Kind is FixtureKind.Bunting or FixtureKind.Washing
+                    ? other.Solids.All(solid => !solid.Covers(solid.Local(mark.X, mark.Y), 0.5f))
+                    : Vector2.Zero.DistanceTo(mark - new Vector2(other.Fixture.Place.X, other.Fixture.Place.Z)) > 0.5f && other.Solids.All(solid => !solid.Covers(solid.Local(mark.X, mark.Y), 0.35f))));
     }
 
     // The middle and the rim of everything solid about a thing, or a small ring where nothing is.

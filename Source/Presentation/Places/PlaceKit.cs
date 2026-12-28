@@ -34,11 +34,7 @@ internal sealed class PlaceKit(IModelKit kit)
             Coating[] coatings = Enum.GetValues<Coating>();
             byte[][] painted = new byte[coatings.Length][];
 
-            for (int index = 0; index < coatings.Length; index++)
-            {
-                painted[index] = Shrunk(patterns.Paint(coatings[index]), new Vector2I(patterns.Size, patterns.Size));
-            }
-
+            Parallel.For(0, coatings.Length, Workshop.Spread, index => painted[index] = Shrunk(patterns.Paint(coatings[index]), new Vector2I(patterns.Size, patterns.Size)));
             return painted;
         });
         cards ??= new Order<byte[]>(() => Shrunk(sprays.Paint(), sprays.Size));

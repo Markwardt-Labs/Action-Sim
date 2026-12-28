@@ -9,9 +9,6 @@ internal enum MenuTab
     /// <summary>Join a friend's story.</summary>
     Company,
 
-    /// <summary>Host a match or join one.</summary>
-    Battle,
-
     /// <summary>Host a match.</summary>
     Host,
 

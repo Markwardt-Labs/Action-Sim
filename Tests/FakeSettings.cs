@@ -16,6 +16,9 @@ internal sealed class FakeSettings : ISettingsStore
     public string Address { get; set; } = "127.0.0.1";
 
     /// <inheritdoc />
+    public GameMode Mode { get; set; }
+
+    /// <inheritdoc />
     public float Master { get; set; } = 0.5f;
 
     /// <inheritdoc />
