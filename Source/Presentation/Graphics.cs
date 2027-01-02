@@ -42,6 +42,7 @@ internal interface IGraphics
 internal sealed class Graphics(ISettingsStore settings) : IGraphics
 {
     private GraphicsLevels? held;
+    private Vector2I? given;
 
     /// <inheritdoc />
     public GraphicsLevels Levels => held ?? settings.Graphics;
@@ -119,7 +120,10 @@ internal sealed class Graphics(ISettingsStore settings) : IGraphics
             DisplayServer.WindowSetMode(mode);
         }
 
-        if (DisplayServer.WindowGetSize() != settings.WindowSize)
+        bool isPicked = wasFull || given != settings.WindowSize;
+        given = settings.WindowSize;
+
+        if (isPicked && DisplayServer.WindowGetSize() != settings.WindowSize)
         {
             int screen = DisplayServer.WindowGetCurrentScreen();
             DisplayServer.WindowSetSize(settings.WindowSize);

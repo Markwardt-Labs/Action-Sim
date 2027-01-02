@@ -34,6 +34,11 @@ internal sealed class RoundsBattle(World world) : Battle(world)
 
                 break;
 
+            // When only those are left who came too late, the round begins anew with them.
+            case MatchPhase.Fight when World.Players.Count > 0 && World.Players.All(player => player.State.IsWatching):
+                Open(Match.Round);
+                break;
+
             case MatchPhase.Fight:
                 Fight();
                 break;

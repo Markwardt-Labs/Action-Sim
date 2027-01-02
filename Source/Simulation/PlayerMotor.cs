@@ -932,8 +932,17 @@ internal sealed class PlayerMotor(IGameContent content)
             return;
         }
 
-        Begin(state, content.Moves[time >= weapon.ChargeTicks ? weapon.ChargeFull : weapon.ChargeHalf], tick, PickTarget(state, input, bodies)?.Id ?? 0);
         state.ComboStep = 0;
+
+        // Somebody may have been left with another weapon in the meantime, which has no such blow.
+        if (content.Moves.Find(time >= weapon.ChargeTicks ? weapon.ChargeFull : weapon.ChargeHalf) is { } move)
+        {
+            Begin(state, move, tick, PickTarget(state, input, bodies)?.Id ?? 0);
+        }
+        else
+        {
+            Free(state);
+        }
     }
 
     // Whoever stands in a punt poles it along: slow to start, slow to turn and slow to stop.

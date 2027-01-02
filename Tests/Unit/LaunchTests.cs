@@ -77,23 +77,22 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     public void TheLastOneWins()
         => new LaunchOptions(["--port=1", "--port=2"]).Port.ShouldBe(2);
 
-    /// <summary>An address is read with or without a port, and nonsense is turned down.</summary>
+    /// <summary>An address is read with or without a port, and nonsense is turned down in words.</summary>
+    /// <returns>A task that ends with the test.</returns>
     [Test]
-    public void AddressesAreRead()
+    public async Task AddressesAreRead()
     {
         Matchmaker matchmaker = new(TestWorld.Content);
-        matchmaker.Resolve("127.0.0.1").ShouldBe(new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort));
-        matchmaker.Resolve("  10.0.0.5:4000 ").ShouldBe(new IPEndPoint(IPAddress.Parse("10.0.0.5"), 4000));
-        matchmaker.Resolve("localhost:1234")?.Port.ShouldBe(1234);
-        matchmaker.Resolve("").ShouldBeNull();
-        matchmaker.Resolve("   ").ShouldBeNull();
-        matchmaker.Resolve("10.0.0.5:").ShouldBeNull();
-        matchmaker.Resolve("10.0.0.5:0").ShouldBeNull();
-        matchmaker.Resolve("10.0.0.5:70000").ShouldBeNull();
-        matchmaker.Resolve("10.0.0.5:-4").ShouldBeNull();
-        matchmaker.Resolve("10.0.0.5:port").ShouldBeNull();
-        matchmaker.Resolve("1:2:3").ShouldBeNull();
-        matchmaker.Resolve("::1").ShouldBeNull();
+        (await matchmaker.Resolve("127.0.0.1")).ShouldBe((new IPEndPoint(IPAddress.Loopback, NetConfig.DefaultPort), ""));
+        (await matchmaker.Resolve("  10.0.0.5:4000 ")).ShouldBe((new IPEndPoint(IPAddress.Parse("10.0.0.5"), 4000), ""));
+        (await matchmaker.Resolve("localhost:1234")).Host.ShouldBe(new IPEndPoint(IPAddress.Loopback, 1234));
+
+        foreach (string nonsense in (string[])["", "   ", "10.0.0.5:", "10.0.0.5:0", "10.0.0.5:70000", "10.0.0.5:-4", "10.0.0.5:port", "1:2:3", "::1"])
+        {
+            (IPEndPoint? host, string problem) = await matchmaker.Resolve(nonsense);
+            host.ShouldBeNull(nonsense);
+            problem.ShouldBe($"'{nonsense.Trim()}' is not an address a match can be found at.");
+        }
     }
 
     /// <summary>Joining gives a ticket without a host of its own, under a name that is fit to show.</summary>
@@ -101,16 +100,22 @@ internal sealed class LaunchTests(Node testScene) : TestClass(testScene)
     public void ATicketNamesThePlayer()
     {
         Matchmaker matchmaker = new(TestWorld.Content);
-        MatchTicket ticket = matchmaker.Join("127.0.0.1:4000", "  Ada\tLovelace of the Long Name  ", Appearance.Plain.With(LookPart.Hair, 3), out string problem).ShouldNotBeNull();
-        problem.ShouldBeEmpty();
-        ticket.Host.Port.ShouldBe(4000);
+        IPEndPoint host = new(IPAddress.Loopback, 4000);
+        MatchTicket ticket = matchmaker.Join(host, "  Ada\tLovelace of the Long Name  ", Appearance.Plain.With(LookPart.Hair, 3));
+        ticket.Host.ShouldBe(host);
         ticket.Name.Length.ShouldBeLessThanOrEqualTo(NetConfig.MaxName);
         ticket.Name.ShouldStartWith("Ada");
         ticket.Name.ShouldNotContain("\t");
         ticket.Look[LookPart.Hair].ShouldBe(3);
         ticket.Runner.ShouldBeNull();
-        matchmaker.Join("127.0.0.1", " \n ", Appearance.Plain, out _)?.Name.ShouldBe("Warden");
-        matchmaker.Join("no such:place:at all", "Ada", Appearance.Plain, out problem).ShouldBeNull();
-        problem.ShouldContain("no such:place:at all");
+        matchmaker.Join(host, " \n ", Appearance.Plain).Name.ShouldBe("Warden");
+    }
+
+    /// <summary>A port that does not exist is reported in words instead of thrown.</summary>
+    [Test]
+    public void APortThatDoesNotExistIsTurnedDown()
+    {
+        new Matchmaker(TestWorld.Content).Serve("Here", 70000, 1, out string problem).ShouldBeNull();
+        problem.ShouldBe("There is no port 70000. The highest is 65535.");
     }
 }

@@ -263,14 +263,29 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Server.World.Match.Leader.ShouldBe(silent.PlayerId);
         game.Stall(silent, SimTime.Ticks(NetConfig.TimeoutSeconds) + 20);
         game.Server.World.Players.Select(player => player.Id).ShouldBe([stayer.PlayerId]);
-        game.Run(SimTime.Ticks(NetConfig.TimeoutSeconds) + 20);
+        game.Run(10);
         silent.Status.ShouldBe(ClientStatus.Closed);
-        silent.CloseReason.ShouldContain("lost");
+        silent.CloseReason.ShouldContain("not heard from you");
         game.RunUntil(() => stayer.Roster.Count == 1, 120).ShouldBeTrue();
         game.Server.Close();
         game.Run(5);
         stayer.Status.ShouldBe(ClientStatus.Closed);
-        stayer.CloseReason.ShouldContain("host");
+        stayer.CloseReason.ShouldBe("The host ended the match.");
+    }
+
+    /// <summary>A host that falls silent is given up after a while.</summary>
+    [Test]
+    public void ASilentHostIsGivenUp()
+    {
+        TestGame game = new();
+        GameClient client = game.Join("Ada");
+        game.Run(60);
+        game.Network.Loss = 1;
+        game.Run(SimTime.Ticks(NetConfig.TimeoutSeconds) - 60);
+        client.Status.ShouldBe(ClientStatus.Playing);
+        game.Run(90);
+        client.Status.ShouldBe(ClientStatus.Closed);
+        client.CloseReason.ShouldBe("The connection to the host was lost.");
     }
 
     /// <summary>A match that is full or of another version refuses, and nobody answers where there is no host.</summary>
@@ -394,6 +409,103 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Server.World.Players.Count.ShouldBe(1);
     }
 
+    /// <summary>Whoever plays on the machine that hosts is let in first and leads, however early a friend knocked, who comes in right after.</summary>
+    [Test]
+    public void TheMatchIsLedByItsHost()
+    {
+        SimulatedNetwork network = new();
+        SimulatedTransport door = (SimulatedTransport)network.Open();
+        GameServer server = new(door, TestWorld.Content, new ServerOptions { IsPlayedHere = true });
+        ITransport away = network.Open();
+        IPEndPoint afar = new(IPAddress.Parse("192.168.7.31"), away.Port);
+        Knock(0).ShouldBeNull();
+        server.Peers.ShouldBeEmpty();
+
+        GameClient own = new(network.Open(), new IPEndPoint(IPAddress.Loopback, door.Port), TestWorld.Content, new ScriptedInput(_ => default), "Ada", Appearance.Plain);
+
+        for (int tick = 0; tick < 30; tick++)
+        {
+            Pass();
+            own.Update(SimTime.Delta);
+        }
+
+        own.Status.ShouldBe(ClientStatus.Playing);
+        server.World.Match.Leader.ShouldBe(own.PlayerId);
+        ulong token = Knock(0).ShouldNotBeNull().Challenge.Token;
+        Knock(token).ShouldNotBeNull().Accepted.ShouldNotBeNull();
+        server.Peers.Count.ShouldBe(2);
+        server.World.Match.Leader.ShouldBe(own.PlayerId);
+
+        void Pass()
+        {
+            network.Advance(SimTime.Delta);
+            server.Step();
+        }
+
+        ServerPacket? Knock(ulong token)
+        {
+            door.Deliver(new Datagram(afar, new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = "Bo" } }.ToByteArray()));
+            Pass();
+            Pass();
+            return away.TryReceive(out Datagram answer) ? ServerPacket.Parser.ParseFrom(answer.Data.Span) : null;
+        }
+    }
+
+    /// <summary>A player whom the host has given up, or who plays with a host that was started anew, is told at once instead of playing on by themselves.</summary>
+    [Test]
+    public void WhoeverIsForgottenIsTold()
+    {
+        TestGame game = new();
+        GameClient client = game.Join("Ada");
+        game.Run(60);
+        client.Status.ShouldBe(ClientStatus.Playing);
+        game.Network.Loss = 1;
+        game.Server.Close();
+        game.Network.Loss = 0;
+        game.Run(10);
+        client.Status.ShouldBe(ClientStatus.Closed);
+        client.CloseReason.ShouldBe("The host had not heard from you for too long.");
+    }
+
+    /// <summary>A machine on more than one network answers from whichever address it likes, and is joined all the same.</summary>
+    [Test]
+    public void AHostMayAnswerFromAnotherAddress()
+    {
+        TestGame game = new();
+        using GameClient client = new(game.Network.Open(), new IPEndPoint(IPAddress.Parse("192.168.7.20"), game.Host.Port), TestWorld.Content, new ScriptedInput(_ => default), "Ada", Appearance.Plain);
+
+        for (int tick = 0; tick < 60; tick++)
+        {
+            game.Run(1);
+            client.Update(SimTime.Delta);
+        }
+
+        client.Status.ShouldBe(ClientStatus.Playing);
+        game.Server.Peers.Count.ShouldBe(1);
+    }
+
+    /// <summary>Nobody keeps the host busy with a datagram longer than any client sends, or with more commands than fit into one.</summary>
+    [Test]
+    public void AFloodIsCutShort()
+    {
+        TestGame game = new();
+        ITransport raw = game.Network.Open();
+        Say(new ClientPacket { Discover = new Discover { Padding = ByteString.CopyFrom(new byte[NetConfig.MaxDatagram]) } }).ShouldBeNull();
+        ulong token = Say(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Name = "Ada" } }).ShouldNotBeNull().Challenge.Token;
+        uint session = Say(new ClientPacket { Join = new JoinRequest { Version = NetConfig.Version, Token = token, Name = "Ada" } }).ShouldNotBeNull().Session;
+        InputBatch batch = new();
+        batch.Commands.AddRange(Enumerable.Range(1, 40).Select(id => new ClientCommand { Id = (uint)id, Request = new Request { Kind = (uint)RequestKind.Team, Value = 1 } }));
+        Say(new ClientPacket { Session = session, Input = batch });
+        game.Server.Peers.ShouldHaveSingleItem().CommandAck.ShouldBe((uint)NetConfig.MaxCommands);
+
+        ServerPacket? Say(ClientPacket packet)
+        {
+            raw.Send(game.Host, packet.ToByteArray());
+            game.Run(2);
+            return raw.TryReceive(out Datagram answer) ? ServerPacket.Parser.ParseFrom(answer.Data.Span) : null;
+        }
+    }
+
     /// <summary>A host tells whoever asks about its match, if the question is long enough not to be worth forging.</summary>
     [Test]
     public void AHostCanBeFound()
@@ -405,7 +517,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         asking.Send(game.Host, new ClientPacket { Discover = new Discover { Padding = ByteString.CopyFrom(new byte[8]) } }.ToByteArray());
         game.Run(3);
         asking.TryReceive(out _).ShouldBeFalse();
-        LanBrowser browser = new(asking, game.Host.Port, [IPAddress.Broadcast, IPAddress.Loopback]);
+        LanBrowser browser = new(asking, [game.Host.Port], [IPAddress.Broadcast, IPAddress.Loopback]);
         browser.Update(0.1);
         game.Run(3);
         browser.Update(0.1);
@@ -419,7 +531,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         browser.Games.ShouldBeEmpty();
     }
 
-    /// <summary>A host on this machine answers from two addresses and is listed once, under the one others reach it at, and what is no answer is passed over.</summary>
+    /// <summary>A host on this machine answers from each of its addresses and is listed once, under one that others reach it at, and what is no answer is passed over.</summary>
     [Test]
     public void AHostThatAnswersTwiceIsListedOnce()
     {
@@ -429,9 +541,10 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         byte[] other = new ServerPacket { Info = new ServerInfo { Name = "There", Players = 1, Capacity = 4, Version = NetConfig.Version + 1 } }.ToByteArray();
         IPEndPoint near = new(IPAddress.Loopback, 5000);
         IPEndPoint reachable = new(IPAddress.Parse("192.168.7.20"), 5000);
+        IPEndPoint tunnel = new(IPAddress.Parse("10.2.0.2"), 5000);
         IPEndPoint elsewhere = new(IPAddress.Parse("192.168.7.31"), 5000);
 
-        using LanBrowser first = new(asking, 5000, []);
+        using LanBrowser first = new(asking, [5000], [], [reachable.Address, tunnel.Address]);
         asking.Deliver(new Datagram(near, answer));
         asking.Deliver(new Datagram(reachable, answer));
         asking.Deliver(new Datagram(elsewhere, other));
@@ -443,9 +556,45 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         first.Games[0].IsCompatible.ShouldBeTrue();
         first.Games[1].IsCompatible.ShouldBeFalse();
 
+        asking.Deliver(new Datagram(tunnel, answer));
         asking.Deliver(new Datagram(near, answer));
         first.Update(0.1);
         first.Games.Select(game => game.Address).ShouldBe([reachable, elsewhere]);
+    }
+
+    /// <summary>Everybody near is asked network by network, so that a VPN, which everything else goes out through, does not hide the ones at home. A line with nobody but its two ends has no address for everybody.</summary>
+    [Test]
+    public void EveryNetworkIsAsked()
+    {
+        Surroundings around = new();
+        around.Asked.ShouldContain(IPAddress.Broadcast);
+        around.Asked.ShouldContain(IPAddress.Loopback);
+        around.Asked.ShouldBeUnique();
+        around.Own.ShouldContain(IPAddress.Loopback);
+        Of("192.168.7.20", "255.255.255.0").ShouldBe("192.168.7.255");
+        Of("172.16.9.1", "255.255.240.0").ShouldBe("172.16.15.255");
+        Of("10.2.0.2", "255.255.255.255").ShouldBeNull();
+        Of("10.2.0.2", "255.255.255.254").ShouldBeNull();
+        Of("10.2.0.2", "0.0.0.0").ShouldBeNull();
+
+        string? Of(string address, string mask)
+            => around.BroadcastOf(IPAddress.Parse(address), IPAddress.Parse(mask))?.ToString();
+    }
+
+    /// <summary>A question goes to every address on every port, and once for a port that is named twice.</summary>
+    [Test]
+    public void EveryPortIsAsked()
+    {
+        TestGame game = new();
+        game.Join("Ada");
+        using LanBrowser browser = new(game.Network.Open(), [game.Host.Port + 7, game.Host.Port, game.Host.Port], [IPAddress.Loopback]);
+        long before = game.Network.Sent;
+        browser.Update(0.1);
+        int question = new ClientPacket { Discover = new Discover { Padding = ByteString.CopyFrom(new byte[64]) } }.CalculateSize();
+        (game.Network.Sent - before).ShouldBe(question * 2);
+        game.Run(3);
+        browser.Update(0.1);
+        browser.Games.ShouldHaveSingleItem().Name.ShouldBe("Test Match");
     }
 
     /// <summary>

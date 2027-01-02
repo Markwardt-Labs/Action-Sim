@@ -29,6 +29,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
     private int sentTick;
     private int arrivedTick;
     private bool isStalled;
+    private IPEndPoint place = host;
 
     /// <summary>How far the connection has come.</summary>
     public ClientStatus Status { get; private set; } = ClientStatus.Connecting;
@@ -80,7 +81,12 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
 
         while (Status != ClientStatus.Closed && transport.TryReceive(out Datagram datagram))
         {
-            if (datagram.From.Equals(host))
+            if (Status == ClientStatus.Connecting && token == 0 && IsAnswer(datagram))
+            {
+                place = datagram.From;
+            }
+
+            if (datagram.From.Equals(place))
             {
                 Receive(datagram.Data);
             }
@@ -220,8 +226,26 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
             Ping = (uint)Math.Clamp(MathF.Round(Stats.Ping), 0, 999)
         };
         inputs.Encode(batch, firstTick, recent);
-        batch.Commands.AddRange(commands.Take(8));
+        batch.Commands.AddRange(commands.Take(NetConfig.MaxCommands));
         Send(new ClientPacket { Session = session, Input = batch });
+    }
+
+    // A machine on more than one network may answer from another of its addresses than the one it was asked at, and is talked to there from then on.
+    private bool IsAnswer(Datagram datagram)
+    {
+        if (datagram.From.Equals(place) || datagram.From.Port != place.Port)
+        {
+            return false;
+        }
+
+        try
+        {
+            return ServerPacket.Parser.ParseFrom(datagram.Data.Span).BodyCase is ServerPacket.BodyOneofCase.Challenge or ServerPacket.BodyOneofCase.Refused;
+        }
+        catch (InvalidProtocolBufferException)
+        {
+            return false;
+        }
     }
 
     private void Receive(ReadOnlyMemory<byte> data)
@@ -265,7 +289,7 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
                     break;
 
                 case ServerPacket.BodyOneofCase.Closed:
-                    Close("The host ended the match.");
+                    Close(packet.Closed.IsForgotten ? "The host had not heard from you for too long." : "The host ended the match.");
                     break;
             }
         }
@@ -388,6 +412,6 @@ internal sealed class GameClient(ITransport transport, IPEndPoint host, IGameCon
     {
         byte[] data = packet.ToByteArray();
         Stats.Send(data.Length);
-        transport.Send(host, data);
+        transport.Send(place, data);
     }
 }

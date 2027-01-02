@@ -176,7 +176,7 @@ internal sealed class CrowdTests(Node testScene) : TestClass(testScene)
 
     private FoundGame Look(TestGame game)
     {
-        using LanBrowser browser = new(game.Network.Open(), game.Host.Port, [IPAddress.Loopback]);
+        using LanBrowser browser = new(game.Network.Open(), [game.Host.Port], [IPAddress.Loopback]);
 
         for (int tick = 0; tick < 600 && browser.Games.Count == 0; tick++)
         {

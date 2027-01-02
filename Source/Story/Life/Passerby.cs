@@ -15,7 +15,7 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
     private readonly int blockedTicks = SimTime.Ticks(2.5f);
     private readonly float yielding = 1.5f;
     private readonly float shoulder = 0.66f;
-    private readonly float berth = 0.95f;
+    private readonly float[] berths = [0.95f, 1.8f];
     private readonly float sight = 3.6f;
     private IReadOnlyList<RoutineStop> stops = [];
     private RoutineStop stop = new(Vector3.Zero, 0);
@@ -144,12 +144,13 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
         until = Math.Max(until, tick + linger);
     }
 
-    /// <summary>Goes around whoever stands on their way. Where there is no room for that they wait a little, and then they squeeze past.</summary>
+    /// <summary>Goes around whoever stands on their way. Where there is no room for that they wait a little, and then they squeeze past, but never through somebody who is being spoken to.</summary>
     /// <param name="tick">The tick.</param>
-    /// <param name="crowd">Where the others are, and whether each is a player.</param>
-    public void Mind(int tick, IReadOnlyList<(int Id, Vector3 Place, bool IsPlayer)> crowd)
+    /// <param name="crowd">Where the others are, whether each is a player, and whether they are in a talk, which they cannot step aside from.</param>
+    public void Mind(int tick, IReadOnlyList<(int Id, Vector3 Place, bool IsPlayer, bool IsBusy)> crowd)
     {
-        if (Phase != PasserbyPhase.Going || !body.IsWalking || tick < minds || body.Next is not { } next)
+        // Also while they wait: one step taken between two looks would bring them through little by little.
+        if (Phase != PasserbyPhase.Going || tick < minds || body.Next is not { } next)
         {
             return;
         }
@@ -158,7 +159,7 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
         Vector3 way = Heading.Toward(here, next, Heading.Forward(body.State.Yaw));
         Vector3 right = Heading.Right(Heading.Of(way));
 
-        foreach ((int id, Vector3 place, bool isPlayer) in crowd)
+        foreach ((int id, Vector3 place, bool isPlayer, bool isBusy) in crowd)
         {
             Vector3 rest = Heading.Flat(place - here);
             float ahead = rest.Dot(way);
@@ -184,11 +185,12 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
                 return;
             }
 
-            foreach (int side in beside > 0 ? new[] { -1, 1 } : [1, -1])
+            // Two who stand together are passed on the far side of both.
+            foreach (float off in berths.SelectMany(far => beside > 0 ? new[] { -far, far } : [far, -far]))
             {
-                Vector3 around = place + (right * side * berth);
+                Vector3 around = place + (right * off);
 
-                if (ways.IsOpen(here, around) && body.Beyond is { } beyond && ways.IsOpen(around, beyond))
+                if (crowd.All(other => other.Id == body.Id || other.Id == id || Gap(here, around, other.Place) > shoulder) && ways.IsOpen(here, around) && body.Beyond is { } beyond && ways.IsOpen(around, beyond))
                 {
                     body.Sidestep(around);
                     minds = tick + SimTime.Ticks(0.8f);
@@ -199,7 +201,7 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
 
             blockedSince = blockedSince == 0 ? tick : blockedSince;
 
-            if (isPlayer && tick - blockedSince < blockedTicks)
+            if (isBusy || (isPlayer && tick - blockedSince < blockedTicks))
             {
                 body.Wait(tick + 15);
                 return;
@@ -344,6 +346,10 @@ internal sealed class Passerby(Routine routine, Folk body, Footways ways, Random
 
     private bool IsShut(RoutineStop place)
         => IsShutOut && place.Door is not null;
+
+    // How near a way comes to somebody, unless they stand on another level.
+    private float Gap(Vector3 from, Vector3 to, Vector3 place)
+        => MathF.Abs(place.Y - from.Y) > 1.2f ? float.PositiveInfinity : Heading.Flat(Geometry3D.GetClosestPointToSegment(place with { Y = from.Y }, from, to with { Y = from.Y }) - place).Length();
 
     // Nobody climbs onto a seat to sit down on it.
     private Vector3 Before(RoutineStop seat)

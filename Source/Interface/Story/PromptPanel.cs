@@ -39,16 +39,17 @@ internal sealed partial class PromptPanel(HudContext hud) : HudPanel(hud)
 
         IUiKit ui = Hud.Ui;
         string key = Hud.Keys.Name("reaction");
-        float wide = ui.Bold.GetStringSize(text, HorizontalAlignment.Left, -1, 23).X + 84;
+        float room = MathF.Max(ui.Bold.GetStringSize(key, HorizontalAlignment.Left, -1, 21).X + 16, 34);
+        float wide = ui.Bold.GetStringSize(text, HorizontalAlignment.Left, -1, 23).X + room + 50;
         Vector2 at = Hud.Camera.Lens.UnprojectPosition(place).Clamp(new Vector2(wide, 120), Size - new Vector2(wide, 260));
         Rect2 box = new(at - new Vector2(wide * 0.5f, 20 + (6 * shown)), new Vector2(wide, 40));
         ui.Slab(this, new Rect2(box.Position + new Vector2(3, 4), box.Size), ui.Ink with { A = 0.4f * shown });
         ui.Slab(this, box, new Color(0.1f, 0.08f, 0.2f, 0.86f * shown));
         ui.Edge(this, box, ui.Gold with { A = 0.7f * shown }, 2);
-        Rect2 cap = new(box.Position + new Vector2(14, 6), new Vector2(34, 28));
+        Rect2 cap = new(box.Position + new Vector2(14, 6), new Vector2(room, 28));
         ui.Slab(this, cap, ui.Gold with { A = shown }, 0.12f);
         ui.Write(this, ui.Bold, cap.Position + new Vector2(0, 21), key, 21, ui.Ink with { A = shown }, HorizontalAlignment.Center, cap.Size.X + 3, 0);
-        ui.Write(this, ui.Bold, box.Position + new Vector2(60, 28), text, 23, ui.Paper with { A = shown }, HorizontalAlignment.Left, -1, 4);
+        ui.Write(this, ui.Bold, box.Position + new Vector2(room + 26, 28), text, 23, ui.Paper with { A = shown }, HorizontalAlignment.Left, -1, 4);
     }
 
     /// <inheritdoc />

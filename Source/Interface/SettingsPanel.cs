@@ -67,6 +67,7 @@ internal sealed partial class SettingsPanel : VBoxContainer
     private readonly float height = 444;
     private readonly float label = 290;
     private readonly float field = 360;
+    private readonly string taken = "In use, try another";
     private (StringName Action, bool IsPad, Button Button)? capture;
     private OptionButton? quality;
 
@@ -136,7 +137,7 @@ internal sealed partial class SettingsPanel : VBoxContainer
 
         if (@event is InputEventKey { Pressed: true, PhysicalKeycode: Key.Escape } or InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Back })
         {
-            Take(null);
+            Rest();
             return;
         }
 
@@ -149,9 +150,22 @@ internal sealed partial class SettingsPanel : VBoxContainer
             _ => false
         };
 
-        if (fits && keys.CanBind(@event))
+        if (!fits || !keys.CanBind(@event))
         {
-            Take(@event);
+            return;
+        }
+
+        if (keys.Rebind(wanted.Action, @event))
+        {
+            settings.Bindings = keys.Overrides;
+            settings.Save();
+            sounds.Play(SoundKind.MenuConfirm, -6);
+            Rest();
+        }
+        else if (wanted.Button.Text != taken)
+        {
+            wanted.Button.Text = taken;
+            sounds.Play(SoundKind.MenuDeny, -6);
         }
     }
 
@@ -177,7 +191,7 @@ internal sealed partial class SettingsPanel : VBoxContainer
         {
             if (capture is not null)
             {
-                Take(null);
+                Rest();
             }
 
             settings.Save();
@@ -326,25 +340,14 @@ internal sealed partial class SettingsPanel : VBoxContainer
         }
     }
 
-    // Ends the wait for a key, with what was pressed or with nothing.
-    private void Take(InputEvent? input)
+    // Ends the wait for a key.
+    private void Rest()
     {
-        if (capture is not { } wanted)
+        if (capture is not null)
         {
-            return;
+            capture = null;
+            Fill();
         }
-
-        capture = null;
-
-        if (input is not null)
-        {
-            keys.Rebind(wanted.Action, input);
-            settings.Bindings = keys.Overrides;
-            settings.Save();
-            sounds.Play(SoundKind.MenuConfirm, -6);
-        }
-
-        Fill();
     }
 
     private void Restore()

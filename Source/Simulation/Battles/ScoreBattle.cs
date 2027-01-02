@@ -155,7 +155,7 @@ internal sealed class ScoreBattle(World world) : Battle(world)
         IReadOnlyList<(int Side, int Score)> best = Best();
         bool isAlone = World.Players.Where(player => !player.State.IsWatching).Select(TeamOf).Distinct().Count() < 2;
         return isAlone
-            || (Match.Goal > 0 && best.Count > 0 && best[0].Score >= Match.Goal)
+            || (Match.Goal > 0 && best.Count == 1 && best[0].Score >= Match.Goal)
             || (World.Tick >= Match.PhaseEnd && (best.Count == 1 || World.Tick >= Match.PhaseEnd + overtimeTicks));
     }
 

@@ -13,8 +13,8 @@ internal sealed class LocalMatchmaker(IMatchmaker real) : IMatchmaker
         => real.Host(name, look, port, seed, out problem, journey, hero, battle, gathers);
 
     /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null, bool isStory = false, bool designs = false)
-        => real.Join(address, name, look, out problem, hero, isStory, designs);
+    public MatchTicket Join(IPEndPoint host, string name, Appearance look, HeroRecord? hero = null, bool isStory = false, bool designs = false)
+        => real.Join(host, name, look, hero, isStory, designs);
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)
@@ -22,9 +22,9 @@ internal sealed class LocalMatchmaker(IMatchmaker real) : IMatchmaker
 
     /// <inheritdoc />
     public LanBrowser Browse(int port)
-        => new(new UdpTransport(), port, [IPAddress.Loopback]);
+        => new(new UdpTransport(), [port], [IPAddress.Loopback]);
 
     /// <inheritdoc />
-    public IPEndPoint? Resolve(string address)
-        => real.Resolve(address);
+    public Task<(IPEndPoint? Host, string Problem)> Resolve(string address, CancellationToken cancellation = default)
+        => real.Resolve(address, cancellation);
 }

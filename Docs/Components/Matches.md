@@ -16,13 +16,13 @@ Whom a player can harm is one number of their state, their `Side`: a ring and a 
 
 ## The kinds of battle
 
-`ScoreBattle` runs the free for all and the teams, which differ only in who shares a side. Fighters begin around the edge, or in rows on the part of it that belongs to their team. A knockout scores, the fallen return at a quiet place, and a level score at the end of the time adds up to a minute. What a player scored stays with the team when the player leaves.
+`ScoreBattle` runs the free for all and the teams, which differ only in who shares a side. Fighters begin around the edge, or in rows on the part of it that belongs to their team. A knockout scores, the fallen return at a quiet place, and a level score at the end of the time adds up to a minute. Two who are level at the goal fight on until one of them is ahead. What a player scored stays with the team when the player leaves.
 
-`TournamentBattle` draws the entrants into a bracket at the start. Where they do not fill its first stage some pass it without a fight, spread so that no two of them meet right after. A `Bout` is called once both its sides are known and a court is free, except the final, which waits for all others and gets the middle. The motor keeps fighters on their court (`Court`), so its fence needs no body of its own. Health is doubled in a bout, since one good combo would decide it otherwise, and doubled again for one who faces two alone. When the time is up the greater share of health left wins, then the damage dealt, then the lot, so that no bout can hold up a tournament. A side that has left forfeits.
+`TournamentBattle` draws the entrants into a bracket at the start. Where they do not fill its first stage some pass it without a fight, spread so that no two of them meet right after. A `Bout` is called once both its sides are known and a court is free, except the final, which waits for all others and gets the middle. The motor keeps fighters on their court (`Court`), so its fence needs no body of its own. Health is doubled in a bout, since one good combo would decide it otherwise, and doubled again for one who faces two alone. When the time is up the greater share of the health a side began with wins, which a partner who left has taken along, then the damage dealt, then the lot, so that no bout can hold up a tournament. A side that has left forfeits. Where there are only as many players as one side holds, they fight each other instead of side by side.
 
 `RoundsBattle` leads through the rounds against monsters.
 
-Whoever joins during a battle, or waits for a bout, is in the action `Watch`: without a body, unseen, and with the lock telling the host whom they look at. In the rounds they join in when the next one opens.
+Whoever joins during a battle, or waits for a bout, is in the action `Watch`: without a body, unseen, and with the lock telling the host whom they look at. In the rounds they join in when the next one opens, and when everybody else has left the one that is fought begins anew with them.
 
 ## Fitting out
 

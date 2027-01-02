@@ -261,9 +261,9 @@ internal sealed class StoryDirector
         state.Health = state.MaxHealth;
         Stage.Arm(player);
 
-        if (world.Players.FirstOrDefault(friend => friend != player && friend.State.IsAlive) is { } near)
+        if (world.Players.Where(friend => friend != player).MaxBy(friend => friend.State.IsAlive) is { } near)
         {
-            Rescue.Put(player, near.State.Riding == 0 ? near.State.Position + (Heading.Right(near.State.Yaw) * 0.9f) : near.Dry, near.State.Yaw);
+            Rescue.Bring(player, near);
         }
         else if (world.Content.Places.Plan(world.Scene) is { } plan)
         {
@@ -303,6 +303,7 @@ internal sealed class StoryDirector
 
             case RequestKind.Ready when value != 0 && State.IsDesigning(player.Id):
                 State.Design(player.Id, false);
+                Equip(player);
                 Stage.Free(player);
                 break;
 
@@ -522,6 +523,20 @@ internal sealed class StoryDirector
             State.GatheredAt = 0;
             State.IsGathering = false;
         }
+    }
+
+    // The others may have found their tools while a late friend was still making their hero.
+    private void Equip(Player player)
+    {
+        if (State.IsGathering || player.Own is not (null or WeaponId.Bare))
+        {
+            return;
+        }
+
+        player.State.Weapon = WeaponId.Bare;
+        Provide(player.State);
+        player.Own = player.State.Weapon;
+        Stage.Arm(player);
     }
 
     // Whoever comes along later in the story than they have been themselves is not left without a tool, or without anything to learn from.

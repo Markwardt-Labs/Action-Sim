@@ -500,7 +500,6 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         FakeHeroLook looks = new();
         PlayerView view = new(kit, clips, new MoveArtBook(), content, looks, wardrobe);
         Stage.AddChild(view);
-        Label3D label = Below(view).OfType<Label3D>().Single();
         Appearance[] choices = [.. Enumerable.Range(0, 5).Select(dye => wardrobe.Pick(look, LookPart.OutfitFirst, dye))];
         choices.Select(wardrobe.Tint).Distinct().Count().ShouldBe(choices.Length);
         int tick = 0;
@@ -509,13 +508,13 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         looks.Ordered.ShouldBe([choices[0]]);
         looks.Worn.ShouldBeEmpty();
         Parts(view).ShouldBeEmpty();
-        label.Visible.ShouldBeFalse();
+        view.Tag.ShouldBeNull();
 
         looks.Ready.Add(choices[0]);
         Show(0);
         looks.Worn.ShouldBe([(choices[0], FormId.Base)]);
         Parts(view).Length.ShouldBe(1);
-        label.Visible.ShouldBeTrue();
+        view.Tag.ShouldNotBeNull();
         view.Tint.ShouldBe(wardrobe.Tint(choices[0]));
 
         Show(1);
@@ -526,7 +525,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         looks.Ordered.ShouldBe([choices[0], choices[1], choices[4]]);
         looks.Worn.Count.ShouldBe(1);
         Parts(view).Length.ShouldBe(1);
-        label.Visible.ShouldBeTrue();
+        view.Tag.ShouldNotBeNull();
         view.Tint.ShouldBe(wardrobe.Tint(choices[0]));
         looks.Ready.Add(choices[4]);
         Show(4);
@@ -657,11 +656,9 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         Stage.AddChild(view);
         view.Show(new PlayerState(), Vector3.Zero, 0, 0, look, "Ada", frame);
         MeshInstance3D part = Parts(view)[0];
-        Label3D label = Below(view).OfType<Label3D>().Single();
-        label.Visible.ShouldBeTrue();
-        label.Text.ShouldBe("Ada");
+        view.Tag.ShouldNotBeNull().Name.ShouldBe("Ada");
         view.Show(new PlayerState(), Vector3.Zero, 0, 1, look, "", frame);
-        label.Visible.ShouldBeFalse();
+        view.Tag.ShouldBeNull();
 
         view.Hurt();
         view.Show(new PlayerState(), Vector3.Zero, 0, 2, look, "Ada", frame);
@@ -684,7 +681,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
         }
 
         part.GetInstanceShaderParameter("fade").AsSingle().ShouldBe(0.4f, 0.001f);
-        label.Visible.ShouldBeFalse();
+        view.Tag.ShouldBeNull();
 
         List<float> flicker = [];
 
@@ -696,7 +693,7 @@ internal sealed class ViewTests(Node testScene) : TestClass(testScene)
 
         flicker.ShouldAllBe(fade => fade >= 0.19f && fade <= 0.91f);
         (flicker.Max() - flicker.Min()).ShouldBeGreaterThan(0.5f);
-        label.Visible.ShouldBeTrue();
+        view.Tag.ShouldNotBeNull();
 
         for (int tick = 0; tick < 10; tick++)
         {

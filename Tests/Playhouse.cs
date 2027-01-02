@@ -104,7 +104,7 @@ internal sealed class Playhouse(Node scene)
     public async Task<GameScreen> Enter(HeroRecord? hero = null)
     {
         Watch.Found.Clear();
-        GameScreen screen = Show(Screens.Game(Matchmaker.Join("", "Ada", Appearance.Plain.With(LookPart.Outfit, 1), out _, hero).ShouldNotBeNull()));
+        GameScreen screen = Show(Screens.Game(Matchmaker.Join(Matchmaker.Game.Host, "Ada", Appearance.Plain.With(LookPart.Outfit, 1), hero)));
         Driver.EachFrame = Game.KeepPace;
         (await Reads("Reaching the host")).ShouldBeTrue();
         (await Driver.Until(() => screen.Client.Status == ClientStatus.Playing && screen.World.Self is not null)).ShouldBeTrue();
@@ -147,7 +147,7 @@ internal sealed class Playhouse(Node scene)
                 return true;
             }
         }
-        while (time.Elapsed.TotalSeconds < seconds);
+        while (time.Elapsed.TotalSeconds < seconds * Driver.Patience);
 
         return false;
     }

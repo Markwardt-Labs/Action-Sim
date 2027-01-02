@@ -7,6 +7,9 @@ internal sealed class SceneDriver(Node scene)
     private readonly HashSet<Key> held = [];
     private readonly HashSet<JoyAxis> pushed = [];
 
+    /// <summary>How many times as long as it says every wait for something may take. One that ends in time takes no longer for it, and a coverage run on the few cores of CI is many times slower.</summary>
+    public double Patience { get; } = TestEnvironment.From(OS.GetCmdlineArgs()).Coverage ? 6 : 1;
+
     /// <summary>What is done after every frame, such as letting a simulated match keep up, or nothing.</summary>
     public Action? EachFrame { get; set; }
 
@@ -24,13 +27,13 @@ internal sealed class SceneDriver(Node scene)
 
     /// <summary>Lets frames pass until something is true.</summary>
     /// <param name="condition">What to wait for.</param>
-    /// <param name="seconds">The longest to wait.</param>
+    /// <param name="seconds">The longest to wait, which is several times as long in a coverage run.</param>
     /// <returns>Whether it became true in time.</returns>
     public async Task<bool> Until(Func<bool> condition, double seconds = 5)
     {
         Stopwatch time = Stopwatch.StartNew();
 
-        while (!condition() && time.Elapsed.TotalSeconds < seconds)
+        while (!condition() && time.Elapsed.TotalSeconds < seconds * Patience)
         {
             await Frames();
         }
@@ -42,7 +45,14 @@ internal sealed class SceneDriver(Node scene)
     /// <param name="seconds">How long.</param>
     /// <returns>A task that ends afterwards.</returns>
     public async Task Wait(double seconds)
-        => await Until(() => false, seconds);
+    {
+        Stopwatch time = Stopwatch.StartNew();
+
+        while (time.Elapsed.TotalSeconds < seconds)
+        {
+            await Frames();
+        }
+    }
 
     /// <summary>Presses a key and keeps it down.</summary>
     /// <param name="key">The key, by where it sits on the keyboard.</param>

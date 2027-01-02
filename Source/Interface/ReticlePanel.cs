@@ -1,11 +1,13 @@
 namespace Markwardt.LingeringSky;
 
-/// <summary>What is drawn over the world: the mark on the target and the health of rivals above their heads.</summary>
+/// <summary>What is drawn over the world: the mark on the target, the names of the others and the health of rivals above their heads.</summary>
 /// <param name="hud">What the display reads from.</param>
 internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
 {
     private readonly float margin = 160;
     private readonly float readable = 24;
+    private readonly float smallest = 17;
+    private readonly float largest = 25;
 
     /// <inheritdoc />
     public override void _Draw()
@@ -15,6 +17,18 @@ internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
         int locked = Hud.Controls.Target;
         int aimed = Hud.World.Self?.Target ?? 0;
         Rect2 inSight = new Rect2(Vector2.Zero, Size).Grow(margin);
+
+        // Whoever is further off stands behind, and so does their name.
+        foreach (NameTag tag in Hud.World.Tags.OrderByDescending(tag => lens.GlobalPosition.DistanceSquaredTo(tag.Above)))
+        {
+            Vector2 over = lens.UnprojectPosition(tag.Above);
+
+            if (!lens.IsPositionBehind(tag.Above) && inSight.HasPoint(over))
+            {
+                int size = (int)Math.Clamp(190 / MathF.Max(lens.GlobalPosition.DistanceTo(tag.Above), 1), smallest, largest);
+                ui.Write(this, ui.Bold, over - new Vector2(200, 8), tag.Name, size, tag.Tint with { A = tag.Closeness }, HorizontalAlignment.Center, 400, 6);
+            }
+        }
 
         foreach (TargetInfo target in Hud.World.Targets)
         {
@@ -63,7 +77,7 @@ internal sealed partial class ReticlePanel(HudContext hud) : HudPanel(hud)
 
             if (target.IsPlayer && far < readable)
             {
-                Vector3 above = target.Center + new Vector3(0, target.Height * 0.86f, 0);
+                Vector3 above = target.Center + new Vector3(0, target.Height * 0.67f, 0);
 
                 Vector2 top = lens.UnprojectPosition(above);
 

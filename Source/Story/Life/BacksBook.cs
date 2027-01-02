@@ -16,7 +16,7 @@ internal sealed class BacksBook(TownGuide town, ScenePlan plan) : QuarterBook(to
             [Home(33, 320), Meet(Townsfolk.Orla, Townsfolk.Silas, -65.4f, -36.2f, 18, FolkGesture.Fold), Beside(FixtureKind.Hives, -74.4f, -46.4f, 0, 1, 40, FolkGesture.Talk)],
             [Meet(Townsfolk.Orla, Townsfolk.Merle, -58.4f, -39, 18, FolkGesture.Fold), Beside(FixtureKind.Hives, -73.4f, -50.8f, 0, -1, 44, FolkGesture.Talk), Home(33, 300)],
             [Home(33, 300), Front(33, -2.2f, 22, FolkGesture.Hold), Beside(FixtureKind.Hives, -74.4f, -46.4f, 0, 1, 20, FolkGesture.Stand)],
-            [At(-41, -25, 47, FolkGesture.Fold, (-36, -27)), At(-29.8f, -27.6f, 43, FolkGesture.LookUp), At(-17.4f, -9.4f, 43, FolkGesture.Hold)]);
+            [At(-38.4f, -24.6f, 47, FolkGesture.Fold, (-35, -27)), At(-29.8f, -27.6f, 43, FolkGesture.LookUp), At(-17.4f, -9.4f, 43, FolkGesture.Hold)]);
 
     // Every hedge, and the gaps in them.
     private Routine Silas()
@@ -52,7 +52,7 @@ internal sealed class BacksBook(TownGuide town, ScenePlan plan) : QuarterBook(to
             [Bed(-66, 11, 34), Home(36, 50), At(-88.6f, -1, 10, FolkGesture.Fold, (-96, 0)), At(-80, 24.4f, 14, FolkGesture.Stand, (-78, 40), FolkGesture.Carry)],
             [Home(36, 40), Meet(Townsfolk.Sorrel, Townsfolk.Hob, -69.6f, -25.6f, 20, FolkGesture.Fold), Bed(-75, 0, 30), At(-87.4f, 6, 9, FolkGesture.LookUp, null, FolkGesture.Carry)],
             [Home(36, 75), At(-71.4f, -18.6f, 14, FolkGesture.Fold, (-60, -10)), At(-52, -40.4f, 10, FolkGesture.Stand, (-44, -34), FolkGesture.Carry)],
-            [At(-42.6f, -24.8f, 18, FolkGesture.Fold, (-36, -27)), At(-29, -26.2f, 18, FolkGesture.Stand, (-34, -26)), At(-23.6f, -20, 14, FolkGesture.LookUp)]);
+            [At(-41.4f, -28.6f, 18, FolkGesture.Fold, (-36, -27)), At(-29, -26.2f, 18, FolkGesture.Stand, (-34, -26)), At(-23.6f, -20, 14, FolkGesture.LookUp)]);
 
     // The wheel on the step, and a town that will not hold still.
     private Routine Ingram()

@@ -43,6 +43,32 @@ internal sealed class HostingTests(Node testScene) : TestClass(testScene)
         runner.Failure.ShouldBeNull();
     }
 
+    /// <summary>When something goes wrong in the host, the players are told at once instead of playing on alone until they give up.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task AFailureIsToldToEverybody()
+    {
+        Matchmaker matchmaker = new(TestWorld.Content);
+        using ServerRunner runner = matchmaker.Serve("Here", 0, 5, out string problem).ShouldNotBeNull(problem);
+        using GameClient client = matchmaker.Connect(matchmaker.Join(new IPEndPoint(IPAddress.Loopback, runner.Port), "Ada", Appearance.Plain), new ScriptedInput(_ => default));
+        await Until(() => client.Status == ClientStatus.Playing && client.Prediction is not null);
+        runner.Change(_ => throw new InvalidOperationException("Something went wrong."));
+        await Until(() => client.Status == ClientStatus.Closed);
+        client.CloseReason.ShouldBe("The host ended the match.");
+        runner.Failure.ShouldNotBeNull().Message.ShouldBe("Something went wrong.");
+
+        async Task Until(Func<bool> condition)
+        {
+            for (int lap = 0; lap < 1000 && !condition(); lap++)
+            {
+                await Task.Delay(5);
+                client.Update(0.005);
+            }
+
+            condition().ShouldBeTrue();
+        }
+    }
+
     /// <summary>A port that is taken is reported in words instead of thrown.</summary>
     [Test]
     public void ATakenPortIsReported()

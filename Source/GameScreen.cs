@@ -237,11 +237,13 @@ internal sealed partial class GameScreen : Node
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event.IsActionPressed(keys.Pause) && lobby.Visible)
+        bool isBack = @event.IsActionPressed(keys.Pause) || ((lobby.Visible || pause.Visible) && @event.IsActionPressed("ui_cancel"));
+
+        if (isBack && lobby.Visible)
         {
             Unpack();
         }
-        else if (@event.IsActionPressed(keys.Pause) && !(pause.Visible && pause.Back()))
+        else if (isBack && !(pause.Visible && pause.Back()))
         {
             Pause(!pause.Visible);
         }

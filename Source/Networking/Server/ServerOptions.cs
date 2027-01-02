@@ -17,4 +17,7 @@ internal sealed record ServerOptions
 
     /// <summary>Whether the story waits until everyone who has come has made a hero.</summary>
     public bool Gathers { get; init; }
+
+    /// <summary>Whether somebody plays in the match on the machine that hosts it. They are let in before anybody from elsewhere, so that the match is theirs to lead.</summary>
+    public bool IsPlayedHere { get; init; }
 }

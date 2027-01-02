@@ -1,8 +1,8 @@
 namespace Markwardt.LingeringSky;
 
 /// <summary>
-/// Finds the ways people take through a place on foot: along its lanes where there are any, never with a leap and never with wet
-/// feet. Looking at the ground is what costs, so whatever was looked at is kept, a way is looked for over many ticks, and one that
+/// Finds the ways people take through a place on foot: along its lanes where there are any, never with a leap, never with wet feet
+/// and never over a stool, a crate or whatever else stands about, low as it may be. Looking at the ground is what costs, so whatever was looked at is kept, a way is looked for over many ticks, and one that
 /// was found is never looked for again.
 /// </summary>
 /// <param name="plan">The plan of the place.</param>
@@ -24,6 +24,15 @@ internal sealed class Footways(ScenePlan plan, Ground ground)
     private readonly int most = 14000;
     private readonly int budget = 10;
     private readonly int known = 24;
+    private readonly float shin = 0.2f;
+    private readonly ILookup<(int X, int Z), Solid> clutter = plan.Fixtures
+        .SelectMany(thing => thing.Solids().Where(solid => solid.Top - thing.Place.Y is > 0.25f and < 1))
+        .SelectMany(
+            solid => Enumerable.Range((int)MathF.Floor((solid.Middle.X - solid.Extent - 1) / 4), (int)MathF.Ceiling((solid.Extent + 1) / 2) + 1)
+                .SelectMany(_ => Enumerable.Range((int)MathF.Floor((solid.Middle.Y - solid.Extent - 1) / 4), (int)MathF.Ceiling((solid.Extent + 1) / 2) + 1), (x, z) => (X: x, Z: z)),
+            (solid, patch) => (Solid: solid, Patch: patch))
+        .ToLookup(entry => entry.Patch, entry => entry.Solid);
+
     private readonly (Outline Course, float Half)[] lanes = [.. plan.Lanes.Select(lane => (new Outline(lane.Points, false), (lane.Width * 0.5f) + 0.2f))];
     private readonly Dictionary<(int X, int Z, int Level), FootwayCell?> cells = [];
     private readonly Dictionary<(Vector3I From, Vector3I To), Vector3[]> ways = [];
@@ -94,7 +103,8 @@ internal sealed class Footways(ScenePlan plan, Ground ground)
             {
                 Vector3 beside = place + (Heading.Forward(direction * MathF.Tau / directions) * away);
 
-                if (Stand(beside, step) is { } firm)
+                // A place that was measured on top of something is looked for on the ground below it as well.
+                if ((Stand(beside, step) ?? Stand(beside + (Vector3.Down * step), step)) is { } firm)
                 {
                     return firm;
                 }
@@ -298,6 +308,12 @@ internal sealed class Footways(ScenePlan plan, Ground ground)
         float floor = ground.Floor(place, climb);
 
         if (!float.IsFinite(floor) || MathF.Abs(floor - place.Y) > climb || (plan.Water is { } water && floor < water + dry) || !ground.Bounds.HasPoint(new Vector2(place.X, place.Z)))
+        {
+            return null;
+        }
+
+        // A body steps onto anything this low, but nobody walks over the furniture.
+        if (clutter[((int)MathF.Floor(place.X / 4), (int)MathF.Floor(place.Z / 4))].Any(thing => floor > thing.Bottom - step && floor < thing.Top + dry && thing.Covers(thing.Local(place.X, place.Z), shin)))
         {
             return null;
         }

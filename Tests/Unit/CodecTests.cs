@@ -148,5 +148,7 @@ internal sealed class CodecTests(Node testScene) : TestClass(testScene)
         NetConfig.Clean("  Ada\n\tLovelace  ", 8).ShouldBe("AdaLovel");
         NetConfig.Clean("\u0007", 8).ShouldBe("");
         NetConfig.Clean("Short", 8).ShouldBe("Short");
+        NetConfig.Clean("Sevenly\U0001F600", 8).ShouldBe("Sevenly");
+        NetConfig.Clean("Sixfold\U0001F600", 9).ShouldBe("Sixfold\U0001F600");
     }
 }

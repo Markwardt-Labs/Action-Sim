@@ -58,6 +58,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         if (self.RespawnAt > 0 && !self.IsAlive && !self.IsWatching && match.Phase is not (MatchPhase.Results or MatchPhase.Cleared))
         {
             float wait = MathF.Max(0, (self.RespawnAt - (Hud.Client.Prediction?.Tick ?? 0)) * SimTime.Delta);
+            ui.Band(this, Size.X * 0.5f, Size.X * 0.42f, (Size.Y * 0.5f) - 74, (Size.Y * 0.5f) + 68, 0.72f);
             ui.Write(this, ui.Title, new Vector2(0, Size.Y * 0.5f), "YOU FELL", 70, alarm, HorizontalAlignment.Center, Size.X, 10);
             ui.Write(this, ui.Bold, new Vector2(0, (Size.Y * 0.5f) + 44), $"Back on your feet in {wait:0.0} s", 26, ui.Paper, HorizontalAlignment.Center, Size.X);
         }
@@ -111,7 +112,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
 
         if (line.Length > 0)
         {
-            ui.Write(this, ui.Bold, new Vector2(middle - 400, 88), line, 22, ui.Paper, HorizontalAlignment.Center, 800, 5);
+            ui.Plate(this, ui.Bold, new Vector2(middle - 400, 87), line, 21, ui.Paper, HorizontalAlignment.Center, 800);
         }
     }
 
@@ -124,10 +125,11 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         string leader = Hud.World.NameOf(match.Leader) is { Length: > 0 } known ? known : "the host";
         string rules = words.Rules(Battle, match);
         string? obstacle = words.Obstacle(Battle, match, [.. Hud.World.Scores.Select(line => line.State)]);
+        ui.Band(this, Size.X * 0.5f, 560, 62, 184, 0.8f);
         ui.Write(this, ui.Title, new Vector2(left, 92), Battle.Name, 30, ui.Paper, HorizontalAlignment.Center, 1000, 6);
         ui.Write(this, ui.Bold, new Vector2(left, 118), rules.Length > 0 ? char.ToUpperInvariant(rules[0]) + rules[1..] : Battle.Text, 20, ui.Gold, HorizontalAlignment.Center, 1000, 4);
         ui.Write(this, ui.Bold, new Vector2(left, 148), obstacle ?? (isLeader ? $"Press {Hud.Keys.Name("start")} to start the battle" : $"Waiting for {leader} to start the battle"), 21, obstacle is null ? ui.Paper : alarm.Lightened(0.3f), HorizontalAlignment.Center, 1000, 5);
-        ui.Write(this, ui.Text, new Vector2(left, 172), $"Press {Hud.Keys.Name("pack")} for {(isLeader ? "the rules and your hero" : "your hero")}", 18, ui.Dim, HorizontalAlignment.Center, 1000, 4);
+        ui.Write(this, ui.Text, new Vector2(left, 172), $"Press {Hud.Keys.Name("pack")} for {(isLeader ? "the rules and your hero" : "your hero")}", 18, ui.Paper, HorizontalAlignment.Center, 1000, 4);
     }
 
     private void Announce(MatchState match)
@@ -214,6 +216,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
 
         if (left > 0 && left <= 3 && since > 0.2f)
         {
+            Hud.Ui.Band(this, Size.X * 0.5f, Size.X * 0.42f, (Size.Y * 0.36f) + 14, (Size.Y * 0.36f) + 76, 0.62f);
             Count(end, 0.36f, 150, Hud.Ui.Paper);
             Hud.Ui.Write(this, Hud.Ui.Title, new Vector2(0, (Size.Y * 0.36f) + 56), below, 36, tint, HorizontalAlignment.Center, Size.X, 8);
         }
@@ -243,6 +246,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
         if (leave > 0)
         {
             float glide = (1 - (enter * enter)) * 160;
+            Hud.Ui.Band(this, Size.X * 0.5f, Size.X * 0.42f, (Size.Y * 0.32f) - 92, (Size.Y * 0.32f) + 82, 0.62f * enter * leave);
             Hud.Ui.Write(this, Hud.Ui.Title, new Vector2(-glide, Size.Y * 0.32f), title, 92, Hud.Ui.Paper with { A = enter * leave }, HorizontalAlignment.Center, Size.X, 12);
             Hud.Ui.Write(this, Hud.Ui.Title, new Vector2(glide, (Size.Y * 0.32f) + 58), below, 42, tint with { A = enter * leave }, HorizontalAlignment.Center, Size.X, 8);
         }
@@ -256,6 +260,7 @@ internal sealed partial class BannerPanel(HudContext hud) : HudPanel(hud)
 
         if (leave > 0)
         {
+            Hud.Ui.Band(this, Size.X * 0.5f, Size.X * 0.42f, (Size.Y * 0.32f) - 92, (Size.Y * 0.32f) + 26, 0.62f * enter * leave);
             Hud.Ui.Write(this, Hud.Ui.Title, new Vector2(0, Size.Y * 0.32f), word, 84 + (int)((1 - enter) * 30), Hud.Ui.Gold with { A = enter * leave }, HorizontalAlignment.Center, Size.X, 12);
         }
     }

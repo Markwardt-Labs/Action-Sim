@@ -33,6 +33,9 @@ internal sealed class Stage(World world, StoryDirector story)
     /// <summary>The players.</summary>
     public IReadOnlyList<Player> Party => world.Players;
 
+    /// <summary>Those of the party who take part, which somebody does not who came late and still makes their hero.</summary>
+    public IEnumerable<Player> Heroes => world.Players.Where(player => !State.IsDesigning(player.Id));
+
     /// <summary>The tick.</summary>
     public int Tick => world.Tick;
 

@@ -31,7 +31,7 @@ internal sealed partial class DuelPanel(HudContext hud) : HudPanel(hud)
         ui.Slab(this, plate, ui.Ink with { A = 0.86f });
         ui.Edge(this, plate, ui.Gold with { A = 0.8f }, 2);
         ui.Write(this, ui.Title, new Vector2(middle - 58, 53), clock, 26, ui.Gold, HorizontalAlignment.Center, 126, 4);
-        ui.Write(this, ui.Text, new Vector2(middle - 100, 84), words.Stage(bout.Stage, Hud.World.Bouts[^1].Stage), 18, ui.Dim, HorizontalAlignment.Center, 200, 4);
+        ui.Plate(this, ui.Text, new Vector2(middle - 100, 86), words.Stage(bout.Stage, Hud.World.Bouts[^1].Stage), 18, ui.Paper, HorizontalAlignment.Center, 200);
         Lay(bout.First, bout.FirstPartner, bout.FirstWins, 0, middle);
         Lay(bout.Second, bout.SecondPartner, bout.SecondWins, 1, middle);
     }

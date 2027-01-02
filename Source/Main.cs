@@ -5,6 +5,7 @@ internal sealed partial class Main : Node
 {
     private readonly double hushSeconds = 0.2;
     private readonly PictureBook pictures = new();
+    private readonly List<PosixSignalRegistration> signals = [];
     private Node? screen;
     private bool isLoaded;
     private bool isArriving = true;
@@ -74,9 +75,9 @@ internal sealed partial class Main : Node
         MenuScreen menu = Screens.Menu(notice, isArriving);
         isArriving = false;
         menu.Begun += slot => Callable.From(() => Tell(slot, Settings.Name, LookOf(slot), Settings.Port)).CallDeferred();
-        menu.Accompanied += (address, slot) => Callable.From(() => Accompany(address, slot, Settings.Name, LookOf(slot))).CallDeferred();
+        menu.Accompanied += (address, slot) => Callable.From(() => { _ = Accompany(address, slot, Settings.Name, LookOf(slot)); }).CallDeferred();
         menu.Hosted += (port, battle) => Callable.From(() => Host(Settings.Name, LookOf(Journeys.Last), port, null, null, Own, battle)).CallDeferred();
-        menu.Joined += address => Callable.From(() => Join(address, Settings.Name, LookOf(Journeys.Last), null, Own)).CallDeferred();
+        menu.Joined += address => Callable.From(() => { _ = Join(address, Settings.Name, LookOf(Journeys.Last), null, Own); }).CallDeferred();
         menu.Quit += Leave;
         Show(menu);
     }
@@ -102,16 +103,19 @@ internal sealed partial class Main : Node
     /// <param name="gathers">Whether the story waits until everyone who has come has made a hero.</param>
     public void Tell(JourneyRecord journey, JourneyKeeper? keeper, string name, Appearance look, int port, IInputSource? pilot, bool gathers = false)
     {
-        // Whoever plays alone does not care about the port, so a story is told on any other when that one is taken.
-        MatchTicket? ticket = Matchmaker.Host(name, look, port, null, out string problem, journey, gathers: gathers) ?? Matchmaker.Host(name, look, 0, null, out problem, journey, gathers: gathers);
+        string problem = "";
 
-        if (ticket is null)
+        // Whoever plays alone does not care about the port, so a story is told on another when that one is taken: one that friends are looking at as well, if possible.
+        foreach (int free in (int[])[port, .. NetConfig.SparePorts, 0])
         {
-            ShowMenu(problem);
-            return;
+            if (Matchmaker.Host(name, look, free, null, out problem, journey, gathers: gathers) is { } ticket)
+            {
+                Play(ticket, pilot, keeper);
+                return;
+            }
         }
 
-        Play(ticket, pilot, keeper);
+        ShowMenu(problem);
     }
 
     /// <summary>Joins the story of a friend.</summary>
@@ -119,17 +123,13 @@ internal sealed partial class Main : Node
     /// <param name="slot">Which of the player's journeys the hero comes from.</param>
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
-    public void Accompany(string address, int slot, string name, Appearance look)
+    /// <returns>A task that ends once the story is entered or nothing was found.</returns>
+    public async Task Accompany(string address, int slot, string name, Appearance look)
     {
-        JourneyRecord journey = Journeys.Read(slot);
-
-        if (Matchmaker.Join(address, name, look, out string problem, journey.Hero, true, !journey.IsBegun) is { } ticket)
+        if (await Seek(address) is { } host)
         {
-            Play(ticket, null, new JourneyKeeper(Journeys, slot, false));
-        }
-        else
-        {
-            ShowMenu(problem);
+            JourneyRecord journey = Journeys.Read(slot);
+            Play(Matchmaker.Join(host, name, look, journey.Hero, true, !journey.IsBegun), null, new JourneyKeeper(Journeys, slot, false));
         }
     }
 
@@ -158,16 +158,14 @@ internal sealed partial class Main : Node
     /// <param name="name">The player's name.</param>
     /// <param name="look">What the player's hero looks like.</param>
     /// <param name="pilot">What plays instead of the player's hands, or null.</param>
-    /// <param name="hero">What the player's hero brings, or null for a new one.</param>
-    public void Join(string address, string name, Appearance look, IInputSource? pilot, HeroRecord? hero = null)
+    /// <param name="hero">What the player's hero brings from the journey played last, or null for a new one.</param>
+    /// <returns>A task that ends once the match is entered or nothing was found.</returns>
+    public async Task Join(string address, string name, Appearance look, IInputSource? pilot, HeroRecord? hero = null)
     {
-        if (Matchmaker.Join(address, name, look, out string problem, hero) is { } ticket)
+        if (await Seek(address) is { } host)
         {
-            Play(ticket, pilot);
-        }
-        else
-        {
-            ShowMenu(problem);
+            // It may be a story that is told there, and what the hero finds in it is kept as if it had been joined as one.
+            Play(Matchmaker.Join(host, name, look, hero), pilot, hero is null ? null : new JourneyKeeper(Journeys, Journeys.Last, false));
         }
     }
 
@@ -210,6 +208,17 @@ internal sealed partial class Main : Node
             if (server is null)
             {
                 GetTree().Quit(1);
+                return;
+            }
+
+            // Whoever plays here is told that the host ends, which takes an orderly end.
+            foreach (PosixSignal signal in (PosixSignal[])[PosixSignal.SIGINT, PosixSignal.SIGTERM])
+            {
+                signals.Add(PosixSignalRegistration.Create(signal, context =>
+                {
+                    context.Cancel = true;
+                    Callable.From(() => GetTree().Quit()).CallDeferred();
+                }));
             }
 
             return;
@@ -255,7 +264,7 @@ internal sealed partial class Main : Node
         }
         else if (options.Join is { Length: > 0 } address)
         {
-            Join(address, options.Name ?? Settings.Name, options.Look ?? LookOf(Journeys.Last), null, Own);
+            _ = Join(address, options.Name ?? Settings.Name, options.Look ?? LookOf(Journeys.Last), null, Own);
         }
     }
 
@@ -282,11 +291,34 @@ internal sealed partial class Main : Node
 
     /// <inheritdoc />
     public override void _ExitTree()
-        => server?.Dispose();
+    {
+        signals.ForEach(signal => signal.Dispose());
+        server?.Dispose();
+    }
 
     // What the hero of a journey looks like. One that nobody has designed yet begins with the look in the settings, and so does one from before heroes were designed on their journeys.
     private Appearance LookOf(int slot)
         => Journeys.Read(slot).Look ?? Settings.Look;
+
+    // Finds out where a host is. Whoever has gone on to something else before a name was looked up is left alone.
+    private async Task<IPEndPoint?> Seek(string address)
+    {
+        Node? asked = screen;
+        Menu?.Tell($"Looking for {address.Trim()}...");
+        (IPEndPoint? host, string problem) = await Matchmaker.Resolve(address);
+
+        if (screen != asked)
+        {
+            return null;
+        }
+
+        if (host is null)
+        {
+            ShowMenu(problem);
+        }
+
+        return host;
+    }
 
     private void Load(string notice)
     {

@@ -18,6 +18,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
     private CommandCode queued;
     private bool isAttackKept;
     private bool isPressKept;
+    private bool isDodgeKept;
     private bool isSprinting;
     private int heldFor;
     private bool wasWatching;
@@ -48,6 +49,7 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
         {
             // What closed the menu may still be held, and is not meant for the hero.
             isPressKept |= value && !field;
+            isDodgeKept |= value && !field;
             field = value;
         }
     } = true;
@@ -132,11 +134,19 @@ internal sealed partial class PlayerControls(IInputBindings keys, CommandMenu me
             buttons &= ~(InputButtons.Attack | InputButtons.Jump | InputButtons.Reaction);
         }
 
+        // What closed a menu may be the button to dodge with as well. In a scene the same one would mean that it is to be skipped.
+        isDodgeKept &= Input.IsActionPressed(keys.Guard) || Input.IsActionPressed(keys.Dash);
+
+        if (isDodgeKept || world.Drama is not null)
+        {
+            buttons &= ~(InputButtons.Guard | InputButtons.Sprint);
+        }
+
         Vector2 stick = Input.GetVector(keys.MoveLeft, keys.MoveRight, keys.MoveForward, keys.MoveBack);
 
         // A stick is hard to keep pressed while it is pushed, so one press lasts until it is let go.
         isSprinting &= stick.Length() > 0.3f;
-        buttons |= isSprinting && !buttons.HasFlag(InputButtons.Guard) ? InputButtons.Sprint : InputButtons.None;
+        buttons |= isSprinting && !buttons.HasFlag(InputButtons.Guard) && world.Drama is null ? InputButtons.Sprint : InputButtons.None;
         Vector3 wish = (Heading.Right(camera.Yaw) * stick.X) - (Heading.Forward(camera.Yaw) * stick.Y);
         CommandCode command = queued;
         queued = CommandCode.None;

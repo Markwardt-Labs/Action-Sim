@@ -29,7 +29,7 @@ internal sealed partial class TargetPanel(HudContext hud) : HudPanel(hud)
         int full = Math.Clamp((int)MathF.Ceiling(target.Health / perBar) - 1, 0, bars - 1);
         float share = Math.Clamp((target.Health - (full * perBar)) / perBar, 0, 1);
         Rect2 box = new(right - width, 66, width, 18);
-        ui.Write(this, ui.Title, new Vector2(right - width, 52), target.Name, 27, isLocked ? ui.Gold : ui.Paper, HorizontalAlignment.Right, width);
+        ui.Plate(this, ui.Title, new Vector2(right - width, 50), target.Name, 26, isLocked ? ui.Gold : ui.Paper, HorizontalAlignment.Right, width);
         ui.Slab(this, new Rect2(box.Position + new Vector2(3, 4), box.Size), ui.Ink with { A = 0.5f });
         ui.Slab(this, box, full > 0 ? layers[(full - 1) % layers.Length].Darkened(0.35f) : ui.Ink with { A = 0.86f });
 
@@ -53,7 +53,7 @@ internal sealed partial class TargetPanel(HudContext hud) : HudPanel(hud)
 
         if (isLocked)
         {
-            ui.Write(this, ui.Text, new Vector2(right - width, 118), "locked on", 18, ui.Gold, HorizontalAlignment.Left, -1, 4);
+            ui.Plate(this, ui.Bold, new Vector2(right - width + 12, 108), "locked on", 17, ui.Gold);
         }
     }
 

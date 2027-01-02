@@ -310,6 +310,24 @@ internal sealed class BattleTests(Node testScene) : TestClass(testScene)
         test.World.Match.Winner.ShouldBe(players[2].Id);
     }
 
+    /// <summary>Two who reach the goal in the same moment fight on until one of them is ahead, instead of the one on top of the list being named the winner.</summary>
+    [Test]
+    public void TwoAtTheGoalFightOn()
+    {
+        TestWorld test = new(false);
+        IReadOnlyList<Player> players = test.Begin(BattleKind.FreeForAll, 3, (RequestKind.Goal, 1000));
+        test.RunToFight();
+        players[1].State.Score = 1000;
+        players[2].State.Score = 1000;
+        test.Run(30);
+        test.World.Match.Phase.ShouldBe(MatchPhase.Fight);
+        test.Fell(players[0], players[2]);
+        test.Run(1);
+        test.World.Match.Phase.ShouldBe(MatchPhase.Cleared);
+        test.RunUntil(() => test.World.Match.Phase == MatchPhase.Results, SimTime.Ticks(5)).ShouldBeTrue();
+        test.World.Match.Winner.ShouldBe(players[2].Id);
+    }
+
     /// <summary>With the best level when time is up it goes on until one of them pulls ahead, but not forever: after a minute it is a draw.</summary>
     [Test]
     public void ALevelBattleGoesIntoOvertime()
@@ -489,6 +507,24 @@ internal sealed class BattleTests(Node testScene) : TestClass(testScene)
         late.State.Health.ShouldBe(late.State.MaxHealth);
     }
 
+    /// <summary>When everybody leaves whom a round was fought by, it begins anew with those who have been looking on, rather than going on without anyone.</summary>
+    [Test]
+    public void WhoeverIsLeftFightsTheRound()
+    {
+        TestWorld test = new(false);
+        Player player = test.Join();
+        test.World.Director.Start(player.Id);
+        test.RunToFight();
+        Player late = test.Join("Late");
+        late.State.IsWatching.ShouldBeTrue();
+        test.World.Remove(player.Id);
+        test.Run(2);
+        late.State.IsAlive.ShouldBeTrue();
+        (test.World.Match.Phase, test.World.Match.Round).ShouldBe((MatchPhase.Intro, 1));
+        test.RunToFight();
+        test.RunUntil(() => test.World.Match.Phase == MatchPhase.Cleared, 4000, () => test.Slay(late)).ShouldBeTrue();
+    }
+
     /// <summary>With more players come more monsters, up to what the arena has room for, and beyond that tougher ones. For every eight players there is a boss.</summary>
     [Test]
     public void ACrowdMeetsMoreMonsters()
@@ -546,6 +582,28 @@ internal sealed class BattleTests(Node testScene) : TestClass(testScene)
             test.World.Enemies.ShouldAllBe(enemy => !enemy.Definition.IsFoe, battle.Name);
             test.World.Director.Start(players[0].Id).ShouldBeTrue(battle.Name);
         }
+    }
+
+    /// <summary>The leader can take the tools away again while somebody holds a swing of one back: they stand there with the blade, and nothing else happens.</summary>
+    [Test]
+    public void AHeldSwingEndsWithItsTool()
+    {
+        TestWorld test = new(false);
+        Player leader = test.Join();
+        Player other = test.Join("Other");
+        test.World.Director.Obey(leader, RequestKind.Open, 1);
+        test.World.Director.Obey(other, RequestKind.Hold, (int)WeaponId.Mallet);
+        other.State.Weapon.ShouldBe(WeaponId.Mallet);
+        other.Input = PlayerInput.From(InputButtons.Attack, Vector3.Zero);
+        test.RunUntil(() => other.State.Action == PlayerAction.Charge, 60).ShouldBeTrue();
+        test.Run(5);
+        test.World.Director.Obey(leader, RequestKind.Open, 0);
+        other.State.Weapon.ShouldBe(WeaponId.Blade);
+        other.Input = default;
+        test.Run(2);
+        other.State.Action.ShouldBe(PlayerAction.Idle);
+        test.Tap(other, InputButtons.Attack);
+        other.State.Action.ShouldBe(PlayerAction.Move);
     }
 
     /// <summary>Every kind of battle goes on without trouble while players mash their buttons, come and go, up to the full number of them, and nothing leaves the arena.</summary>

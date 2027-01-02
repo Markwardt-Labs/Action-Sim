@@ -28,7 +28,7 @@ internal sealed partial class FeedPanel(HudContext hud) : HudPanel(hud)
         {
             (string text, Color color, float age) = lines[index];
             float fade = Math.Clamp((life - age) * 1.5f, 0, 1) * Math.Clamp(age * 6, 0, 1);
-            Hud.Ui.Write(this, Hud.Ui.Bold, new Vector2(34 - ((1 - Math.Clamp(age * 6, 0, 1)) * 30), 330 + (index * 30)), text, 21, color with { A = fade }, HorizontalAlignment.Left, -1, 5);
+            Hud.Ui.Plate(this, Hud.Ui.Bold, new Vector2(46 - ((1 - Math.Clamp(age * 6, 0, 1)) * 30), 332 + (index * 33)), text, 21, color with { A = fade });
         }
     }
 

@@ -150,6 +150,61 @@ internal sealed class TownLifeTests(Node testScene) : TestClass(testScene)
         faults.ShouldBeEmpty();
     }
 
+    /// <summary>Nobody spends their day in somebody else's house or on top of whatever stands about, and nobody's way leads over it either.</summary>
+    [Test]
+    public void NobodyStandsOnTheFurniture()
+    {
+        ScenePlan plan = TestWorld.Content.Places.Plan(SceneId.Town).ShouldNotBeNull();
+        Ground ground = TestWorld.Content.Places.Ground(SceneId.Town);
+        RoutineBook book = new(new TownGuide(plan, ground), plan);
+        Footways ways = new(plan, ground);
+        Solid[] things = [.. plan.Fixtures.SelectMany(thing => thing.Solids().Where(solid => solid.Top - thing.Place.Y is > 0.25f and < 1))];
+        things.Length.ShouldBeGreaterThan(100);
+        List<string> faults = [];
+
+        foreach ((Routine routine, DayPart part, IReadOnlyList<RoutineStop> stops) in book.All.SelectMany(routine => routine.Rounds, (routine, round) => (routine, round.Key, round.Value)))
+        {
+            foreach (RoutineStop stop in stops.Where(stop => !stop.IsExact && stop.Door is null))
+            {
+                string name = $"{routine.Who}, {part}, {stop.Place}";
+                Vector3 place = ways.Room(stop.Place).ShouldNotBeNull(name);
+
+                if (plan.Buildings.FirstOrDefault(house => Holds(house, place)) is { } inside && inside.Number != homes[routine.Who])
+                {
+                    faults.Add($"{name}: in house {inside.Number}");
+                }
+
+                if (things.Any(thing => IsOn(thing, place)))
+                {
+                    faults.Add($"{name}: on top of something");
+                }
+            }
+        }
+
+        // Right across the Crook, where most of what people work with stands about.
+        foreach ((Vector3 from, Vector3 to) in new[] { (new Vector3(-38.8f, 4.7f, -27.4f), new Vector3(-37.6f, 4.7f, -21.4f)), (new Vector3(-43.4f, 4.7f, -30), new Vector3(-38.4f, 4.7f, -23)) })
+        {
+            IReadOnlyList<Vector3> way = Way(ways, ways.Room(from).ShouldNotBeNull(), ways.Room(to).ShouldNotBeNull());
+            way.ShouldNotBeEmpty();
+
+            foreach ((Vector3 corner, Vector3 next) in way.Zip(way.Skip(1)))
+            {
+                faults.AddRange(Enumerable.Range(0, 20).Select(step => ground.Settle(corner.Lerp(next, step / 20f) + (Vector3.Up * 0.3f))).Where(place => things.Any(thing => IsOn(thing, place))).Select(place => $"a way over something at {place}"));
+            }
+        }
+
+        faults.ShouldBeEmpty();
+
+        bool IsOn(Solid thing, Vector3 place)
+            => thing.Covers(thing.Local(place.X, place.Z)) && place.Y > thing.Bottom - 0.3f && place.Y < thing.Top + 0.1f;
+
+        bool Holds(Building house, Vector3 place)
+        {
+            Vector3 within = (place - house.Place).Rotated(Vector3.Up, -house.Yaw);
+            return !house.IsDistant && MathF.Abs(within.X) < house.Half.X && MathF.Abs(within.Z) < house.Half.Y && within.Y > -1 && within.Y < house.Eaves;
+        }
+    }
+
     /// <summary>They are about on the ordinary days and at the fair, whichever part of the story is begun, and never once the town has changed or anywhere else. The people of the story are there as they always were.</summary>
     [Test]
     public void TheyComeAndGoWithTheStory()
@@ -329,6 +384,61 @@ internal sealed class TownLifeTests(Node testScene) : TestClass(testScene)
             Vector3 step = player.State.Position;
             test.Hold(player, SimTime.Ticks(1.5f), InputButtons.None, Heading.Forward((one.Stop.Yaw ?? 0) + MathF.PI));
             player.State.Position.DistanceTo(step).ShouldBeGreaterThan(1.5f, name);
+        }
+    }
+
+    /// <summary>Heroes who are spoken to cannot step aside, and are neither pushed off the place a scene wants them in nor walked through. Whoever wanted past them goes on once they can move again.</summary>
+    [Test]
+    public void NobodyIsPushedOutOfATalk()
+    {
+        TestWorld test = Begin(StoryBeat.BreadRound);
+        World world = test.World;
+        StoryDirector story = world.Story.ShouldNotBeNull();
+        world.Add("Friend", Appearance.Plain, new HeroRecord()).ShouldNotBeNull();
+        world.Add("Other", Appearance.Plain, new HeroRecord()).ShouldNotBeNull();
+        test.RunUntil(() => world.Tick > SimTime.Ticks(5) && world.Players.All(player => player.State.Action == PlayerAction.Idle), SimTime.Ticks(60), () => world.Players[0].Input = PlayerInput.From(world.Tick % 20 == 0 ? InputButtons.Attack : InputButtons.None, default)).ShouldBeTrue();
+        world.Players[0].Input = default;
+
+        foreach (Townsfolk who in new[] { Townsfolk.Cuthbert, Townsfolk.Pim, Townsfolk.Odo })
+        {
+            Passerby one = story.Life.Find(who).ShouldNotBeNull();
+            Vector3[] places = [];
+            test.RunUntil(() => one.Phase == PasserbyPhase.Going && one.Body.IsWalking && one.IsOpen && one.Body.Next is { } next && Heading.FlatDistance(next, one.Body.State.Position) > 5 && Array.TrueForAll(places = Across(next), place => !world.Ground.IsDeep(place) && story.Folk.All(other => Heading.FlatDistance(other.State.Position, place) > 1)), SimTime.Ticks(900)).ShouldBeTrue(who.ToString());
+            Vector3 way = Heading.Toward(one.Body.State.Position, one.Body.Next.ShouldNotBeNull(), Vector3.Forward);
+            Vector3 ahead = places[1];
+
+            for (int index = 0; index < places.Length; index++)
+            {
+                test.Place(world.Players[index], places[index]);
+            }
+
+            test.Run(20);
+            places = [.. world.Players.Select(player => player.State.Position)];
+
+            for (int tick = 0; tick < SimTime.Ticks(12); tick++)
+            {
+                foreach (Player player in world.Players)
+                {
+                    story.Stage.Hold(player);
+                }
+
+                test.Run();
+                world.Players.Select((player, index) => player.State.Position.DistanceTo(places[index])).Max().ShouldBeLessThan(0.05f, $"{who} pushes");
+            }
+
+            foreach (Player player in world.Players)
+            {
+                story.Stage.Free(player);
+            }
+
+            test.RunUntil(() => Heading.Flat(one.Body.State.Position - ahead).Dot(way) > 0.8f || one.Phase != PasserbyPhase.Going, SimTime.Ticks(14)).ShouldBeTrue($"{who} is held up at {ahead}");
+
+            // Three places side by side before them.
+            Vector3[] Across(Vector3 next)
+            {
+                Vector3 toward = Heading.Toward(one.Body.State.Position, next, Vector3.Forward);
+                return [.. Enumerable.Range(-1, 3).Select(side => one.Body.State.Position + (toward * 2.2f) + (Heading.Right(Heading.Of(toward)) * side * 1.1f)).Select(place => place with { Y = world.Ground.Floor(place + Vector3.Up, 2) })];
+            }
         }
     }
 

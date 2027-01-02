@@ -538,7 +538,7 @@ internal sealed class MoveBook
                 Advance = 4,
                 Reach = 0.85f,
                 TurnEnd = 13,
-                Hits = [new() { Start = 13, End = 18, Reach = 1.05f, Radius = 1.2f, Power = 18, Push = 4, Stun = 42, Flags = HitFlags.Finisher }]
+                Hits = [new() { Start = 13, End = 18, Reach = 1.05f, Radius = 1.2f, Power = 18, Push = 4, Stun = 42, Flags = HitFlags.Finisher | HitFlags.Tumble }]
             },
             new()
             {

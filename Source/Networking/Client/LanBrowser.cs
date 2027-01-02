@@ -2,9 +2,10 @@ namespace Markwardt.LingeringSky;
 
 /// <summary>Finds matches by asking for them again and again, and lists those that answered lately.</summary>
 /// <param name="transport">What the questions are sent with, which is closed along with the browser.</param>
-/// <param name="port">The port hosts are asked on.</param>
-/// <param name="asked">The addresses that are asked: the broadcast address reaches everyone on the local network.</param>
-internal sealed class LanBrowser(ITransport transport, int port, IReadOnlyList<IPAddress> asked) : IDisposable
+/// <param name="ports">The ports hosts are asked on.</param>
+/// <param name="asked">The addresses that are asked: a broadcast address reaches everyone on a local network.</param>
+/// <param name="own">The addresses of this machine besides the loopback, or null when none is known.</param>
+internal sealed class LanBrowser(ITransport transport, IReadOnlyList<int> ports, IReadOnlyList<IPAddress> asked, IReadOnlyList<IPAddress>? own = null) : IDisposable
 {
     private readonly Dictionary<IPEndPoint, (FoundGame Game, double Time)> games = [];
     private readonly double askSeconds = 1;
@@ -26,9 +27,9 @@ internal sealed class LanBrowser(ITransport transport, int port, IReadOnlyList<I
             askTime = time;
             byte[] question = new ClientPacket { Discover = new Discover { Padding = ByteString.CopyFrom(new byte[64]) } }.ToByteArray();
 
-            foreach (IPAddress address in asked)
+            foreach (IPEndPoint host in asked.SelectMany(address => ports.Distinct().Select(port => new IPEndPoint(address, port))))
             {
-                transport.Send(new IPEndPoint(address, port), question);
+                transport.Send(host, question);
             }
         }
 
@@ -55,22 +56,12 @@ internal sealed class LanBrowser(ITransport transport, int port, IReadOnlyList<I
         {
             if (ServerPacket.Parser.ParseFrom(datagram.Data.Span).Info is { } info)
             {
-                FoundGame game = new(datagram.From, NetConfig.Clean(info.Name, NetConfig.MaxTitle), (int)info.Players, (int)info.Capacity, (int)info.Round, info.Version == NetConfig.Version, info.Beat == 0 ? null : (StoryBeat)(info.Beat - 1), (BattleKind)info.Battle, info.IsUnderway);
-
-                // A host on this machine answers both the broadcast and the loopback question, and is listed once.
-                foreach (IPEndPoint same in games.Keys.Where(known => known.Port == datagram.From.Port && known.Address.Equals(IPAddress.Loopback) != datagram.From.Address.Equals(IPAddress.Loopback) && games[known].Game.Name == game.Name).ToArray())
-                {
-                    if (IPAddress.IsLoopback(same.Address))
-                    {
-                        games.Remove(same);
-                    }
-                    else
-                    {
-                        return;
-                    }
-                }
-
-                games[datagram.From] = (game, time);
+                // A host on this machine answers from every address it was asked at, and is listed once, under one that others can reach it at if there is any.
+                bool isHere = IPAddress.IsLoopback(datagram.From.Address) || own?.Contains(datagram.From.Address) == true;
+                IPEndPoint key = isHere ? new IPEndPoint(IPAddress.Loopback, datagram.From.Port) : datagram.From;
+                IPEndPoint address = games.TryGetValue(key, out (FoundGame Game, double Time) known) && !IPAddress.IsLoopback(known.Game.Address.Address) ? known.Game.Address : datagram.From;
+                FoundGame game = new(address, NetConfig.Clean(info.Name, NetConfig.MaxTitle), (int)info.Players, (int)info.Capacity, (int)info.Round, info.Version == NetConfig.Version, info.Beat == 0 ? null : (StoryBeat)(info.Beat - 1), (BattleKind)info.Battle, info.IsUnderway);
+                games[key] = (game, time);
             }
         }
         catch (InvalidProtocolBufferException)

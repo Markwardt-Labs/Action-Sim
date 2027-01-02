@@ -153,6 +153,26 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
             => crown - new Vector3(0, 0.17f, 0);
     }
 
+    /// <summary>Whoever still holds the key to sprint or guard with when a scene begins does not skip it with that, for themselves and everybody else.</summary>
+    /// <returns>A task that ends with the test.</returns>
+    [Test]
+    public async Task ASceneIsNotSkippedByAccident()
+    {
+        GameScreen screen = await Enter(StoryBeat.Sharing);
+        (await driver.Until(() => Find<VeilPanel>(screen).Darkness < 0.05f, 90)).ShouldBeTrue();
+        driver.Hold(Key.Shift);
+        Told.Rehearse(TalkId.DotSharing);
+        (await driver.Until(() => screen.World.Drama?.Talk == TalkId.DotSharing && screen.World.DramaLine == 0, 90)).ShouldBeTrue();
+        await driver.Wait(1.5);
+        screen.World.Drama.ShouldNotBeNull();
+        screen.World.DramaLine.ShouldBeLessThan(2);
+        driver.Release(Key.Shift);
+        driver.Hold(Key.J);
+        (await driver.Until(() => screen.World.Drama is null)).ShouldBeTrue();
+        driver.Release(Key.J);
+        watch.Found.ShouldBeEmpty();
+    }
+
     /// <summary>The three tools to choose from each have a card over them that says what sets it apart. The cards never cover each other, that of the tool in reach offers it, and all are gone once it is taken. No other mark or prompt gets in between.</summary>
     /// <returns>A task that ends with the test.</returns>
     [Test]
@@ -360,7 +380,7 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
                 await driver.Click(MouseButton.Left);
             }
 
-            await driver.Until(isEnough, 0.15);
+            await driver.Wait(0.15);
         }
 
         isEnough().ShouldBeTrue($"{Find<DialogPanel>(screen).Line}, {Told.State.Objective}");
@@ -372,7 +392,7 @@ internal sealed class TellingTests(Node testScene) : TestClass(testScene)
         matchmaker.Game = new TestGame(journey);
         watch.Found.Clear();
         backstage.Ui.Written.Clear();
-        GameScreen screen = Made.Game(matchmaker.Join("", "Ada", backstage.Wardrobe.Starter, out _, journey.Hero).ShouldNotBeNull());
+        GameScreen screen = Made.Game(matchmaker.Join(matchmaker.Game.Host, "Ada", backstage.Wardrobe.Starter, journey.Hero));
         shown.Add(screen);
         TestScene.AddChild(screen);
         driver.EachFrame = matchmaker.Game.KeepPace;

@@ -63,7 +63,7 @@ internal sealed partial class ScorePanel(HudContext hud) : HudPanel(hud)
 
         if (match.Phase == MatchPhase.Lobby && lines.Count * (rowHeight + gap) > room)
         {
-            Hud.Ui.Write(this, Hud.Ui.Bold, new Vector2(42, top + 18), $"{lines.Count} players", 20, Hud.Ui.Dim, HorizontalAlignment.Left, -1, 4);
+            Hud.Ui.Plate(this, Hud.Ui.Bold, new Vector2(46, top + 18), $"{lines.Count} players", 20, Hud.Ui.Paper);
         }
     }
 
@@ -108,7 +108,7 @@ internal sealed partial class ScorePanel(HudContext hud) : HudPanel(hud)
         Color ink = line.State.IsAlive ? ui.Paper : ui.Dim;
         ui.Write(this, ui.Bold, box.Position + new Vector2(50, 24), line.Name, 22, ink, HorizontalAlignment.Left, -1, 4);
         ui.Write(this, ui.Bold, box.Position + new Vector2(0, 26), line.State.Score.ToString(CultureInfo.InvariantCulture), 25, ui.Gold, HorizontalAlignment.Right, width - 12, 4);
-        ui.Write(this, ui.Text, box.Position + new Vector2(50, 43), line.State.IsWatching ? $"looks on   {line.State.Ping} ms" : $"KO {line.State.Knockouts}   Falls {line.State.Falls}   {line.State.Ping} ms", 15, ui.Dim, HorizontalAlignment.Left, -1, 3);
+        ui.Write(this, ui.Text, box.Position + new Vector2(50, 43), line.State.IsWatching ? $"looks on   {line.State.Ping} ms" : $"{(Hud.Content.Battles[Hud.World.Match.Kind].IsVersus ? $"KO {line.State.Knockouts}" : $"Foes {line.State.Defeats}")}   Falls {line.State.Falls}   {line.State.Ping} ms", 15, ui.Dim, HorizontalAlignment.Left, -1, 3);
     }
 
     private void DrawBouts()

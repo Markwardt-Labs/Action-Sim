@@ -279,21 +279,22 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
 
         // Every hero keeps hold of one, and may still think it over until all have.
         Stage.Hint(HintId.None);
+        HashSet<int> asked = [];
 
         foreach (Prop thing in things.Values)
         {
-            thing.Use = player => Stage.Tell(player, TalkId.ChooseMemory, null, choice => Learn(player, choice));
+            thing.Use = Choose;
         }
 
-        // Some are still listening to one of the things when the last is heard, and are asked as soon as they are done.
+        // Some are still listening to one of the things when the last is heard, and are asked as soon as they are done. Whoever does not know yet is left alone until they take hold of one of them.
         yield return Stage.Until(() =>
         {
-            foreach (Player player in Stage.Party.Where(player => player.State is { Skill: SkillId.None, IsAlive: true }))
+            foreach (Player player in Stage.Heroes.Where(player => player.State is { Skill: SkillId.None, IsAlive: true } && !asked.Contains(player.Id)))
             {
-                Stage.Tell(player, TalkId.ChooseMemory, null, choice => Learn(player, choice));
+                Choose(player);
             }
 
-            return Stage.Party.All(player => player.State.Skill != SkillId.None);
+            return Stage.Heroes.All(player => player.State.Skill != SkillId.None);
         });
         Stage.Done();
 
@@ -310,12 +311,19 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
         yield return Stage.Talk(TalkId.PosyTomorrow);
         Stage.Darken();
         yield return Stage.Seconds(1.6f);
+
+        void Choose(Player player)
+            => Stage.Tell(player, TalkId.ChooseMemory, null, choice =>
+            {
+                asked.Add(player.Id);
+                Learn(player, choice);
+            });
     }
 
     // The sack comes back at whoever shoves it, and whoever tries what they saw has done enough.
     private IEnumerable<Cue> Try(ScenePlan plan)
     {
-        Stage.Ask(ObjectiveId.TryIt, null, Stage.Party.Count);
+        Stage.Ask(ObjectiveId.TryIt, null, Stage.Heroes.Count());
         Enemy sack = Stage.Spawn(EnemyKind.Sack, plan.Spots["sack"]);
         HashSet<int> tried = [];
         int start = Stage.Tick;
@@ -339,8 +347,8 @@ internal sealed class LeavingAct(Stage stage) : Act(stage)
                 }
             }
 
-            Stage.Hint(Stage.Party.FirstOrDefault(player => !tried.Contains(player.Id))?.State.Skill switch { SkillId.Roll => HintId.Roll, SkillId.Riposte => HintId.Riposte, SkillId.SpringUp => HintId.SpringUp, _ => HintId.None });
-            return Stage.Party.All(player => tried.Contains(player.Id)) || Stage.Tick - start > SimTime.Ticks(150);
+            Stage.Hint(Stage.Heroes.FirstOrDefault(player => !tried.Contains(player.Id))?.State.Skill switch { SkillId.Roll => HintId.Roll, SkillId.Riposte => HintId.Riposte, SkillId.SpringUp => HintId.SpringUp, _ => HintId.None });
+            return Stage.Heroes.All(player => tried.Contains(player.Id) || player.State.Skill == SkillId.None) || Stage.Tick - start > SimTime.Ticks(150);
         });
         yield return Stage.Seconds(2);
         Stage.World.Remove(sack);

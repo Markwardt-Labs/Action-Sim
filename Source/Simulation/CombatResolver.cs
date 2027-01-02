@@ -12,6 +12,7 @@ internal sealed class CombatResolver(World world)
     private readonly int alertTicks = SimTime.Ticks(8);
     private readonly float guardArc = -0.25f;
     private readonly float frontArc = 0.2f;
+    private readonly List<(Player Striker, Player Rival, MoveDefinition Move, HitDefinition Hit, float Power, Vector3 From, Vector3 Contact)> blows = [];
 
     /// <summary>Tests whether a ball touches an upright body.</summary>
     /// <param name="middle">The middle of the ball.</param>
@@ -64,6 +65,18 @@ internal sealed class CombatResolver(World world)
                 Swing(player);
             }
         }
+
+        // Between players every blow of a tick is found before the first one takes effect: two who strike each other at once both land, whoever joined first.
+        foreach ((Player striker, Player rival, MoveDefinition move, HitDefinition hit, float power, Vector3 from, Vector3 contact) in blows)
+        {
+            // A blow that meets a fresh guard throws the one who struck it back, which is the opening a counter is made for.
+            if (StrikePlayer(rival, hit, power, striker.Id, from, contact) == StrikeOutcome.Parried && move.SafeTicks == 0 && striker.State.IsAlive)
+            {
+                Recoil(striker.State, Heading.Toward(rival.State.Position, from, -Heading.Forward(striker.State.Yaw)));
+            }
+        }
+
+        blows.Clear();
 
         foreach (Enemy enemy in world.Enemies)
         {
@@ -367,29 +380,27 @@ internal sealed class CombatResolver(World world)
 
             foreach (Player rival in world.Players)
             {
-                if (!world.AreRivals(player, rival)
-                    || !rival.State.IsAlive
-                    || !Reaches(state.Position, state.Yaw, hit, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
-                    || !player.Hits.Mark(start, move.BlowOf(index), rival.Id))
+                if (world.AreRivals(player, rival)
+                    && rival.State.IsAlive
+                    && Reaches(state.Position, state.Yaw, hit, rival.State.Position, Tuning.PlayerRadius, Tuning.PlayerHeight, out Vector3 contact)
+                    && player.Hits.Mark(start, move.BlowOf(index), rival.Id))
                 {
-                    continue;
-                }
-
-                // A blow that meets a fresh guard throws the one who struck it back, which is the opening a counter is made for.
-                if (StrikePlayer(rival, hit, hit.Power * scale, player.Id, state.Position, contact) == StrikeOutcome.Parried && move.SafeTicks == 0)
-                {
-                    state.Action = PlayerAction.Flinch;
-                    state.Param = 0;
-                    state.ActionStart = world.Tick;
-                    state.ActionEnd = world.Tick + (recoilTicks / 2);
-                    state.ComboStep = 0;
-                    state.Buffered = BufferedKind.None;
-                    state.Velocity = Heading.Toward(rival.State.Position, state.Position, -Heading.Forward(state.Yaw)) * 4;
-                    StateCodec<PlayerState>.Round(state);
-                    return;
+                    blows.Add((player, rival, move, hit, hit.Power * scale, state.Position, contact));
                 }
             }
         }
+    }
+
+    private void Recoil(PlayerState state, Vector3 away)
+    {
+        state.Action = PlayerAction.Flinch;
+        state.Param = 0;
+        state.ActionStart = world.Tick;
+        state.ActionEnd = world.Tick + (recoilTicks / 2);
+        state.ComboStep = 0;
+        state.Buffered = BufferedKind.None;
+        state.Velocity = away * 4;
+        StateCodec<PlayerState>.Round(state);
     }
 
     private void Rebound(Player player, Vector3 middle, float radius)
@@ -510,9 +521,18 @@ internal sealed class CombatResolver(World world)
         bool isAloft = state.Position.Y > definition.Hover + 0.08f;
         enemy.IsSlammed = flags.HasFlag(HitFlags.Slam);
 
+        int end = world.Tick + (definition.Weight == EnemyWeight.Boss ? hit.Stun * 4 / 5 : hit.Stun);
+
         if (isReaction && flags.HasFlag(HitFlags.Launch) && definition.Weight == EnemyWeight.Heavy)
         {
             enemy.IsToppled = true;
+        }
+
+        // Whoever lies open for longer than this blow would stop them is not woken by it: that time is what a reaction is rewarded with.
+        if (wasHelpless && lift == 0 && !isAloft && state.ActionEnd > end)
+        {
+            enemy.Velocity = away * hit.Push * pushScale;
+            return;
         }
 
         if (lift != 0 || isAloft)
@@ -527,7 +547,7 @@ internal sealed class CombatResolver(World world)
         }
 
         state.ActionStart = world.Tick;
-        state.ActionEnd = world.Tick + (definition.Weight == EnemyWeight.Boss ? hit.Stun * 4 / 5 : hit.Stun);
+        state.ActionEnd = end;
     }
 
     private void Fell(Enemy enemy, Player? attacker)

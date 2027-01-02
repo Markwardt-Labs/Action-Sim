@@ -82,6 +82,17 @@ internal sealed class Rescue(World world, StoryDirector story)
         StateCodec<PlayerState>.Round(state);
     }
 
+    /// <summary>Sets a hero down at somebody's side, or where that one last stood when there is no ground to stand on beside them.</summary>
+    /// <param name="player">The hero.</param>
+    /// <param name="friend">The one to be brought to.</param>
+    public void Bring(Player player, Player friend)
+    {
+        PlayerState near = friend.State;
+        Vector3 beside = world.Ground.Settle(near.Position + (Heading.Right(near.Yaw) * 0.9f) + new Vector3(0, 0.6f, 0));
+        bool isFirm = near is { Riding: 0, Grounded: true } && friend.WetSince == 0 && !world.Ground.IsDeep(beside) && MathF.Abs(beside.Y - near.Position.Y) < 0.6f;
+        Put(player, isFirm ? beside : friend.Dry, near.Yaw);
+    }
+
     /// <summary>Helps a fallen hero up.</summary>
     /// <param name="player">The hero.</param>
     /// <param name="share">How much of the hero's health comes back.</param>
@@ -135,8 +146,13 @@ internal sealed class Rescue(World world, StoryDirector story)
             if (world.Tick - player.WetSince >= wetTicks)
             {
                 Put(player, player.Dry, state.Yaw);
-                Rise(state);
-                state.SafeUntil = world.Tick + Tuning.RespawnSafeTicks;
+
+                // Somebody who was struck down meanwhile is only brought ashore, where a friend can get at them.
+                if (state.IsAlive)
+                {
+                    Rise(state);
+                    state.SafeUntil = world.Tick + Tuning.RespawnSafeTicks;
+                }
             }
 
             return;

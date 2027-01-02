@@ -42,13 +42,10 @@ internal sealed partial class MenuScreen : Node
         choices.AddThemeConstantOverride("separation", 14);
         root.AddChild(choices);
 
-        if (notice.Length > 0)
-        {
-            Label told = Words(notice, ui.Bold, 22, new Color(1, 0.62f, 0.62f), new Vector2(84, 650), 6);
-            told.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            told.CustomMinimumSize = new Vector2(380, 0);
-            root.AddChild(told);
-        }
+        told = Words(notice, ui.Bold, 22, new Color(1, 0.62f, 0.62f), new Vector2(84, 650), 6);
+        told.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        told.CustomMinimumSize = new Vector2(380, 0);
+        root.AddChild(told);
 
         panel = new PanelContainer { Position = new Vector2(500, 250), CustomMinimumSize = new Vector2(690, 0), Visible = false };
         root.AddChild(panel);
@@ -68,6 +65,7 @@ internal sealed partial class MenuScreen : Node
     private readonly bool isArriving;
     private readonly TitleStage titles;
     private readonly Control root;
+    private readonly Label told;
     private readonly PanelContainer panel;
     private readonly ModeSelector selector;
     private readonly VBoxContainer choices;
@@ -112,6 +110,11 @@ internal sealed partial class MenuScreen : Node
             Show(mode);
         }
     }
+
+    /// <summary>Tells the player something in place of what they were told last.</summary>
+    /// <param name="notice">What.</param>
+    public void Tell(string notice)
+        => told.Text = notice;
 
     /// <summary>Opens one of the pages.</summary>
     /// <param name="tab">Which page.</param>
@@ -222,8 +225,9 @@ internal sealed partial class MenuScreen : Node
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        // Left and right belong to the page while one is open.
-        int step = @event.IsActionPressed(keys.PageOn) || (!panel.Visible && @event.IsActionPressed("ui_right")) ? 1
+        // Left and right belong to the page while one is open, and every letter to a field that is written in.
+        int step = @event is InputEventKey && GetViewport().GuiGetFocusOwner() is LineEdit ? 0
+            : @event.IsActionPressed(keys.PageOn) || (!panel.Visible && @event.IsActionPressed("ui_right")) ? 1
             : @event.IsActionPressed(keys.PageBack) || (!panel.Visible && @event.IsActionPressed("ui_left")) ? -1
             : 0;
 
@@ -458,10 +462,34 @@ internal sealed partial class MenuScreen : Node
 
     private LineEdit Field(Container page, string label, string text, int length, Action<string> changed)
     {
-        LineEdit field = new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(420, 46) };
+        LineEdit field = new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(420, 46), KeepEditingOnTextSubmit = true };
         field.TextChanged += value => changed(value);
+
+        // A field that the cursor came to with a key is not written in yet, and would pass over what is typed. One that is written in does not let go of the cursor by itself.
+        field.FocusEntered += () => field.Edit();
+        field.GuiInput += input => Leave(field, input);
         Row(page, label).AddChild(field);
         return field;
+    }
+
+    // Up, down and back mean in a field what they mean everywhere else on the page, unless they are letters.
+    private void Leave(LineEdit field, InputEvent input)
+    {
+        if (input is InputEventKey { Unicode: not 0 })
+        {
+            return;
+        }
+
+        if (input.IsActionPressed("ui_cancel"))
+        {
+            field.AcceptEvent();
+            Close();
+        }
+        else if ((input.IsActionPressed("ui_up") ? field.FindValidFocusNeighbor(Godot.Side.Top) : input.IsActionPressed("ui_down") ? field.FindValidFocusNeighbor(Godot.Side.Bottom) : null) is { } next)
+        {
+            field.AcceptEvent();
+            next.GrabFocus();
+        }
     }
 
     private HBoxContainer Row(Container page, string label)

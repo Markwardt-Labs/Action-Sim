@@ -79,7 +79,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
 
         Surge(self, tick, new Vector2(right - 318, bottom - 98));
         Portrait(new Vector2(right + 62, bottom - 50), look, self);
-        ui.Write(this, ui.Text, new Vector2(right - magicWidth - 240, bottom - 10), $"Tonic x{self.Tonics}    Ether x{self.Ethers}", 20, ui.Dim, HorizontalAlignment.Left, -1, 4);
+        ui.Plate(this, ui.Text, new Vector2(right - magicWidth - 252, bottom - 11), $"Tonic x{self.Tonics}    Ether x{self.Ethers}", 20, ui.Paper);
     }
 
     /// <inheritdoc />
@@ -183,12 +183,12 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
     private void Echo(PlayerState self, Vector2 at)
     {
         IUiKit ui = Hud.Ui;
-        ui.Write(this, ui.Text, at, $"Bread x{self.Bread}    Jam x{self.Jam}", 21, ui.Paper, HorizontalAlignment.Left, -1, 4);
+        ui.Plate(this, ui.Text, at + new Vector2(14, 0), $"Bread x{self.Bread}    Jam x{self.Jam}", 20, ui.Paper);
 
         if (self.Energy > 0)
         {
             Color glow = new Color(0.62f, 0.86f, 1).Lerp(Colors.White, 0.25f + (0.25f * MathF.Sin(Clock * 3)));
-            ui.Write(this, ui.Bold, at, $"Echo energy {self.Energy}", 21, glow, HorizontalAlignment.Right, healthWidth - 12, 4);
+            ui.Plate(this, ui.Bold, at, $"Echo energy {self.Energy}", 20, glow, HorizontalAlignment.Right, healthWidth - 12);
         }
     }
 
@@ -222,7 +222,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
         {
             Color tint = self.Form == FormId.Ember ? new Color(1, 0.5f, 0.15f) : new Color(0.3f, 0.85f, 1);
             Bar(new Rect2(at, new Vector2(300, 18)), Math.Clamp((self.FormEnd - tick) / (float)Math.Max(form.Duration, 1), 0, 1), tint, 0, default);
-            ui.Write(this, ui.Title, at + new Vector2(-104, 17), form.Name.ToUpperInvariant(), 19, tint, HorizontalAlignment.Left, -1, 4);
+            ui.Write(this, ui.Bold, at + new Vector2(-96, 16), form.Name.ToUpperInvariant(), 19, tint.Lightened(0.35f), HorizontalAlignment.Right, 84, 5);
             return;
         }
 
@@ -243,7 +243,7 @@ internal sealed partial class GaugePanel(HudContext hud) : HudPanel(hud)
             ui.Edge(this, box, ui.Gold with { A = share >= 1 ? 1 : 0.5f }, 2);
         }
 
-        ui.Write(this, ui.Title, at + new Vector2(-88, 15), "SURGE", 17, ui.Gold, HorizontalAlignment.Left, -1, 4);
+        ui.Write(this, ui.Bold, at + new Vector2(-96, 15), "SURGE", 19, ui.Gold, HorizontalAlignment.Right, 84, 5);
     }
 
     private void Portrait(Vector2 middle, Appearance look, PlayerState self)

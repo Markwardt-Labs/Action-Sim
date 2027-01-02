@@ -13,7 +13,7 @@ internal sealed class UdpTests(Node testScene) : TestClass(testScene)
         IPEndPoint host = new(IPAddress.Loopback, runner.Port);
         using GameClient ada = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => PlayerInput.From(InputButtons.None, Vector3.Right)), "Ada", Appearance.Plain);
         using GameClient bob = new(new UdpTransport(), host, TestWorld.Content, new ScriptedInput(_ => default), "Bob", Appearance.Plain.With(LookPart.Outfit, 1));
-        using LanBrowser browser = new(new UdpTransport(), runner.Port, [IPAddress.Loopback]);
+        using LanBrowser browser = new(new UdpTransport(), [runner.Port], [IPAddress.Loopback]);
         Stopwatch watch = Stopwatch.StartNew();
         double last = 0;
         bool started = false;

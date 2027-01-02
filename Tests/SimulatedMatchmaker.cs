@@ -15,14 +15,14 @@ internal sealed class SimulatedMatchmaker : IMatchmaker
 
     /// <inheritdoc />
     public MatchTicket? Host(string name, Appearance look, int port, uint? seed, out string problem, JourneyRecord? journey = null, HeroRecord? hero = null, BattleKind battle = BattleKind.Rounds, bool gathers = false)
-        => Join("", name, look, out problem, journey?.Hero ?? hero, journey is not null);
-
-    /// <inheritdoc />
-    public MatchTicket? Join(string address, string name, Appearance look, out string problem, HeroRecord? hero = null, bool isStory = false, bool designs = false)
     {
         problem = "";
-        return new MatchTicket(Game.Host, name, look, null, hero, isStory, designs);
+        return Join(Game.Host, name, look, journey?.Hero ?? hero, journey is not null);
     }
+
+    /// <inheritdoc />
+    public MatchTicket Join(IPEndPoint host, string name, Appearance look, HeroRecord? hero = null, bool isStory = false, bool designs = false)
+        => new(host, name, look, null, hero, isStory, designs);
 
     /// <inheritdoc />
     public GameClient Connect(MatchTicket ticket, IInputSource input)
@@ -30,9 +30,9 @@ internal sealed class SimulatedMatchmaker : IMatchmaker
 
     /// <inheritdoc />
     public LanBrowser Browse(int port)
-        => new(Game.Network.Open(), port, [IPAddress.Loopback]);
+        => new(Game.Network.Open(), [port], [IPAddress.Loopback]);
 
     /// <inheritdoc />
-    public IPEndPoint? Resolve(string address)
-        => Game.Host;
+    public Task<(IPEndPoint? Host, string Problem)> Resolve(string address, CancellationToken cancellation = default)
+        => Task.FromResult<(IPEndPoint?, string)>((Game.Host, ""));
 }

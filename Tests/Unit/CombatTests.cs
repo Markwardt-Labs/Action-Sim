@@ -258,6 +258,61 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.Events.ShouldContain(happened => happened.Kind == GameEventKind.Downed && happened.Source == attacker.Id && happened.Target == victim.Id);
     }
 
+    /// <summary>Two players who strike each other in the same tick both land their blow, and can fell one another, whichever of them came first.</summary>
+    [Test]
+    public void BlowsCanCross()
+    {
+        foreach (int health in new[] { Tuning.MaxHealth, 1 })
+        {
+            TestWorld test = new();
+            Player first = test.Join("First");
+            Player second = test.Join("Second");
+            test.Feud();
+            test.Place(first, new Vector3(0, 0, -15));
+            test.Place(second, new Vector3(0, 0, -13.4f), MathF.PI);
+            first.State.Health = health;
+            second.State.Health = health;
+            first.Input = PlayerInput.From(InputButtons.Attack, Vector3.Zero);
+            second.Input = PlayerInput.From(InputButtons.Attack, Vector3.Zero);
+            test.Run();
+            first.Input = default;
+            second.Input = default;
+            test.RunUntil(() => first.State.Health < health, 40).ShouldBeTrue();
+            second.State.Health.ShouldBe(first.State.Health);
+            (first.State.IsAlive, second.State.IsAlive).ShouldBe((health > 1, health > 1));
+            (first.State.Knockouts, second.State.Knockouts).ShouldBe(health > 1 ? (0, 0) : (1, 1));
+        }
+    }
+
+    /// <summary>No weapon holds another player fast for good: the last blow of every combo throws them out of its reach.</summary>
+    [Test]
+    public void EveryComboLetsGo()
+    {
+        foreach (WeaponId weapon in new[] { WeaponId.Blade, WeaponId.Knife, WeaponId.Pole, WeaponId.Mallet })
+        {
+            TestWorld test = new();
+            Player attacker = test.Join("Attacker");
+            Player victim = test.Join("Victim");
+            test.Feud();
+            test.Place(attacker, new Vector3(0, 0, -15));
+            test.Place(victim, new Vector3(0, 0, -13.4f), MathF.PI);
+            Wield(attacker, weapon);
+            int held = 0;
+            int longest = 0;
+
+            for (int tick = 0; tick < SimTime.Ticks(12); tick++)
+            {
+                victim.State.Health = Tuning.MaxHealth;
+                attacker.Input = PlayerInput.From(tick % 4 == 0 ? InputButtons.Attack : InputButtons.None, Vector3.Zero) with { Target = victim.Id };
+                test.Run();
+                held = victim.State.Action == PlayerAction.Flinch ? held + 1 : 0;
+                longest = Math.Max(longest, held);
+            }
+
+            longest.ShouldBeInRange(1, SimTime.Ticks(2), weapon.ToString());
+        }
+    }
+
     /// <summary>A blow that meets another player's guard throws the attacker back.</summary>
     [Test]
     public void AGuardThrowsARivalBack()
@@ -619,6 +674,51 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         test.World.Combat.StrikeEnemy(mote, shove, shove.Power, player, mote.State.Position + Vector3.Back, mote.Center).ShouldBe(StrikeOutcome.Landed);
         mote.State.Action.ShouldBe(EnemyAction.Stagger);
         bulwark.Velocity.Length().ShouldBe(mote.Velocity.Length() * 0.3f, 0.05f);
+    }
+
+    /// <summary>A light blow does not wake a monster that lies open for longer than the blow would stop it, but one that throws it up does what it always does. Once a bulwark is back on its feet its armor turns blows again.</summary>
+    [Test]
+    public void AnOpeningLasts()
+    {
+        TestWorld test = new();
+        Player player = test.Join();
+        Enemy mote = test.Spawn(EnemyKind.Mote, new Vector3(8, 0, 10));
+        HitDefinition stun = jab with { Power = 1, Stun = 90 };
+        test.World.Combat.StrikeEnemy(mote, stun, stun.Power, player, mote.State.Position + Vector3.Back, mote.Center).ShouldBe(StrikeOutcome.Landed);
+        int end = mote.State.ActionEnd;
+        end.ShouldBe(test.World.Tick + 90);
+        test.Run(20);
+        test.World.Combat.StrikeEnemy(mote, stun with { Stun = 20 }, stun.Power, player, mote.State.Position + Vector3.Back, mote.Center).ShouldBe(StrikeOutcome.Landed);
+        (mote.State.Action, mote.State.ActionEnd).ShouldBe((EnemyAction.Stagger, end));
+        test.World.Combat.StrikeEnemy(mote, stun with { Stun = 20, Lift = 7, Flags = HitFlags.Launch }, stun.Power, player, mote.State.Position + Vector3.Back, mote.Center).ShouldBe(StrikeOutcome.Landed);
+        mote.State.Action.ShouldBe(EnemyAction.Launched);
+
+        Enemy bulwark = test.Spawn(EnemyKind.Bulwark, new Vector3(0, 0, 10));
+        bulwark.IsToppled = true;
+        bulwark.State.Action = EnemyAction.Stagger;
+        bulwark.State.ActionEnd = test.World.Tick + 10;
+        test.Run(11);
+        bulwark.State.Action.ShouldNotBe(EnemyAction.Stagger);
+        bulwark.IsToppled.ShouldBeFalse();
+        int health = bulwark.State.Health;
+        test.World.Combat.StrikeEnemy(bulwark, jab, jab.Power, player, bulwark.State.Position + Heading.Forward(bulwark.State.Yaw), bulwark.Center);
+        (health - bulwark.State.Health).ShouldBeLessThan((int)jab.Power);
+    }
+
+    /// <summary>A monster that cannot be harmed for a moment still stands in the way.</summary>
+    [Test]
+    public void AnUntouchableMonsterIsStillThere()
+    {
+        foreach (bool isSafe in new[] { false, true })
+        {
+            TestWorld test = new();
+            Player player = test.Join();
+            test.Post.SafeUntil = isSafe ? int.MaxValue : 0;
+            test.Place(player, new Vector3(0, 0, -3));
+            Vector3 post = test.Post.State.Position;
+            test.RunUntil(() => false, 60, () => player.Input = PlayerInput.From(InputButtons.None, Heading.Toward(player.State.Position, post, Vector3.Back)));
+            Heading.Flat(player.State.Position - post).Length().ShouldBe(Tuning.PlayerRadius + test.Post.Definition.Radius, 0.1f, isSafe.ToString());
+        }
     }
 
     /// <summary>A bulwark's slam shakes the ground and sends a shockwave out, and it leaves the bulwark open: the reaction command topples it.</summary>

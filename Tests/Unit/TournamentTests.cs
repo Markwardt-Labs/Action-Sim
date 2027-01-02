@@ -221,6 +221,33 @@ internal sealed class TournamentTests(Node testScene) : TestClass(testScene)
             => Bouts(test).Single(bout => bout.Stage == 1 && bout.Number == uneven.Number);
     }
 
+    /// <summary>A partner who leaves takes along what health they had, so that time does not decide for the side that lost one of its two.</summary>
+    [Test]
+    public void APartnerWhoLeavesIsMissed()
+    {
+        TestWorld test = new(false);
+        test.Begin(BattleKind.Tournament, 4, (RequestKind.Partners, 2), (RequestKind.Time, 60));
+        test.RunUntil(() => Bouts(test)[0].Phase == BoutPhase.Fight, 900).ShouldBeTrue();
+        BoutState bout = Bouts(test)[0];
+        Of(test, bout.Second).State.Health -= 20;
+        test.World.Remove(bout.FirstPartner);
+        test.RunUntil(() => Bouts(test)[0].Phase != BoutPhase.Fight, SimTime.Ticks(61)).ShouldBeTrue();
+        Bouts(test)[0].Winner.ShouldBe(2);
+    }
+
+    /// <summary>Two alone who chose to fight in pairs are drawn against each other, since as partners they would have nobody to fight.</summary>
+    [Test]
+    public void TwoAloneAreOpponents()
+    {
+        TestWorld test = new(false);
+        IReadOnlyList<Player> players = test.Begin(BattleKind.Tournament, 2, (RequestKind.Partners, 2));
+        BoutState bout = Bouts(test).ShouldHaveSingleItem();
+        new[] { bout.First, bout.Second }.ShouldBe(players.Select(player => player.Id), ignoreOrder: true);
+        (bout.FirstPartner, bout.SecondPartner).ShouldBe((0, 0));
+        test.RunUntil(() => Bouts(test)[0].Phase == BoutPhase.Fight, 900).ShouldBeTrue();
+        test.World.AreRivals(players[0], players[1]).ShouldBeTrue();
+    }
+
     /// <summary>Whoever leaves hands their bout to the other side, at whatever moment, and a bout that both sides have left does not hold up the rest.</summary>
     [Test]
     public void LeavingForfeits()

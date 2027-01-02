@@ -19,7 +19,7 @@ internal sealed partial class WatchPanel(HudContext hud) : HudPanel(hud)
 
         IUiKit ui = Hud.Ui;
         Vector2 corner = new((Size.X - width) * 0.5f, Size.Y - 128);
-        ui.Write(this, ui.Bold, corner - new Vector2(200, 14), Prospect(match), 22, ui.Gold, HorizontalAlignment.Center, width + 400, 5);
+        ui.Plate(this, ui.Bold, corner - new Vector2(200, 15), Prospect(match), 22, ui.Gold, HorizontalAlignment.Center, width + 400);
 
         if (Hud.World.Scores.FirstOrDefault(line => line.Id == Hud.World.Watched) is not { } watched)
         {
@@ -37,7 +37,7 @@ internal sealed partial class WatchPanel(HudContext hud) : HudPanel(hud)
         ui.Slab(this, bar, ui.Ink);
         ui.Slab(this, new Rect2(bar.Position, new Vector2(bar.Size.X * Math.Clamp(watched.State.Health / (float)Math.Max(watched.State.MaxHealth, 1), 0, 1), bar.Size.Y)), new Color(0.36f, 0.92f, 0.42f));
         ui.Edge(this, bar, ui.Paper with { A = 0.7f }, 1.5f);
-        ui.Write(this, ui.Text, new Vector2(0, corner.Y + 88), $"{Hud.Keys.Name("attack")}: the next one   {Hud.Keys.Name("guard")}: the one before   {Hud.Keys.Name("pack")}: {(match.Kind == BattleKind.Tournament ? "the bracket" : "all scores")}", 18, ui.Dim, HorizontalAlignment.Center, Size.X, 4);
+        ui.Plate(this, ui.Text, new Vector2(0, corner.Y + 90), $"{Hud.Keys.Name("attack")}: the next one   {Hud.Keys.Name("guard")}: the one before   {Hud.Keys.Name("pack")}: {(match.Kind == BattleKind.Tournament ? "the bracket" : "all scores")}", 18, ui.Paper, HorizontalAlignment.Center, Size.X);
     }
 
     // When whoever looks on fights again.

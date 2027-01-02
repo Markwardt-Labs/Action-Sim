@@ -157,6 +157,18 @@ internal sealed class SettingsTests(Node testScene) : TestClass(testScene)
         InputMap.ActionHasEvent(Keys.Reaction, new InputEventJoypadButton { ButtonIndex = JoyButton.B }).ShouldBeTrue();
     }
 
+    /// <summary>An action that is on nothing has nothing to hand over, and cannot leave another without its only key.</summary>
+    [Test]
+    public void NoActionIsLeftWithoutAKey()
+    {
+        InputEventJoypadButton button = new() { ButtonIndex = JoyButton.Y };
+        StringName bare = Keys.Rebindables.First(rebindable => rebindable.HasPad && Keys.Label(rebindable.Action, true) == "none").Action;
+        Keys.Rebind(bare, button).ShouldBeFalse();
+        Keys.Label(bare, true).ShouldBe("none");
+        Keys.Label(Keys.Reaction, true).ShouldBe("Y");
+        Keys.Overrides.ShouldBeEmpty();
+    }
+
     /// <summary>A trigger can be bound, a stick keeps steering, and what the menus and the game itself need cannot be taken.</summary>
     [Test]
     public void SomeInputsAreFixed()

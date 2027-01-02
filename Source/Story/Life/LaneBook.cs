@@ -25,7 +25,7 @@ internal sealed class LaneBook(TownGuide town, ScenePlan plan) : QuarterBook(tow
             [Home(3, 40), At(0.4f, 8.6f, 14, FolkGesture.Hold), At(-14.6f, 14.8f, 10, FolkGesture.Stand, (-14, 30)), At(-6, 9.8f, 12, FolkGesture.LookUp)],
             [Home(3, 50), Meet(Townsfolk.Winnie, Townsfolk.Tilda, -9, -4.2f, 20, FolkGesture.Stand), At(2.2f, 7.4f, 14, FolkGesture.Hold), At(16.4f, 8.6f, 12, FolkGesture.Stand, (18, 20))],
             [Home(3, 80), Meet(Townsfolk.Winnie, Townsfolk.Odo, -12.6f, -5.4f, 20, FolkGesture.Stand), At(-21.8f, -13, 12, FolkGesture.Hold)],
-            [Meet(Townsfolk.Winnie, Townsfolk.Tilda, -40, -25.6f, 24, FolkGesture.Stand), At(-31.4f, -28.6f, 22, FolkGesture.LookUp), At(-33, -20.6f, 14, FolkGesture.Hold)]);
+            [Meet(Townsfolk.Winnie, Townsfolk.Tilda, -38.8f, -27.4f, 24, FolkGesture.Stand), At(-31.4f, -28.6f, 22, FolkGesture.LookUp), At(-33, -20.6f, 14, FolkGesture.Hold)]);
 
     // One doorstep after the other.
     private Routine Tilda()
@@ -34,7 +34,7 @@ internal sealed class LaneBook(TownGuide town, ScenePlan plan) : QuarterBook(tow
             [Home(4, 35), At(-21.6f, -13.6f, 24, FolkGesture.Sweep), Step(3, 24, FolkGesture.Sweep), At(-3, -3, 10, FolkGesture.Stand, (4, 2))],
             [Step(4, 22, FolkGesture.Sweep), At(1.8f, -2, 12, FolkGesture.Lean, (2, -10)), Meet(Townsfolk.Tilda, Townsfolk.Winnie, -9, -4.2f, 20, FolkGesture.Fold), Home(4, 50)],
             [Home(4, 80), Step(4, 24, FolkGesture.Sweep), At(-17.6f, -9, 14, FolkGesture.LookUp), At(-28.4f, -20.4f, 16, FolkGesture.Fold, (-34, -26))],
-            [At(-29.6f, -20.4f, 26, FolkGesture.Sweep), Meet(Townsfolk.Tilda, Townsfolk.Winnie, -40, -25.6f, 24, FolkGesture.Fold), At(-24.6f, -19, 16, FolkGesture.Stand, (-34, -26))]);
+            [At(-29.6f, -20.4f, 26, FolkGesture.Sweep), Meet(Townsfolk.Tilda, Townsfolk.Winnie, -38.8f, -27.4f, 24, FolkGesture.Fold), At(-24.6f, -19, 16, FolkGesture.Stand, (-34, -26))]);
 
     // Between the oven and whoever is out of bread.
     private Routine Perrin()
@@ -57,7 +57,7 @@ internal sealed class LaneBook(TownGuide town, ScenePlan plan) : QuarterBook(tow
     // Rope along the wall, and a window box that is none of his doing.
     private Routine Alwin()
         => Round(Townsfolk.Alwin, 1.05f, TalkId.AlwinDay, TalkId.AlwinFair,
-            [Front(10, 3, 40, FolkGesture.Work, true), Home(10, 300), At(-41.2f, -24.4f, 12, FolkGesture.LookUp, (-45, -25))],
+            [Front(10, 3, 40, FolkGesture.Work, true), Home(10, 300), At(-37.2f, -25.2f, 12, FolkGesture.LookUp, (-43.2f, -25))],
             [Home(10, 370), Front(10, 3, 34, FolkGesture.Work, true), At(-39.6f, -30.6f, 14, FolkGesture.Fold, (-34, -26))],
             [Front(10, 3, 36, FolkGesture.Work, true), Meet(Townsfolk.Alwin, Townsfolk.Dunstan, 36.4f, 13.4f, 18, FolkGesture.Fold, FolkGesture.Carry), Home(10, 280)],
             [Home(10, 280), Front(10, 3, 26, FolkGesture.LookUp), At(-43.4f, -31, 14, FolkGesture.Fold, (-35, -27))],
@@ -69,6 +69,6 @@ internal sealed class LaneBook(TownGuide town, ScenePlan plan) : QuarterBook(tow
             [Step(11, 24, FolkGesture.Sweep), At(-37.6f, -30.8f, 9, FolkGesture.Stand, (-34, -26), FolkGesture.Carry), At(-42.8f, -28.4f, 8, FolkGesture.Stand, (-46, -25), FolkGesture.Carry), Home(11, 50)],
             [Home(11, 45), Meet(Townsfolk.Avice, Townsfolk.Odo, -38.2f, -31, 20, FolkGesture.Fold), At(-29.4f, -25.6f, 9, FolkGesture.Stand, (-26, -31), FolkGesture.Carry), Step(11, 12, FolkGesture.Wave)],
             [Step(11, 16, FolkGesture.Fold), At(-31, -29.4f, 9, FolkGesture.Stand, (-29, -30.4f), FolkGesture.Carry), At(-36.8f, -22.6f, 10, FolkGesture.Stand, (-38.6f, -19.4f), FolkGesture.Carry), Home(11, 50)],
-            [Home(11, 60), Step(11, 16, FolkGesture.Lantern), At(-40.6f, -26.4f, 14, FolkGesture.Lantern, (-34, -26), FolkGesture.Lantern), At(-31.4f, -30.2f, 12, FolkGesture.Fold, (-34, -26), FolkGesture.Lantern)],
-            [At(-37, -31.4f, 14, FolkGesture.Stand, (-34, -26), FolkGesture.Carry), At(-28.4f, -24.4f, 14, FolkGesture.Stand, (-34, -26), FolkGesture.Carry), At(-44.4f, -27.4f, 16, FolkGesture.Fold, (-36, -28))]);
+            [Home(11, 60), Step(11, 16, FolkGesture.Lantern), At(-39.4f, -27.2f, 14, FolkGesture.Lantern, (-34, -26), FolkGesture.Lantern), At(-31.4f, -30.2f, 12, FolkGesture.Fold, (-34, -26), FolkGesture.Lantern)],
+            [At(-37, -31.4f, 14, FolkGesture.Stand, (-34, -26), FolkGesture.Carry), At(-28.4f, -24.4f, 14, FolkGesture.Stand, (-34, -26), FolkGesture.Carry), At(-43.4f, -30, 16, FolkGesture.Fold, (-36, -28))]);
 }

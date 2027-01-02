@@ -576,7 +576,9 @@ internal sealed class World
         foreach (Enemy enemy in enemies)
         {
             EnemyState state = enemy.State;
-            bool isThere = state.IsTargetable && Tick >= enemy.SafeUntil;
+
+            // One that cannot be harmed for a moment is there nevertheless: clients are not told of it, and would be put right at every step they take beside it.
+            bool isThere = state.IsTargetable;
             surveyed.Add(new BodyInfo(enemy.Id, BodyKind.Enemy, state.Position, enemy.Definition.Radius, enemy.Definition.Height, isThere, isThere, enemy.Velocity, Ground.Floor(state.Position, 0.5f)));
         }
 

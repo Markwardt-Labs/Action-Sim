@@ -38,6 +38,12 @@ internal sealed class JourneyKeeper(IJourneyStore store, int slot, bool isOwn)
         told = story.Beat;
         HeroRecord hero = HeroRecord.Of(self);
 
+        // Before the breach nobody holds a tool but for a chore, and a guest who has one of their own finds it again at home.
+        if (!story.Signs.HasFlag(Signs.Gauges) && hero.Kit.Holds(Kept.Hero.Weapon))
+        {
+            hero = hero with { Weapon = Kept.Hero.Weapon };
+        }
+
         // A kit that is empty all at once is a hero who is not there yet rather than one who lost everything.
         JourneyRecord next = Kept with { Hero = hero.Kit == Kit.None && Kept.Hero.Kit != Kit.None ? Kept.Hero : hero };
 

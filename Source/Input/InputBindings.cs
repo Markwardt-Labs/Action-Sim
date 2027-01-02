@@ -121,11 +121,12 @@ internal interface IInputBindings
 
     /// <summary>
     /// Puts an action on a key or button, in place of all it was on of the same kind. Whatever else was on it loses it, and takes
-    /// over what the action had when nothing is left to it.
+    /// over what the action had when nothing is left to it. An action that is on nothing cannot take the only key of another.
     /// </summary>
     /// <param name="action">One of <see cref="Rebindables"/>.</param>
     /// <param name="input">A key or mouse button, or a gamepad button or trigger.</param>
-    void Rebind(StringName action, InputEvent input);
+    /// <returns>Whether it was done.</returns>
+    bool Rebind(StringName action, InputEvent input);
 
     /// <summary>Takes note of what the player uses.</summary>
     /// <param name="input">Something the player did.</param>
@@ -417,29 +418,33 @@ internal sealed class InputBindings : IInputBindings
         };
 
     /// <inheritdoc />
-    public void Rebind(StringName action, InputEvent input)
+    public bool Rebind(StringName action, InputEvent input)
     {
         if (!CanBind(input) || Read(Code(input)) is not { } given)
         {
-            return;
+            return false;
         }
 
         bool isPad = IsPadInput(given);
         List<InputEvent> had = Held(action, isPad);
+        had.RemoveAll(held => Code(held) == Code(given));
+        (StringName Action, List<InputEvent> Left)[] others = [.. Rebindables.Where(rebindable => rebindable.Action != action && (rebindable.HasPad || !isPad) && Held(rebindable.Action, isPad).Exists(held => Code(held) == Code(given))).Select(rebindable => (rebindable.Action, Held(rebindable.Action, isPad).FindAll(held => Code(held) != Code(given))))];
 
-        foreach (Rebindable other in Rebindables.Where(rebindable => rebindable.Action != action && (rebindable.HasPad || !isPad)))
+        // An action that is on nothing yet has nothing to hand over, and would leave the other one without any key.
+        if (had.Count == 0 && others.Any(other => other.Left.Count == 0))
         {
-            List<InputEvent> theirs = Held(other.Action, isPad);
+            return false;
+        }
 
-            if (theirs.RemoveAll(held => Code(held) == Code(given)) > 0)
-            {
-                changed[(other.Action.ToString(), isPad)] = theirs.Count > 0 ? theirs : [.. had.Where(held => Code(held) != Code(given))];
-                Put(other.Action);
-            }
+        foreach ((StringName other, List<InputEvent> left) in others)
+        {
+            changed[(other.ToString(), isPad)] = left.Count > 0 ? left : had;
+            Put(other);
         }
 
         changed[(action.ToString(), isPad)] = [given];
         Put(action);
+        return true;
     }
 
     /// <inheritdoc />

@@ -118,7 +118,6 @@ internal sealed class EnemyBrain(World world)
 
                 if (tick >= state.ActionEnd)
                 {
-                    enemy.IsToppled = false;
                     enemy.IsSlammed = false;
                     Free(enemy, world.Random.Next(20, 40));
                 }
@@ -135,6 +134,7 @@ internal sealed class EnemyBrain(World world)
     private void Free(Enemy enemy, int rest)
     {
         EnemyState state = enemy.State;
+        enemy.IsToppled = false;
         state.Action = EnemyAction.Roam;
         state.ActionStart = world.Tick;
         state.ActionEnd = world.Tick;

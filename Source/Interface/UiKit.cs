@@ -222,3 +222,51 @@ internal sealed class UiKit : IUiKit
         return box;
     }
 }
+
+/// <summary>What is put together from the drawing habits of the kit.</summary>
+internal static class UiKitExtensions
+{
+    extension(IUiKit ui)
+    {
+        /// <summary>Writes a line on a dark plate of its own, for whatever stands over the world itself, where no color of letters can be read on every ground.</summary>
+        /// <param name="on">What to draw on.</param>
+        /// <param name="font">The font.</param>
+        /// <param name="at">Where the baseline starts.</param>
+        /// <param name="text">The text.</param>
+        /// <param name="size">The size of the letters.</param>
+        /// <param name="color">The color, which fades the plate along with the letters.</param>
+        /// <param name="align">How the text sits within the width.</param>
+        /// <param name="width">The width the text is aligned in, which means nothing for a line that begins at the left.</param>
+        public void Plate(CanvasItem on, Font font, Vector2 at, string text, int size, Color color, HorizontalAlignment align = HorizontalAlignment.Left, float width = 0)
+        {
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            float length = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+            float left = at.X + (align == HorizontalAlignment.Center ? (width - length) * 0.5f : align == HorizontalAlignment.Right ? width - length : 0);
+            ui.Slab(on, new Rect2(left - 14, at.Y - size, length + 24, size * 1.36f), ui.Ink with { A = 0.66f * color.A });
+            ui.Write(on, font, new Vector2(left, at.Y), text, size, color, HorizontalAlignment.Left, -1, 3);
+        }
+
+        /// <summary>Darkens a band across the picture that fades out to both sides, for the great words in the middle.</summary>
+        /// <param name="on">What to draw on.</param>
+        /// <param name="middle">Where its middle is from the left.</param>
+        /// <param name="reach">How far it goes to either side.</param>
+        /// <param name="top">Where it begins from above.</param>
+        /// <param name="bottom">Where it ends.</param>
+        /// <param name="alpha">How dark it is in the middle.</param>
+        public void Band(CanvasItem on, float middle, float reach, float top, float bottom, float alpha)
+        {
+            Color dark = ui.Ink with { A = alpha };
+            Color clear = ui.Ink with { A = 0 };
+
+            foreach (float side in (float[])[-1, 1])
+            {
+                float far = middle + (side * reach);
+                on.DrawPrimitive([new Vector2(middle, top), new Vector2(far, top), new Vector2(far, bottom), new Vector2(middle, bottom)], [dark, clear, clear, dark], []);
+            }
+        }
+    }
+}

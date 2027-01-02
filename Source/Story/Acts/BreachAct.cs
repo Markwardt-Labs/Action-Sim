@@ -244,10 +244,11 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
     private void Assemble()
         => Stage.Gather(Town.On(-35.9f, -29.3f), -MathF.PI * 0.5f);
 
-    // Everyone takes all three along and picks the one to begin with, which goes into the hand at once. Any number may pick the same, and until the last one has picked anybody can change their mind.
+    // Everyone takes all three along and picks the one to begin with, which goes into the hand at once. Any number may pick the same, and until the last one has picked anybody can change their mind. A guest who has been farther than this has a tool in hand already.
     private IEnumerable<Cue> Choice(List<Prop> tools)
     {
         PropBook book = Stage.World.Content.Props;
+        Stage.Lend(null);
         Stage.Ask(ObjectiveId.TakeTool, tools[1].State.Position);
         Stage.Hint(HintId.None);
 
@@ -268,7 +269,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
             };
         }
 
-        yield return Stage.Until(() => Stage.Party.All(player => player.Own is { } own && own != WeaponId.Bare));
+        yield return Stage.Until(() => Stage.Heroes.All(player => player.Own is { } own && own != WeaponId.Bare));
 
         foreach (Prop tool in tools)
         {
@@ -358,7 +359,7 @@ internal sealed class BreachAct(Stage stage) : Act(stage)
 
         Stage.Hint(HintId.Guard);
         int start = Stage.Tick;
-        yield return Stage.Until(() => Stage.Tick - start > longestStand || Stage.Party.All(player => !player.State.IsAlive));
+        yield return Stage.Until(() => Stage.Tick - start > longestStand || Stage.Heroes.All(player => !player.State.IsAlive));
         yield return Stage.Seconds(1.2f);
         yield return Stage.Run(Stage.Dim(() =>
         {

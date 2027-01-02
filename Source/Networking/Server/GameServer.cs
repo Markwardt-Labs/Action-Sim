@@ -11,6 +11,7 @@ internal sealed class GameServer
     {
         this.transport = transport;
         this.options = options;
+        isAwaiting = options.IsPlayedHere;
         World = new World(content, options.Seed, options.Journey, options.Gathers);
         World.Director.Prepare(options.Battle);
     }
@@ -27,6 +28,7 @@ internal sealed class GameServer
     private uint rosterVersion = 1;
     private string rosterKey = "";
     private Roster roster = new();
+    private bool isAwaiting;
 
     /// <summary>The world the host simulates.</summary>
     public World World { get; }
@@ -81,6 +83,12 @@ internal sealed class GameServer
     {
         ClientPacket packet;
 
+        // No client sends anything as long, so nobody has to read it.
+        if (datagram.Data.Length > NetConfig.MaxDatagram)
+        {
+            return;
+        }
+
         try
         {
             packet = ClientPacket.Parser.ParseFrom(datagram.Data.Span);
@@ -100,6 +108,11 @@ internal sealed class GameServer
 
             case ClientPacket.BodyOneofCase.Input when peer is not null && packet.Session == peer.Session:
                 TakeInput(peer, packet.Input);
+                break;
+
+            case ClientPacket.BodyOneofCase.Input:
+                // Somebody who was given up, or who plays with a host that was here before this one, would otherwise only find out by waiting.
+                Send(datagram.From, new ServerPacket { Session = packet.Session, Closed = new Closed { IsForgotten = true } });
                 break;
 
             case ClientPacket.BodyOneofCase.Leave when peer is not null && packet.Session == peer.Session:
@@ -127,6 +140,12 @@ internal sealed class GameServer
 
     private void Join(IPEndPoint from, JoinRequest request, ServerPeer? peer)
     {
+        // Whoever knocks too early knocks again.
+        if (isAwaiting && !IPAddress.IsLoopback(from.Address))
+        {
+            return;
+        }
+
         ulong token = gate.Issue(from);
 
         if (request.Version != NetConfig.Version)
@@ -159,6 +178,7 @@ internal sealed class GameServer
 
         ServerPeer peer = new(from, gate.NewSession(), player, new PeerView(World, player)) { HeardTick = World.Tick };
         peers.Add(from, peer);
+        isAwaiting = false;
         return peer;
     }
 
@@ -183,7 +203,7 @@ internal sealed class GameServer
             peer.AddInputs((int)batch.FirstTick, inputs.Decode(batch), World.Tick);
         }
 
-        foreach (ClientCommand command in batch.Commands.OrderBy(command => command.Id))
+        foreach (ClientCommand command in batch.Commands.Take(NetConfig.MaxCommands).OrderBy(command => command.Id))
         {
             if (command.Id == peer.CommandAck + 1)
             {

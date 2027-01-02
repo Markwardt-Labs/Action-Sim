@@ -55,7 +55,7 @@ Tab (left bumper) opens the pages of your hero, and Q and E (the bumpers) turn t
 
 ### Hosting
 
-Choose **Host**, enter your name, pick which journey your hero comes from and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join** when it uses the default port, 27972. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
+Choose **Host**, enter your name, pick which journey your hero comes from and the kind of battle to begin with, set the port and press **Start hosting**. You play in the match you host. Others on the same network see it in their list under **Join** when it uses the default port, 27972, or the one they have set on their own **Host** page. Anyone else enters your address, with `:port` behind it if it is not the default. For players outside your network, forward the UDP port on your router to your machine.
 
 A match ends for everyone when the host leaves. Whoever hosts sends as much as all the others receive together, about two to six megabits a second with 32 players, so a large match is best run by a dedicated server (see below).
 
@@ -71,9 +71,9 @@ Everyone arrives in the lobby, where training posts stand, whatever is spent com
 | --- | --- |
 | Battle | Monster Rounds, Free for All, Team Battle, Tournament |
 | Time | 3, 5 or 10 minutes; in a tournament 60, 90 or 150 seconds for a fight |
-| First to | The score that wins at once, or none; in a tournament one to three won fights |
+| First to | The score that wins at once unless two are level, or none; in a tournament one to three won fights |
 | Teams | Two to four |
-| Each side | One or two fighters in a tournament, with partners drawn by lot |
+| Each side | One or two fighters in a tournament, with partners drawn by lot; two players alone always fight each other |
 | Monsters | Whether they roam a free for all or a team battle |
 | Weapons and skills | What each hero has found in the story, or everything for everyone |
 | Arena | A larger one is taken by itself when there are more players than it has room for |
@@ -181,7 +181,7 @@ To change a key or button, choose it and press the new one; Escape, or Back on a
 
 ## Launch options
 
-Options for the game come after `--`, for example `Markwardt.LingeringSky.x86_64 -- --join=192.168.1.20`.
+Options for the game come after `--`, for example `LingeringSky.x86_64 -- --join=192.168.1.20`.
 
 | Option | Effect |
 | --- | --- |
@@ -198,4 +198,4 @@ Options for the game come after `--`, for example `Markwardt.LingeringSky.x86_64
 
 ## Dedicated server
 
-Run the game without a window as `Markwardt.LingeringSky.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads and sets the rules. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.
+Run the game without a window as `LingeringSky.x86_64 --headless -- --server --port=27972`. Everyone, including you, then joins as a player, and the first to enter leads and sets the rules. When the leader leaves, the player who has been there longest leads, and the server goes back to its lobby when the last player has left.

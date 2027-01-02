@@ -74,6 +74,19 @@ internal sealed class ServerRunner : IDisposable
         catch (Exception exception)
         {
             Failure = exception;
+            Abandon();
+        }
+    }
+
+    // The others are told even after a failure, which may have left the host in a state in which that fails too.
+    private void Abandon()
+    {
+        try
+        {
+            server.Close();
+        }
+        catch (InvalidOperationException)
+        {
         }
     }
 }

@@ -21,8 +21,8 @@ One player hosts and the others join over UDP, with protobuf messages, on the lo
 
 Download the `.zip` for your platform from the latest [Release](https://github.com/Markwardt-Labs/Action-Sim/releases/latest) and extract the whole of it. The executable needs the files and folders beside it.
 
-- **Windows** - extract `Markwardt.LingeringSky-windows.zip` and run `Markwardt.LingeringSky.exe`.
-- **Linux** - extract `Markwardt.LingeringSky-linux.zip`, mark the program executable if needed (`chmod +x Markwardt.LingeringSky.x86_64`), and run it.
+- **Windows** - extract `LingeringSky-windows.zip` and run `LingeringSky.exe`.
+- **Linux** - extract `LingeringSky-linux.zip`, mark the program executable if needed (`chmod +x LingeringSky.x86_64`), and run it.
 
 ## Documentation
 

@@ -134,7 +134,7 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
             TestGame game = new(new JourneyRecord(), gathers: gathers);
             game.Join("Ada");
             game.Run(60);
-            using LanBrowser browser = new(game.Network.Open(), game.Host.Port, [IPAddress.Loopback]);
+            using LanBrowser browser = new(game.Network.Open(), [game.Host.Port], [IPAddress.Loopback]);
 
             for (int tick = 0; tick < 200 && browser.Games.Count == 0; tick++)
             {

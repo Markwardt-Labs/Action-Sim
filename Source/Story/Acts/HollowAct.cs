@@ -321,7 +321,6 @@ internal sealed class HollowAct(Stage stage) : Act(stage)
         Vector3 free = plan.Spots["mill"] + new Vector3(3, 0, 5);
         Stage.Cast(Townsfolk.Dot, free, 0, FolkGesture.Carry).State.Holds = PropKind.Basket;
         Stage.Point(free);
-        Stage.Rescue.Set("lane", true);
         yield return Stage.Run(Stage.Meet(Townsfolk.Dot, TalkId.DotFree));
         Stage.FeedAll(2);
         yield return Stage.Run(Return(Errands.Rise));

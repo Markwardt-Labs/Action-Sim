@@ -25,6 +25,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
     private readonly Dictionary<int, Vector3> centers = [];
     private readonly List<TargetInfo> targets = [];
     private readonly List<ScoreLine> scores = [];
+    private readonly List<NameTag> tags = [];
     private readonly List<BoutState> bouts = [];
     private readonly Dictionary<int, string> names = [];
     private readonly TeamPalette teams = new();
@@ -72,6 +73,9 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
 
     /// <inheritdoc />
     public IReadOnlyList<TargetInfo> Targets => targets;
+
+    /// <summary>The names of the other players, each above a head.</summary>
+    public IReadOnlyList<NameTag> Tags => tags;
 
     /// <summary>The players, best score first.</summary>
     public IReadOnlyList<ScoreLine> Scores => scores;
@@ -207,6 +211,7 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
         centers.Clear();
         targets.Clear();
         scores.Clear();
+        tags.Clear();
         riders.Clear();
         ShowPlayers(client, from, to, weight, tick, delta);
         ShowFolk(from, to, weight, tick, delta);
@@ -269,6 +274,11 @@ internal sealed partial class WorldView(IWorldViews views, IGameContent content,
             view.Closeness = isCrowded ? Math.Clamp((readable - position.DistanceTo(focus)) / (readable * 0.4f), 0, 1) : 1;
             view.Show(state, position, facing, tick, Wear(roster.Look, state.Dress), Drama is null ? roster.Name : "", delta);
             view.Visible = isShown && !state.IsWatching;
+
+            if (view is { Visible: true, Tag: { } tag })
+            {
+                tags.Add(tag);
+            }
 
             if (id == client.PlayerId)
             {

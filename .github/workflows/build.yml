@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -103,13 +103,14 @@ jobs:
         run: godot --headless --import
 
       # GoDotTest runs inside a live Godot process, so coverlet wraps the godot executable itself. The build
-      # before it restores Debug's package set, which the export configuration's restore above replaced. With
-      # --single-hit coverlet only notes whether a line was run: the threads that paint the bodies would spend
-      # most of the job waiting for each other at its counters otherwise.
+      # before it restores Debug's package set, which the export configuration's restore above replaced, and is
+      # optimized, which halves the time of the many tests that play the game for minutes. With --single-hit
+      # coverlet only notes whether a line was run: the threads that paint the bodies would spend most of the
+      # job waiting for each other at its counters otherwise.
       - name: Test
         run: |
           dotnet tool restore
-          dotnet build
+          dotnet build --no-incremental -p:Optimize=true
           dotnet tool run coverlet .godot/mono/temp/bin/Debug --single-hit --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs" --exclude-by-file "**/obj/**/*.cs"
 
   publish:
@@ -210,8 +211,8 @@ jobs:
       - name: Export and zip builds
         run: |
           mkdir -p Build/Windows Build/Linux
-          godot --headless --export-release "Windows Desktop" Build/Windows/Markwardt.LingeringSky.exe
-          godot --headless --export-release "Linux" Build/Linux/Markwardt.LingeringSky.x86_64
+          godot --headless --export-release "Windows Desktop" Build/Windows/LingeringSky.exe
+          godot --headless --export-release "Linux" Build/Linux/LingeringSky.x86_64
 
           # A failed .NET build during export only logs an ERROR - godot itself still exits 0 and
           # packs whatever it has, silently producing a build that can't find its own assemblies at
@@ -221,10 +222,10 @@ jobs:
 
           cp LICENSE THIRD-PARTY-NOTICES.txt Build/Windows/
           cp LICENSE THIRD-PARTY-NOTICES.txt Build/Linux/
-          (cd Build/Windows && zip -r "../../Markwardt.LingeringSky-windows.zip" .)
-          (cd Build/Linux && zip -r "../../Markwardt.LingeringSky-linux.zip" .)
+          (cd Build/Windows && zip -r "../../LingeringSky-windows.zip" .)
+          (cd Build/Linux && zip -r "../../LingeringSky-linux.zip" .)
 
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ steps.version.outputs.version }}" "Markwardt.LingeringSky-windows.zip" "Markwardt.LingeringSky-linux.zip"
+        run: gh release upload "${{ steps.version.outputs.version }}" "LingeringSky-windows.zip" "LingeringSky-linux.zip"

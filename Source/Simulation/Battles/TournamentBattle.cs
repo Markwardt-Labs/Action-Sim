@@ -24,7 +24,8 @@ internal sealed class TournamentBattle(World world) : Battle(world)
         Player[] drawn = [.. World.Players];
         World.Random.Shuffle(drawn);
 
-        foreach (Player[] members in drawn.Chunk(Match.Partners))
+        // Two alone are opponents rather than partners.
+        foreach (Player[] members in drawn.Chunk(drawn.Length > Match.Partners ? Match.Partners : 1))
         {
             entrants.Add(new Entrant(members));
         }
@@ -77,7 +78,7 @@ internal sealed class TournamentBattle(World world) : Battle(world)
     {
         foreach (Entrant entrant in entrants)
         {
-            entrant.Members.Remove(player);
+            entrant.Part(player);
         }
 
         foreach (Bout bout in bouts)
@@ -139,7 +140,7 @@ internal sealed class TournamentBattle(World world) : Battle(world)
         switch (state.Phase)
         {
             case BoutPhase.Ready when World.Tick >= state.PhaseEnd || IsForfeit(bout):
-                bout.Dealt = (Dealt(bout.First), Dealt(bout.Second));
+                bout.Dealt = (bout.First?.Dealt ?? 0, bout.Second?.Dealt ?? 0);
                 SetRing(bout, state.Court);
                 Enter(bout, BoutPhase.Fight, SimTime.Ticks(Match.Time));
                 break;
@@ -216,6 +217,8 @@ internal sealed class TournamentBattle(World world) : Battle(world)
                 player.State.MaxHealth = Tuning.MaxHealth * vigor * (entrant.Members.Count < other?.Members.Count ? 2 : 1);
                 Director.Field(player, place, yaw, new Side(0, team), bout.State.Court, wait);
             }
+
+            entrant?.Brace();
         }
 
         Enter(bout, BoutPhase.Ready, wait);
@@ -259,7 +262,7 @@ internal sealed class TournamentBattle(World world) : Battle(world)
     private int Ahead(Bout bout)
     {
         float health = (bout.First?.Health ?? 0) - (bout.Second?.Health ?? 0);
-        int dealt = Dealt(bout.First) - bout.Dealt.First - (Dealt(bout.Second) - bout.Dealt.Second);
+        int dealt = (bout.First?.Dealt ?? 0) - bout.Dealt.First - ((bout.Second?.Dealt ?? 0) - bout.Dealt.Second);
         return MathF.Abs(health) > 0.001f ? health > 0 ? 1 : 2 : dealt != 0 ? dealt > 0 ? 1 : 2 : World.Random.Next(2) + 1;
     }
 
@@ -281,9 +284,6 @@ internal sealed class TournamentBattle(World world) : Battle(world)
 
     private bool IsForfeit(Bout bout)
         => bout.First is null or { IsGone: true } || bout.Second is null or { IsGone: true };
-
-    private int Dealt(Entrant? entrant)
-        => entrant?.Members.Sum(member => member.State.Damage) ?? 0;
 
     private void SetRing(Bout bout, int ring)
     {

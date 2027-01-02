@@ -147,6 +147,82 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         tools.ShouldContain(late.State.Weapon);
     }
 
+    /// <summary>A friend who still makes their hero holds nobody up, neither at the barrels nor over the memories, and has a tool in hand once they are ready.</summary>
+    [Test]
+    public void NobodyWaitsForAHeroInTheMaking()
+    {
+        TestWorld breach = Begin(StoryBeat.Breach, WeaponId.Pole);
+        StoryDirector story = breach.World.Story.ShouldNotBeNull();
+        Player late = breach.World.Add("Late", Appearance.Plain, new HeroRecord(), true).ShouldNotBeNull();
+        story.State.IsDesigning(late.Id).ShouldBeTrue();
+        RunAlone(breach, WeaponId.Pole, () => story.Mark > 0);
+        late.State.Weapon.ShouldBe(WeaponId.Bare);
+        story.Obey(late, RequestKind.Ready, 1);
+        late.State.Kit.HasFlag(Kit.Knife | Kit.Pole | Kit.Mallet).ShouldBeTrue();
+        tools.ShouldContain(late.State.Weapon);
+
+        TestWorld memories = Begin(StoryBeat.Memories, WeaponId.Pole);
+        memories.World.Add("Late", Appearance.Plain, new HeroRecord(), true).ShouldNotBeNull();
+        RunAlone(memories, WeaponId.Pole, () => memories.World.Story!.State.Beat == StoryBeat.End);
+    }
+
+    /// <summary>A guest who has been farther in their own story is not left with bare hands when the others choose their tools.</summary>
+    [Test]
+    public void AGuestKeepsTheirToolThroughTheBreach()
+    {
+        TestWorld test = Begin(StoryBeat.Breach, WeaponId.Pole);
+        StoryDirector story = test.World.Story.ShouldNotBeNull();
+        Player guest = test.World.Add("Guest", Appearance.Plain, shortcut.To(StoryBeat.Magpie, WeaponId.Mallet).Hero).ShouldNotBeNull();
+        guest.State.Weapon.ShouldBe(WeaponId.Bare, "nobody has a tool in hand before the sky breaks");
+        RunAlone(test, WeaponId.Pole, () => story.Mark > 0);
+        guest.State.Weapon.ShouldBe(WeaponId.Mallet);
+    }
+
+    /// <summary>Whoever does not know yet which memory to hold on to is asked once, and then not again until they take one of the things in hand.</summary>
+    [Test]
+    public void AMemoryCanWait()
+    {
+        TestWorld test = Begin(StoryBeat.Memories, WeaponId.Pole);
+        StoryDirector story = test.World.Story.ShouldNotBeNull();
+        Player player = test.World.Players[0];
+        Run(test, WeaponId.Pole, IsAsked);
+
+        for (int tick = 0; tick < 300 && IsAsked(); tick++)
+        {
+            test.Tap(player, InputButtons.Attack);
+            story.Obey(player, RequestKind.Choose, 3);
+        }
+
+        IsAsked().ShouldBeFalse();
+        test.Run(60);
+        int free = 0;
+        test.RunUntil(() => false, 300, () => free += player.State.Action == PlayerAction.Idle ? 1 : 0);
+        free.ShouldBe(300);
+        player.State.Skill.ShouldBe(SkillId.None);
+        story.State.Beat.ShouldBe(StoryBeat.Memories);
+        story.Props.First(prop => prop.State.Kind == PropKind.OarBlade).Use.ShouldNotBeNull()(player);
+        IsAsked().ShouldBeTrue();
+
+        bool IsAsked()
+            => player.State is { Action: PlayerAction.Talk, Param: (int)TalkId.ChooseMemory };
+    }
+
+    /// <summary>The lane up to the mill does not turn back on itself any more once somebody has found out how to get past.</summary>
+    [Test]
+    public void TheLaneStaysOpen()
+    {
+        TestWorld test = Begin(StoryBeat.LongRise, WeaponId.Mallet);
+        StoryDirector story = test.World.Story.ShouldNotBeNull();
+        Player player = test.World.Players[0];
+        Fold fold = TestWorld.Content.Places.Plan(SceneId.LongRise)!.Folds.ShouldHaveSingleItem();
+        bool isFree = false;
+        Run(test, WeaponId.Mallet, () => isFree |= story.Props.All(prop => prop.State.Kind != PropKind.Key) && story.Mark >= 2 && !story.Talks.IsPartyTalking);
+        story.State.Beat.ShouldBe(StoryBeat.LongRise);
+        test.Place(player, fold.Middle + new Vector3(0, 0.1f, 0));
+        test.Run(5);
+        player.State.Position.DistanceTo(fold.Middle).ShouldBeLessThan(fold.Radius);
+    }
+
     /// <summary>Three friends run the errands of the changed town, beat the Magpie, leave on the train and learn a skill each.</summary>
     [Test]
     public void ThreeFriendsFinishTheChapter()
@@ -208,6 +284,52 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
             late.WetSince.ShouldBe(0, beat.ToString());
             late.State.Weapon.ShouldBe(beat > StoryBeat.Breach ? WeaponId.Knife : WeaponId.Bare, beat.ToString());
         }
+    }
+
+    /// <summary>Whoever joins a friend who stands at the edge of the water, or one who has fallen, is set down where there is ground.</summary>
+    [Test]
+    public void WhoeverJoinsIsOnFirmGround()
+    {
+        TestWorld test = Begin(StoryBeat.Reeds, WeaponId.Knife);
+        test.Run(SimTime.Ticks(4));
+        World world = test.World;
+        Player host = world.Players[0];
+        int edges = 0;
+
+        for (int step = 0; step < 720; step++)
+        {
+            Vector3 place = world.Ground.Settle(host.Dry + (Heading.Forward(step * 0.7f) * (step * 0.05f)) + new Vector3(0, 2, 0));
+            float yaw = step * 1.3f;
+
+            if (world.Ground.IsDeep(place) || !world.Ground.IsDeep(world.Ground.Settle(place + (Heading.Right(yaw) * 0.9f) + new Vector3(0, 0.6f, 0))))
+            {
+                continue;
+            }
+
+            edges++;
+            Rescue rescue = world.Story!.Rescue;
+            rescue.Put(host, place, yaw);
+            Player late = world.Add("Late", Appearance.Plain, new HeroRecord()).ShouldNotBeNull();
+            world.Ground.IsDeep(late.State.Position).ShouldBeFalse($"beside {place}");
+            late.State.Position.DistanceTo(place).ShouldBeLessThan(1);
+            world.Remove(late.Id);
+
+            if (edges == 12)
+            {
+                break;
+            }
+        }
+
+        edges.ShouldBe(12);
+
+        // The place one arrives at may lie outside of the fight in which everybody has fallen.
+        TestWorld lost = Begin(StoryBeat.LongRise, WeaponId.Knife);
+        lost.Run(SimTime.Ticks(4));
+        Player fallen = lost.World.Players[0];
+        lost.World.Story!.Rescue.Put(fallen, lost.World.Story.Stage.Plan.Spots["mill"], 0);
+        Fell(lost, fallen);
+        Player friend = lost.World.Add("Friend", Appearance.Plain, new HeroRecord()).ShouldNotBeNull();
+        friend.State.Position.DistanceTo(fallen.State.Position).ShouldBeLessThan(1.5f);
     }
 
     /// <summary>A party that has fallen finds itself where the fight began, whole again.</summary>
@@ -305,6 +427,24 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         test.Run(90);
         player.State.Position.DistanceTo(dry).ShouldBeLessThan(1.5f);
         player.State.Health.ShouldBe(player.State.MaxHealth);
+    }
+
+    /// <summary>A hero who is struck down in the water is brought ashore, but stays down until somebody helps or the fight is over.</summary>
+    [Test]
+    public void TheFallenAreBroughtAshore()
+    {
+        TestWorld test = Begin(StoryBeat.Crossing, WeaponId.Knife, 2);
+        test.Run(120);
+        test.World.SpawnEnemy(EnemyKind.Mote, test.World.Players[1].State.Position + new Vector3(12, 0, 0)).SafeUntil = int.MaxValue;
+        Player player = test.World.Players[0];
+        Vector3 dry = player.Dry;
+        test.Place(player, new Vector3(20, 0, 90));
+        test.RunUntil(() => player.WetSince != 0, 60).ShouldBeTrue();
+        Fell(test, player);
+        test.Run(60);
+        player.WetSince.ShouldBe(0);
+        player.State.Position.DistanceTo(dry).ShouldBeLessThan(1.5f);
+        player.State.IsAlive.ShouldBeFalse();
     }
 
     /// <summary>Tools, charms and clothes change only to what a hero has, and tools and charms only while nothing is fought.</summary>
@@ -538,6 +678,19 @@ internal sealed class StoryTests(Node testScene) : TestClass(testScene)
         foreach ((Player player, _) in heroes)
         {
             player.Input = default;
+        }
+    }
+
+    // Lets only the first of the heroes play until something is so.
+    private void RunAlone(TestWorld test, WeaponId tool, Func<bool> isEnough)
+    {
+        List<(Player Player, StoryPilot Pilot)> host = [(test.World.Players[0], Pilot(test.World, test.World.Players[0], tool, skills[0]))];
+        int until = test.World.Tick + patience;
+
+        while (!isEnough())
+        {
+            Step(test, host);
+            test.World.Tick.ShouldBeLessThan(until, "It never came to that.");
         }
     }
 

@@ -15,7 +15,7 @@ internal sealed class TownLife(World world, StoryDirector story)
     private readonly int noticeTicks = 12;
     private readonly float reach = 95;
     private readonly List<Passerby> people = [];
-    private readonly List<(int Id, Vector3 Place, bool IsPlayer)> crowd = [];
+    private readonly List<(int Id, Vector3 Place, bool IsPlayer, bool IsBusy)> crowd = [];
     private readonly Random random = new(11);
     private RoutineBook? book;
     private Footways? ways;
@@ -155,12 +155,12 @@ internal sealed class TownLife(World world, StoryDirector story)
 
         foreach (Player player in world.Players.Where(player => player.State.IsAlive && player.State.Riding == 0))
         {
-            crowd.Add((player.Id, player.State.Position, true));
+            crowd.Add((player.Id, player.State.Position, true, player.State.Action == PlayerAction.Talk));
         }
 
         foreach (Folk somebody in story.Folk.Where(somebody => somebody.State.Faint < 100))
         {
-            crowd.Add((somebody.Id, somebody.State.Position, false));
+            crowd.Add((somebody.Id, somebody.State.Position, false, false));
         }
     }
 

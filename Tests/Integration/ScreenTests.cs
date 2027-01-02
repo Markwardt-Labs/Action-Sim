@@ -294,6 +294,26 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         name.Text.ShouldBe("wasd");
         name.HasFocus().ShouldBeTrue();
         menu.Mode.ShouldBe(GameMode.Battle);
+
+        // A field that the cursor comes to is written in at once, also after Enter, and the keys that turn the pages are letters in it.
+        await driver.Tap(Key.Down);
+        name.HasFocus().ShouldBeFalse();
+        await driver.Tap(Key.Up);
+        name.HasFocus().ShouldBeTrue();
+        name.Text = "";
+
+        foreach ((Key key, char letter) in new[] { (Key.Q, 'q'), (Key.Enter, '\0'), (Key.E, 'e') })
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Unicode = letter, Pressed = true });
+            await driver.Frames(3);
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false });
+            await driver.Frames(2);
+        }
+
+        name.Text.ShouldBe("qe");
+        menu.Mode.ShouldBe(GameMode.Battle);
+        await driver.Tap(Key.Escape);
+        driver.Below(menu).OfType<LineEdit>().ShouldBeEmpty();
         await Strike(menu);
         watch.Found.ShouldBeEmpty();
     }
@@ -497,6 +517,18 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         driver.Press(pause, "Back to the match");
         pause.Visible.ShouldBeFalse();
 
+        // On a gamepad, B goes back from the settings to the menu and from there to the match, and is not taken for a jump or for the pause menu after that.
+        await driver.Tap(Key.Escape);
+        driver.Press(pause, "Settings");
+        await driver.Frames(3);
+        await driver.Tap(JoyButton.B);
+        pause.Visible.ShouldBeTrue();
+        driver.Below(pause).OfType<SettingsPanel>().Single().IsVisibleInTree().ShouldBeFalse();
+        await driver.Tap(JoyButton.B);
+        pause.Visible.ShouldBeFalse();
+        await driver.Tap(JoyButton.B);
+        pause.Visible.ShouldBeFalse();
+
         int tick = game.Client.Prediction.ShouldNotBeNull().Tick;
         (await driver.Until(() => game.Client.Prediction.Tick > tick + 20)).ShouldBeTrue();
         game.Client.Stats.Ping.ShouldBeLessThan(100);
@@ -559,12 +591,12 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         await driver.Frames(3);
         hosted.Client.Status.ShouldBe(ClientStatus.Closed);
 
-        main.Join("1:2:3", "Bo", Appearance.Plain, null);
+        await main.Join("1:2:3", "Bo", Appearance.Plain, null);
         title = main.Menu.ShouldNotBeNull();
         driver.Below(title).OfType<Label>().ShouldContain(label => label.Text == "'1:2:3' is not an address a match can be found at.");
 
         ServerRunner runner = matchmaker.Serve("Here", 0, 5, out string problem).ShouldNotBeNull(problem);
-        main.Join($"127.0.0.1:{runner.Port}", "Bo", backstage.Wardrobe.Shuffle(new Random(2)), new BotInput(3));
+        await main.Join($"127.0.0.1:{runner.Port}", "Bo", backstage.Wardrobe.Shuffle(new Random(2)), new BotInput(3));
         GameScreen joined = main.Game.ShouldNotBeNull();
         (await driver.Until(() => joined.Client.Status == ClientStatus.Playing && joined.World.Self is not null, 6)).ShouldBeTrue();
         joined.Controls.IsEnabled.ShouldBeFalse();
@@ -629,7 +661,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         journeys.Read(0).Hero.Dress.ShouldBe(Dress.Oilskin);
 
         using ServerRunner friend = matchmaker.Serve("Bob's story", 0, 5, out string problem, new Shortcut().To(StoryBeat.Memories, WeaponId.Knife)).ShouldNotBeNull(problem);
-        main.Accompany($"127.0.0.1:{friend.Port}", 1, "Ada", backstage.Wardrobe.Starter);
+        await main.Accompany($"127.0.0.1:{friend.Port}", 1, "Ada", backstage.Wardrobe.Starter);
         GameScreen joined = main.Game.ShouldNotBeNull();
         (await driver.Until(() => joined.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
         joined.Host.ShouldBeNull();
@@ -638,7 +670,22 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
         journeys.Read(1).Beat.ShouldBe(StoryBeat.Tipping, "a friend's story does not carry the own one along");
 
-        main.Accompany("1:2:3", 1, "Ada", backstage.Wardrobe.Starter);
+        // Whoever gives the address of a story on the page for battles plays the story as well, and keeps what they find.
+        using ServerRunner another = matchmaker.Serve("Cy's story", 0, 5, out problem, new Shortcut().To(StoryBeat.Memories, WeaponId.Knife)).ShouldNotBeNull(problem);
+        journeys.Last = 1;
+        journeys.Write(1, journeys.Read(1) with { Hero = new Shortcut().To(StoryBeat.Memories, WeaponId.Knife).Hero });
+        journeys.Read(1).Hero.Dress.ShouldNotBe(Dress.Oilskin);
+        await main.Join($"127.0.0.1:{another.Port}", "Ada", backstage.Wardrobe.Starter, null, journeys.Read(1).Hero);
+        joined = main.Game.ShouldNotBeNull();
+        (await driver.Until(() => joined.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
+        joined.Client.Ask(RequestKind.Dress, (int)Dress.Oilskin);
+        (await driver.Until(() => journeys.Read(1).Hero.Dress == Dress.Oilskin)).ShouldBeTrue();
+        journeys.Read(1).Beat.ShouldBe(StoryBeat.Tipping);
+        another.Dispose();
+        (await driver.Until(() => main.Menu is not null)).ShouldBeTrue();
+        journeys.Last = 0;
+
+        await main.Accompany("1:2:3", 1, "Ada", backstage.Wardrobe.Starter);
         driver.Below(main.Menu.ShouldNotBeNull()).OfType<Label>().ShouldContain(label => label.Text == "'1:2:3' is not an address a match can be found at.");
         own.Sounds.Hush();
         await driver.Wait(0.2);
@@ -699,7 +746,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
         journeys.Read(0).ShouldBe(journey);
 
         using ServerRunner friend = matchmaker.Serve("Bob's story", 0, 5, out string problem, journey).ShouldNotBeNull(problem);
-        main.Accompany($"127.0.0.1:{friend.Port}", 0, "Ada", backstage.Wardrobe.Starter);
+        await main.Accompany($"127.0.0.1:{friend.Port}", 0, "Ada", backstage.Wardrobe.Starter);
         GameScreen joined = main.Game.ShouldNotBeNull();
         (await driver.Until(() => joined.World is { Story: not null, Self: not null }, 6)).ShouldBeTrue();
         await driver.Tap(Key.Escape);
@@ -767,7 +814,7 @@ internal sealed class ScreenTests(Node testScene) : TestClass(testScene)
 
         Appearance other = wardrobe.Shuffle(new Random(12));
         int port = game.Host.ShouldNotBeNull().Port;
-        using GameClient friend = matchmaker.Connect(matchmaker.Join($"127.0.0.1:{port}", "Bob", wardrobe.Starter, out string _, null, true, true).ShouldNotBeNull(), new BotInput(1));
+        using GameClient friend = matchmaker.Connect(matchmaker.Join(new IPEndPoint(IPAddress.Loopback, port), "Bob", wardrobe.Starter, null, true, true), new BotInput(1));
         Stopwatch time = Stopwatch.StartNew();
         double last = 0;
         driver.EachFrame = () =>

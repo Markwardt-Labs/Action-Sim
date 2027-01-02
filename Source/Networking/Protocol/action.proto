@@ -69,7 +69,10 @@ message JoinRefused {
 
 message Leave {}
 
-message Closed {}
+message Closed {
+  // Whether the match goes on, but without this player, whom the host has not heard for too long.
+  bool is_forgotten = 1;
+}
 
 message Discover {
   // Makes the question at least as long as the answer, so that a host cannot be used to amplify traffic.

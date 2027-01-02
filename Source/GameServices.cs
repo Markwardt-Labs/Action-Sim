@@ -34,8 +34,9 @@ internal sealed partial class GameServices : ServiceManager
         {
             testsStarted = true;
             GoTest.OnForceExit = Leave;
-            GoTest.TimeoutMilliseconds = 120000;
-            _ = GoTest.RunTests(Assembly.GetExecutingAssembly(), this, TestEnvironment.From(OS.GetCmdlineArgs()));
+            TestEnvironment environment = TestEnvironment.From(OS.GetCmdlineArgs());
+            GoTest.TimeoutMilliseconds = environment.Coverage ? 600000 : 120000;
+            _ = GoTest.RunTests(Assembly.GetExecutingAssembly(), this, environment);
         }
     }
 #endif

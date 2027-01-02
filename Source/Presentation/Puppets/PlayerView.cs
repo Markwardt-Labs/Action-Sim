@@ -1,6 +1,6 @@
 namespace Markwardt.LingeringSky;
 
-/// <summary>A hero in the world: the puppet, its blades and their streaks, and the name above its head.</summary>
+/// <summary>A hero in the world: the puppet, its blades and their streaks, and the ring at its feet.</summary>
 internal sealed partial class PlayerView : Node3D
 {
     /// <summary>Builds the hero.</summary>
@@ -19,19 +19,6 @@ internal sealed partial class PlayerView : Node3D
         puppet = new Puppet(clips.Rig, kit);
         AddChild(puppet);
         AddChild(Hands);
-        label = new Label3D
-        {
-            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            FontSize = 44,
-            PixelSize = 0.0052f,
-            OutlineSize = 12,
-            OutlineModulate = outline,
-            Position = new Vector3(0, 2.05f, 0),
-            NoDepthTest = true,
-            FixedSize = false,
-            Visible = false
-        };
-        AddChild(label);
     }
 
     private readonly IModelKit kit;
@@ -39,10 +26,9 @@ internal sealed partial class PlayerView : Node3D
     private readonly IWardrobe wardrobe;
     private readonly HeroAnimator animator;
     private readonly Puppet puppet;
-    private readonly Label3D label;
     private readonly Eyelids lids = new();
-    private readonly Color outline = new(0.05f, 0.04f, 0.12f);
     private readonly float floating = 0.03f;
+    private readonly float nameHeight = 1.98f;
     private readonly float ringSize = 0.72f;
     private readonly float steepness = 0.05f;
     private readonly float steepest = 0.2f;
@@ -90,6 +76,9 @@ internal sealed partial class PlayerView : Node3D
 
     /// <summary>The color the hero's player is known by.</summary>
     public Color Tint { get; private set; } = Colors.White;
+
+    /// <summary>The name above the head while the hero stands there for others to see, or null.</summary>
+    public NameTag? Tag { get; private set; }
 
     /// <summary>The color of the team the hero fights for, which its name and a ring at its feet are shown in, or null for none.</summary>
     public Color? Badge { get; set; }
@@ -182,10 +171,7 @@ internal sealed partial class PlayerView : Node3D
         puppet.Fade(shield > 0 ? 0.55f + (0.35f * MathF.Sin(clock * 22)) : fallen);
         puppet.Flash(hurt > 0 ? new Color(1, 0.5f, 0.4f, hurt * 0.65f) : state.Form == FormId.Ember ? new Color(1, 0.4f, 0.1f, 0.2f) : state.Form == FormId.Tide ? new Color(0.2f, 0.7f, 1, 0.2f) : default);
         Kindle(animator.Charge);
-        label.Visible = name.Length > 0 && state.IsAlive && gear is not null && Closeness > 0.02f;
-        label.Text = name;
-        label.Modulate = (Badge?.Lightened(0.25f) ?? Tint.Lightened(0.45f)) with { A = Closeness };
-        label.OutlineModulate = outline with { A = Closeness };
+        Tag = name.Length > 0 && state.IsAlive && gear is not null && Closeness > 0.02f ? new NameTag(name, position + new Vector3(0, nameHeight, 0), Badge?.Lightened(0.25f) ?? Tint.Lightened(0.6f), Closeness) : null;
         Mark(state.IsAlive ? Badge : null);
     }
 

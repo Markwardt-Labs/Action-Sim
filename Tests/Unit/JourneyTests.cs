@@ -150,6 +150,20 @@ internal sealed class JourneyTests(Node testScene) : TestClass(testScene)
         JourneyKeeper errand = new(store, 1, false);
         errand.Follow(new StoryState { Beat = StoryBeat.LongRise, Signs = Signs.KeyBack }, self);
         store.Read(1).Errands.ShouldBe(Errands.Planks | Errands.Rise);
+
+        // Nobody holds a tool of their own in an earlier part, and the one of the guest is not forgotten over it.
+        Kit tools = Kit.Knife | Kit.Pole | Kit.Mallet;
+        store.Write(0, new JourneyRecord { Beat = StoryBeat.Magpie, Hero = new HeroRecord { Kit = tools, Weapon = WeaponId.Mallet } });
+        JourneyKeeper guest = new(store, 0, false);
+
+        foreach (WeaponId held in new[] { WeaponId.Bare, WeaponId.Pole })
+        {
+            guest.Follow(new StoryState { Beat = StoryBeat.Parcels }, new PlayerState { Kit = tools, Weapon = held });
+            store.Read(0).Hero.Weapon.ShouldBe(WeaponId.Mallet);
+        }
+
+        guest.Follow(new StoryState { Beat = StoryBeat.Halt, Signs = Signs.Gauges }, new PlayerState { Kit = tools, Weapon = WeaponId.Pole });
+        store.Read(0).Hero.Weapon.ShouldBe(WeaponId.Pole);
     }
 }
 #endif

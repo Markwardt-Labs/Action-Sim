@@ -1522,7 +1522,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
         using ServerRunner? other = main.Matchmaker.Serve("Mira's story", port + 1, 7, out string _, new Shortcut().To(StoryBeat.Fair, WeaponId.Knife));
         Befriend("Mira", 3, port + 1);
         await Wait(2);
-        main.Accompany($"127.0.0.1:{port + 1}", free, "Ava", main.Wardrobe.Starter);
+        await main.Accompany($"127.0.0.1:{port + 1}", free, "Ava", main.Wardrobe.Starter);
 
         for (double waited = 0; waited < 20 && !Nodes(main).OfType<FittingScreen>().Any(page => page.Visible); waited += 0.25)
         {
@@ -1807,7 +1807,7 @@ internal sealed partial class AutoPilot(Main main, LaunchOptions options) : Node
     private async Task JoinMatch()
     {
         BotInput bot = new(9);
-        main.Join(options.Join ?? "127.0.0.1", options.Name ?? "Zed", options.Look ?? main.Wardrobe.Shuffle(new Random(9)), bot);
+        await main.Join(options.Join ?? "127.0.0.1", options.Name ?? "Zed", options.Look ?? main.Wardrobe.Shuffle(new Random(9)), bot);
         await Wait(3);
         await Shoot("join_lobby");
         main.Game?.Client.Start();
